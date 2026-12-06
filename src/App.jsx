@@ -135,6 +135,7 @@ function App() {
             <Settings size={17}/>
           </div>
           <div className="byline">SHOW OS <span>BY MUELLE</span></div>
+          <a className="ecosystem-link" href="https://academy.muelleaudiovisuales.com" target="_blank" rel="noopener noreferrer">Academy · Formación técnica <span>↗</span></a>
         </div>
       </aside>
 
