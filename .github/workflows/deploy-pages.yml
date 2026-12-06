@@ -30,7 +30,7 @@ jobs:
         run: npm run build
         env:
           VITE_SUPABASE_URL: https://lxcfpuwmfheyauluotsv.supabase.co
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_SUPABASE_ANON_KEY: sb_publishable_SD6n2jdcIN_u5jauZLlFPg_o_tuDp4M
       - name: Configurar GitHub Pages
         uses: actions/configure-pages@v5
         with:
