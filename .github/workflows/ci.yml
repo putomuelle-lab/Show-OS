@@ -2,9 +2,10 @@ name: SHOW OS - Validación
 
 on:
   push:
-    branches: [main, "setup/**"]
+    branches: [main, "setup/**", "feature/**"]
   pull_request:
     branches: [main]
+  workflow_dispatch:
 
 jobs:
   build:
