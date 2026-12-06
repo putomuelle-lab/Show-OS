@@ -1,0 +1,7 @@
+name = "show-os-tinyfish-gateway"
+main = "worker.js"
+compatibility_date = "2026-12-06"
+workers_dev = true
+
+[vars]
+ALLOWED_ORIGIN = "https://show-os.muelleaudiovisuales.com"
