@@ -21,3 +21,34 @@ footer{padding:17px 3px;color:#777;font:600 9px 'Space Grotesk';letter-spacing:1
 @media(max-width:1050px){.content{padding:28px 22px}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.module-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.date-label{display:none}}
 @media(max-width:720px){.sidebar{transform:translateX(-100%);transition:transform .22s ease;width:270px}.sidebar.mobile-open{transform:translateX(0)}.scrim{display:block;position:fixed;inset:0;background:#0009;border:0;z-index:4}.close-mobile{display:block;margin-left:auto;background:none;border:0;color:#aaa}.main{margin-left:0}.topbar{height:57px;padding:0 16px}.mobile-menu{display:block;background:none;border:0;color:#ddd;padding:4px;margin-right:10px}.breadcrumb{flex:1}.top-actions{gap:12px}.content{padding:25px 15px}.welcome-row{align-items:flex-start;gap:14px}.welcome-row h1{font-size:24px}.welcome-row p{max-width:230px;line-height:1.5}.primary-btn{font-size:0;padding:10px}.primary-btn svg{width:19px;height:19px}.dashboard-grid{grid-template-columns:1fr}.metrics{gap:9px}.metric-card{padding:13px}.metric-value{font-size:26px}.metric-bottom{display:block}.metric-bottom span{display:block;margin-top:5px}.module-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.panel{padding:15px}.event-row{gap:9px}.event-info b{font-size:10px}.event-row .pill{font-size:8px;padding:4px 6px}.event-arrow{display:none}footer small{float:none;display:block;margin-top:7px}}
 @media(max-width:380px){.metrics{grid-template-columns:1fr 1fr}.module-grid{grid-template-columns:1fr}.event-info small{font-size:8px}}
+
+/* SHOW OS CRM */
+.crm{display:grid;gap:15px}
+.crm-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.crm-stat{background:#191a1d;border:1px solid #2b2c30;border-radius:8px;padding:15px 18px}
+.crm-stat small,.crm-stat strong{display:block}
+.crm-stat small{font-size:9px;letter-spacing:1.2px;color:#92939a}
+.crm-stat strong{font:600 27px 'Space Grotesk';margin-top:7px}
+.crm-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:17px}
+.crm-toolbar h2,.crm-form h2{font:600 17px 'Space Grotesk';margin-top:6px}
+.crm-search{display:flex;align-items:center;gap:9px;background:#202125;border:1px solid #303136;border-radius:6px;padding:0 12px;height:40px;color:#888;margin-bottom:14px}
+.crm-search input{background:none;border:0;outline:0;color:white;width:100%;font-size:11px}
+.crm-table-wrap{overflow-x:auto}
+.crm-table{width:100%;border-collapse:collapse;min-width:720px;text-align:left}
+.crm-table th{font-size:9px;letter-spacing:1px;color:#85868e;font-weight:600;padding:12px 9px;border-bottom:1px solid #303136}
+.crm-table td{font-size:10px;color:#c7c7cb;padding:13px 9px;border-bottom:1px solid #292a2e}
+.crm-table td b{color:#f3f3f3;font-size:11px}
+.crm-type{background:#33251a;color:#ffad66;padding:5px 8px;border-radius:20px;font-size:9px}
+.crm-actions{display:flex;gap:7px}
+.crm-actions button,.crm-cancel{border:1px solid #3a3b40;background:#25262a;color:#ddd;border-radius:5px;padding:6px 8px;font-size:9px}
+.crm-actions .crm-delete{color:#ff987d}
+.crm-empty{text-align:center!important;color:#888!important;padding:35px!important}
+.crm-foot{font-size:9px;color:#777;margin-top:12px}
+.crm-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.crm-fields label{font-size:10px;color:#aaa;display:grid;gap:7px}
+.crm-fields input,.crm-fields select,.crm-fields textarea{width:100%;background:#202125;border:1px solid #36373c;border-radius:6px;padding:11px;color:#eee;outline:none;font-size:11px}
+.crm-fields input:focus,.crm-fields select:focus,.crm-fields textarea:focus{border-color:#ff7a00}
+.crm-fields textarea{min-height:75px;resize:vertical}
+.crm-wide{grid-column:1/-1}
+.crm-form-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:17px}
+@media(max-width:720px){.crm-summary{gap:8px}.crm-stat{padding:12px}.crm-stat strong{font-size:23px}.crm-toolbar{align-items:flex-start}.crm-toolbar .primary-btn{font-size:10px;padding:9px}.crm-fields{grid-template-columns:1fr}.crm-wide{grid-column:auto}}

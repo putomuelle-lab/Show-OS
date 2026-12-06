@@ -143,7 +143,7 @@ function App() {
                 </button>;})}
               </div>
             </section>
-          </> : <section className="panel placeholder">
+          </> : active === 'CRM · Clientes' ? <CRM/> : <section className="panel placeholder">
             <div className="placeholder-icon"><ClipboardList size={27}/></div>
             <h2>Módulo {active}</h2>
             <p>La estructura de navegación está preparada. En la siguiente fase añadiremos formularios, registros, filtros, permisos y almacenamiento real.</p>
@@ -155,6 +155,91 @@ function App() {
       </main>
     </div>
   );
+}
+
+
+function CRM() {
+  const load = () => {
+    try { return JSON.parse(localStorage.getItem('showos-crm-clients') || '[]'); }
+    catch { return []; }
+  };
+  const [clients, setClients] = useState(load);
+  const [search, setSearch] = useState('');
+  const [editing, setEditing] = useState(null);
+  const [form, setForm] = useState({name:'',company:'',email:'',phone:'',type:'Cliente',notes:''});
+
+  const save = data => {
+    setClients(data);
+    localStorage.setItem('showos-crm-clients', JSON.stringify(data));
+  };
+  const reset = () => {
+    setForm({name:'',company:'',email:'',phone:'',type:'Cliente',notes:''});
+    setEditing(null);
+  };
+  const submit = e => {
+    e.preventDefault();
+    if (!form.name.trim()) return;
+    const data = editing
+      ? clients.map(c => c.id === editing ? {...form,id:editing} : c)
+      : [{...form,id:Date.now(),created:new Date().toISOString()}, ...clients];
+    save(data);
+    reset();
+  };
+  const remove = id => {
+    if (confirm('¿Eliminar este contacto?')) save(clients.filter(c => c.id !== id));
+  };
+  const edit = c => {
+    setForm({name:c.name,company:c.company,email:c.email,phone:c.phone,type:c.type,notes:c.notes || ''});
+    setEditing(c.id);
+  };
+  const filtered = clients.filter(c =>
+    [c.name,c.company,c.email,c.phone,c.type].join(' ').toLowerCase().includes(search.toLowerCase())
+  );
+
+  return <section className="crm">
+    <div className="crm-summary">
+      <div className="crm-stat"><small>TOTAL CONTACTOS</small><strong>{clients.length}</strong></div>
+      <div className="crm-stat"><small>EMPRESAS</small><strong>{new Set(clients.map(c=>c.company).filter(Boolean)).size}</strong></div>
+      <div className="crm-stat"><small>CLIENTES</small><strong>{clients.filter(c=>c.type==='Cliente').length}</strong></div>
+    </div>
+
+    <div className="panel crm-panel">
+      <div className="crm-toolbar">
+        <div><span className="eyebrow">GESTIÓN COMERCIAL</span><h2>Directorio de clientes</h2></div>
+        <button className="primary-btn" onClick={()=>{reset();document.getElementById('crm-form')?.scrollIntoView({behavior:'smooth'});}}>＋ Nuevo contacto</button>
+      </div>
+      <div className="crm-search"><Search size={17}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar por nombre, empresa, correo o teléfono..."/></div>
+
+      <div className="crm-table-wrap">
+        <table className="crm-table">
+          <thead><tr><th>CONTACTO</th><th>EMPRESA</th><th>TIPO</th><th>EMAIL</th><th>TELÉFONO</th><th>ACCIONES</th></tr></thead>
+          <tbody>
+            {filtered.map(c=><tr key={c.id}>
+              <td><b>{c.name}</b></td><td>{c.company || '—'}</td>
+              <td><span className="crm-type">{c.type}</span></td>
+              <td>{c.email || '—'}</td><td>{c.phone || '—'}</td>
+              <td><div className="crm-actions"><button onClick={()=>edit(c)}>Editar</button><button className="crm-delete" onClick={()=>remove(c.id)}>Eliminar</button></div></td>
+            </tr>)}
+            {!filtered.length && <tr><td colSpan="6" className="crm-empty">{clients.length ? 'No hay resultados para esa búsqueda.' : 'Todavía no hay contactos. Crea el primero.'}</td></tr>}
+          </tbody>
+        </table>
+      </div>
+      <div className="crm-foot">{filtered.length} contacto(s) mostrado(s) · Guardado local en este dispositivo</div>
+    </div>
+
+    <form id="crm-form" className="panel crm-form" onSubmit={submit}>
+      <div className="panel-heading"><div><span className="eyebrow">FICHA DE CONTACTO</span><h2>{editing ? 'Editar contacto' : 'Nuevo contacto'}</h2></div></div>
+      <div className="crm-fields">
+        <label>Nombre / persona *<input required value={form.name} onChange={e=>setForm({...form,name:e.target.value})} placeholder="Nombre del contacto"/></label>
+        <label>Empresa<input value={form.company} onChange={e=>setForm({...form,company:e.target.value})} placeholder="Nombre de empresa"/></label>
+        <label>Correo electrónico<input type="email" value={form.email} onChange={e=>setForm({...form,email:e.target.value})} placeholder="correo@empresa.com"/></label>
+        <label>Teléfono<input value={form.phone} onChange={e=>setForm({...form,phone:e.target.value})} placeholder="+34..."/></label>
+        <label>Tipo<select value={form.type} onChange={e=>setForm({...form,type:e.target.value})}><option>Cliente</option><option>Proveedor</option><option>Colaborador</option><option>Prospecto</option></select></label>
+        <label className="crm-wide">Notas<textarea value={form.notes} onChange={e=>setForm({...form,notes:e.target.value})} placeholder="Información comercial, observaciones..."/></label>
+      </div>
+      <div className="crm-form-actions"><button type="button" className="crm-cancel" onClick={reset}>Cancelar</button><button className="primary-btn" type="submit">{editing ? 'Guardar cambios' : 'Crear contacto'}</button></div>
+    </form>
+  </section>;
 }
 
 function Metric({icon:Icon,label,value,detail,trend,warning}) {
