@@ -231,6 +231,7 @@ function TinyFishAgent() {
   const save = () => {
     let base = endpoint.trim();
     while (base.endsWith('/')) base = base.slice(0, -1);
+    if (!base.startsWith('https://') || !accessCode.trim()) throw new Error('Indica la URL HTTPS del Worker y el código de acceso.');
     sessionStorage.setItem('showos_tinyfish_endpoint', base);
     sessionStorage.setItem('showos_tinyfish_access', accessCode.trim());
     return base;
