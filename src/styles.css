@@ -70,3 +70,5 @@ footer{padding:17px 3px;color:#777;font:600 9px 'Space Grotesk';letter-spacing:1
 .crm-alert.error{background:#3a211d;color:#ffad98;border:1px solid #66382d}
 .crm-alert.success{background:#1d3328;color:#8dd9ad;border:1px solid #315d43}
 .crm-auth:has(.crm-alert){gap:10px}
+
+.ecosystem-link{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 10px 0;padding:10px 11px;border:1px solid #3a3027;border-radius:7px;color:#ffad66;text-decoration:none;font-size:10px;letter-spacing:.2px;transition:.2s}.ecosystem-link:hover{border-color:var(--orange);background:#292019;color:#ffd0a6}.ecosystem-link span{font-size:14px}
