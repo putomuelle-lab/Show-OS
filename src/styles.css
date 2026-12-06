@@ -52,3 +52,21 @@ footer{padding:17px 3px;color:#777;font:600 9px 'Space Grotesk';letter-spacing:1
 .crm-wide{grid-column:1/-1}
 .crm-form-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:17px}
 @media(max-width:720px){.crm-summary{gap:8px}.crm-stat{padding:12px}.crm-stat strong{font-size:23px}.crm-toolbar{align-items:flex-start}.crm-toolbar .primary-btn{font-size:10px;padding:9px}.crm-fields{grid-template-columns:1fr}.crm-wide{grid-column:auto}}
+
+/* SHOW OS CRM - Supabase Auth */
+.crm-auth{max-width:480px;margin:30px auto;padding:26px}
+.crm-auth h2{font:600 21px 'Space Grotesk';margin:10px 0}
+.crm-auth>p{font-size:11px;line-height:1.6;color:#92939a;margin-bottom:18px}
+.crm-auth-form{display:grid;gap:14px}
+.crm-auth-form label{font-size:10px;color:#aaa;display:grid;gap:7px}
+.crm-auth-form input{width:100%;background:#202125;border:1px solid #36373c;border-radius:6px;padding:12px;color:#eee;outline:none;font-size:12px}
+.crm-auth-form input:focus{border-color:var(--orange)}
+.crm-auth-form .primary-btn{justify-content:center;font-size:11px}
+.crm-auth-switch{margin-top:15px}
+.crm-account{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#191a1d;border:1px solid #2b2c30;border-radius:7px;padding:11px 14px;font-size:10px;color:#aaa}
+.crm-account b{color:#eee}
+.crm-account button{background:transparent;border:1px solid #3a3b40;color:#ddd;border-radius:5px;padding:7px 10px;font-size:9px}
+.crm-alert{padding:10px 12px;border-radius:6px;font-size:10px;line-height:1.5}
+.crm-alert.error{background:#3a211d;color:#ffad98;border:1px solid #66382d}
+.crm-alert.success{background:#1d3328;color:#8dd9ad;border:1px solid #315d43}
+.crm-auth:has(.crm-alert){gap:10px}

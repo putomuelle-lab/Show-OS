@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { supabase } from './lib/supabase.js';
 import {
   LayoutDashboard, Users, BriefcaseBusiness, CalendarDays,
   Package, Truck, ClipboardList, Wallet, Settings, Search,
@@ -159,74 +160,152 @@ function App() {
 
 
 function CRM() {
-  const load = () => {
-    try { return JSON.parse(localStorage.getItem('showos-crm-clients') || '[]'); }
-    catch { return []; }
-  };
-  const [clients, setClients] = useState(load);
+  const [session, setSession] = useState(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [authMode, setAuthMode] = useState('login');
+  const [authEmail, setAuthEmail] = useState('');
+  const [authPassword, setAuthPassword] = useState('');
+  const [authBusy, setAuthBusy] = useState(false);
+  const [clients, setClients] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   const [search, setSearch] = useState('');
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState({name:'',company:'',email:'',phone:'',type:'Cliente',notes:''});
 
-  const save = data => {
-    setClients(data);
-    localStorage.setItem('showos-crm-clients', JSON.stringify(data));
-  };
+  useEffect(() => {
+    if (!supabase) { setAuthReady(true); return; }
+    let alive = true;
+    supabase.auth.getSession().then(({data, error}) => {
+      if (!alive) return;
+      if (error) setError(error.message);
+      setSession(data?.session || null);
+      setAuthReady(true);
+    });
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      setSession(nextSession);
+      setError('');
+    });
+    return () => { alive = false; listener.subscription.unsubscribe(); };
+  }, []);
+
+  useEffect(() => {
+    if (!session?.user?.id || !supabase) { setClients([]); return; }
+    let cancelled = false;
+    const loadContacts = async () => {
+      setLoading(true); setError('');
+      const { data, error: loadError } = await supabase.from('crm_contacts')
+        .select('id,name,company,email,phone,type,notes,created_at')
+        .eq('user_id', session.user.id).order('created_at', {ascending:false});
+      if (cancelled) return;
+      if (loadError) setError('No se pudieron cargar los contactos: ' + loadError.message);
+      else setClients(data || []);
+      setLoading(false);
+    };
+    loadContacts();
+    return () => { cancelled = true; };
+  }, [session]);
+
   const reset = () => {
     setForm({name:'',company:'',email:'',phone:'',type:'Cliente',notes:''});
     setEditing(null);
   };
-  const submit = e => {
+  const authenticate = async e => {
     e.preventDefault();
-    if (!form.name.trim()) return;
-    const data = editing
-      ? clients.map(c => c.id === editing ? {...form,id:editing} : c)
-      : [{...form,id:Date.now(),created:new Date().toISOString()}, ...clients];
-    save(data);
+    if (!supabase) return;
+    setAuthBusy(true); setError(''); setNotice('');
+    const result = authMode === 'login'
+      ? await supabase.auth.signInWithPassword({email:authEmail.trim(),password:authPassword})
+      : await supabase.auth.signUp({email:authEmail.trim(),password:authPassword});
+    setAuthBusy(false);
+    if (result.error) setError(result.error.message);
+    else if (authMode === 'signup' && !result.data.session)
+      setNotice('Cuenta creada. Revisa tu correo para confirmar el registro y después inicia sesión.');
+    else setNotice('Sesión iniciada correctamente.');
+  };
+  const logout = async () => {
+    const {error: signOutError} = await supabase.auth.signOut();
+    if (signOutError) setError(signOutError.message);
     reset();
   };
-  const remove = id => {
-    if (confirm('¿Eliminar este contacto?')) save(clients.filter(c => c.id !== id));
+  const submit = async e => {
+    e.preventDefault();
+    if (!form.name.trim() || !session?.user?.id) return;
+    setError(''); setNotice('');
+    const payload = {
+      name:form.name.trim(), company:form.company.trim() || null,
+      email:form.email.trim() || null, phone:form.phone.trim() || null,
+      type:form.type, notes:form.notes.trim() || null
+    };
+    const result = editing
+      ? await supabase.from('crm_contacts').update(payload).eq('id',editing).eq('user_id',session.user.id).select().single()
+      : await supabase.from('crm_contacts').insert({...payload,user_id:session.user.id}).select().single();
+    if (result.error) { setError('No se pudo guardar: ' + result.error.message); return; }
+    setClients(current => editing
+      ? current.map(c => c.id === editing ? result.data : c)
+      : [result.data, ...current]);
+    setNotice(editing ? 'Contacto actualizado.' : 'Contacto creado.');
+    reset();
+  };
+  const remove = async id => {
+    if (!confirm('¿Eliminar este contacto?')) return;
+    const {error: deleteError} = await supabase.from('crm_contacts').delete()
+      .eq('id',id).eq('user_id',session.user.id);
+    if (deleteError) setError('No se pudo eliminar: ' + deleteError.message);
+    else { setClients(current => current.filter(c => c.id !== id)); setNotice('Contacto eliminado.'); }
   };
   const edit = c => {
-    setForm({name:c.name,company:c.company,email:c.email,phone:c.phone,type:c.type,notes:c.notes || ''});
+    setForm({name:c.name || '',company:c.company || '',email:c.email || '',phone:c.phone || '',type:c.type || 'Cliente',notes:c.notes || ''});
     setEditing(c.id);
+    document.getElementById('crm-form')?.scrollIntoView({behavior:'smooth'});
   };
   const filtered = clients.filter(c =>
     [c.name,c.company,c.email,c.phone,c.type].join(' ').toLowerCase().includes(search.toLowerCase())
   );
 
+  if (!supabase) return <section className="panel placeholder"><h2>Falta configurar Supabase</h2><p>Configura VITE_SUPABASE_URL y VITE_SUPABASE_ANON_KEY en el entorno de compilación. No introduzcas aquí claves secretas.</p></section>;
+  if (!authReady) return <section className="panel placeholder"><h2>Conectando con SHOW OS</h2><p>Comprobando la sesión segura…</p></section>;
+  if (!session) return <section className="panel crm-auth">
+    <div className="eyebrow">ACCESO SEGURO · SUPABASE</div>
+    <h2>{authMode === 'login' ? 'Accede a SHOW OS' : 'Crear cuenta de SHOW OS'}</h2>
+    <p>Los contactos se guardan en la nube y solo son visibles para tu usuario.</p>
+    {error && <div className="crm-alert error">{error}</div>}
+    {notice && <div className="crm-alert success">{notice}</div>}
+    <form onSubmit={authenticate} className="crm-auth-form">
+      <label>Correo electrónico<input type="email" required autoComplete="email" value={authEmail} onChange={e=>setAuthEmail(e.target.value)} placeholder="tu@empresa.com"/></label>
+      <label>Contraseña<input type="password" required minLength="6" autoComplete={authMode === 'login' ? 'current-password' : 'new-password'} value={authPassword} onChange={e=>setAuthPassword(e.target.value)} placeholder="Mínimo 6 caracteres"/></label>
+      <button className="primary-btn" type="submit" disabled={authBusy}>{authBusy ? 'Procesando…' : authMode === 'login' ? 'Iniciar sesión' : 'Crear cuenta'}</button>
+    </form>
+    <button className="text-btn crm-auth-switch" onClick={()=>{setAuthMode(authMode === 'login' ? 'signup' : 'login');setError('');setNotice('');}}>
+      {authMode === 'login' ? '¿Primera vez? Crear cuenta' : 'Ya tengo cuenta · Iniciar sesión'}
+    </button>
+  </section>;
+
   return <section className="crm">
+    <div className="crm-account"><span>Conectado: <b>{session.user.email}</b></span><button onClick={logout}>Cerrar sesión</button></div>
+    {error && <div className="crm-alert error">{error}</div>}
+    {notice && <div className="crm-alert success">{notice}</div>}
     <div className="crm-summary">
       <div className="crm-stat"><small>TOTAL CONTACTOS</small><strong>{clients.length}</strong></div>
       <div className="crm-stat"><small>EMPRESAS</small><strong>{new Set(clients.map(c=>c.company).filter(Boolean)).size}</strong></div>
       <div className="crm-stat"><small>CLIENTES</small><strong>{clients.filter(c=>c.type==='Cliente').length}</strong></div>
     </div>
-
     <div className="panel crm-panel">
       <div className="crm-toolbar">
-        <div><span className="eyebrow">GESTIÓN COMERCIAL</span><h2>Directorio de clientes</h2></div>
+        <div><span className="eyebrow">GESTIÓN COMERCIAL · NUBE</span><h2>Directorio de clientes</h2></div>
         <button className="primary-btn" onClick={()=>{reset();document.getElementById('crm-form')?.scrollIntoView({behavior:'smooth'});}}>＋ Nuevo contacto</button>
       </div>
       <div className="crm-search"><Search size={17}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar por nombre, empresa, correo o teléfono..."/></div>
-
-      <div className="crm-table-wrap">
-        <table className="crm-table">
-          <thead><tr><th>CONTACTO</th><th>EMPRESA</th><th>TIPO</th><th>EMAIL</th><th>TELÉFONO</th><th>ACCIONES</th></tr></thead>
-          <tbody>
-            {filtered.map(c=><tr key={c.id}>
-              <td><b>{c.name}</b></td><td>{c.company || '—'}</td>
-              <td><span className="crm-type">{c.type}</span></td>
-              <td>{c.email || '—'}</td><td>{c.phone || '—'}</td>
-              <td><div className="crm-actions"><button onClick={()=>edit(c)}>Editar</button><button className="crm-delete" onClick={()=>remove(c.id)}>Eliminar</button></div></td>
-            </tr>)}
-            {!filtered.length && <tr><td colSpan="6" className="crm-empty">{clients.length ? 'No hay resultados para esa búsqueda.' : 'Todavía no hay contactos. Crea el primero.'}</td></tr>}
-          </tbody>
-        </table>
-      </div>
-      <div className="crm-foot">{filtered.length} contacto(s) mostrado(s) · Guardado local en este dispositivo</div>
+      <div className="crm-table-wrap"><table className="crm-table">
+        <thead><tr><th>CONTACTO</th><th>EMPRESA</th><th>TIPO</th><th>EMAIL</th><th>TELÉFONO</th><th>ACCIONES</th></tr></thead>
+        <tbody>
+          {filtered.map(c=><tr key={c.id}><td><b>{c.name}</b></td><td>{c.company || '—'}</td><td><span className="crm-type">{c.type}</span></td><td>{c.email || '—'}</td><td>{c.phone || '—'}</td><td><div className="crm-actions"><button onClick={()=>edit(c)}>Editar</button><button className="crm-delete" onClick={()=>remove(c.id)}>Eliminar</button></div></td></tr>)}
+          {!filtered.length && <tr><td colSpan="6" className="crm-empty">{loading ? 'Cargando contactos…' : clients.length ? 'No hay resultados para esa búsqueda.' : 'Todavía no hay contactos. Crea el primero.'}</td></tr>}
+        </tbody>
+      </table></div>
+      <div className="crm-foot">{filtered.length} contacto(s) mostrado(s) · Sincronizado con Supabase</div>
     </div>
-
     <form id="crm-form" className="panel crm-form" onSubmit={submit}>
       <div className="panel-heading"><div><span className="eyebrow">FICHA DE CONTACTO</span><h2>{editing ? 'Editar contacto' : 'Nuevo contacto'}</h2></div></div>
       <div className="crm-fields">
