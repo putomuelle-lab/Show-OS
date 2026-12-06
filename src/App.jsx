@@ -33,8 +33,64 @@ function App() {
   const [active, setActive] = useState('Dashboard');
   const [mobileOpen, setMobileOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const [adminSession, setAdminSession] = useState(null);
+  const [authChecked, setAuthChecked] = useState(false);
+  const [loginPassword, setLoginPassword] = useState('');
+  const [loginError, setLoginError] = useState('');
+  const [loginBusy, setLoginBusy] = useState(false);
+
+  useEffect(() => {
+    if (!supabase) { setAuthChecked(true); return; }
+    let active = true;
+    supabase.auth.getSession().then(({ data }) => {
+      if (!active) return;
+      const session = data?.session || null;
+      if (session?.user?.email?.toLowerCase() === 'putomuelle@gmail.com') setAdminSession(session);
+      else if (session) supabase.auth.signOut();
+      setAuthChecked(true);
+    });
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (session?.user?.email?.toLowerCase() === 'putomuelle@gmail.com') {
+        setAdminSession(session);
+      } else {
+        setAdminSession(null);
+      }
+    });
+    return () => { active = false; listener.subscription.unsubscribe(); };
+  }, []);
+
+  const handleAdminLogin = async (event) => {
+    event.preventDefault();
+    if (!supabase) return;
+    setLoginBusy(true); setLoginError('');
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: 'putomuelle@gmail.com',
+      password: loginPassword
+    });
+    setLoginBusy(false);
+    if (error) setLoginError(error.message);
+    else if (data?.user?.email?.toLowerCase() !== 'putomuelle@gmail.com') {
+      await supabase.auth.signOut();
+      setLoginError('Esta cuenta no está autorizada.');
+    } else {
+      setLoginPassword('');
+    }
+  };
 
   const filtered = modules.filter(m => m.name.toLowerCase().includes(query.toLowerCase()));
+
+  if (!authChecked) return <div className="app-shell"><main className="main"><section className="panel crm-auth"><h2>SHOW OS</h2><p>Comprobando acceso seguro…</p></section></main></div>;
+  if (!adminSession) return <div className="app-shell"><main className="main"><section className="panel crm-auth">
+    <div className="eyebrow">ACCESO PRIVADO · ADMINISTRADOR</div>
+    <h2>Acceso a SHOW OS</h2>
+    <p>Introduce la contraseña de administrador de putomuelle@gmail.com.</p>
+    {loginError && <div className="crm-alert error">{loginError}</div>}
+    <form className="crm-auth-form" onSubmit={handleAdminLogin}>
+      <label>Correo electrónico<input type="email" value="putomuelle@gmail.com" readOnly /></label>
+      <label>Contraseña<input type="password" required autoComplete="current-password" value={loginPassword} onChange={event => setLoginPassword(event.target.value)} /></label>
+      <button className="primary-btn" type="submit" disabled={loginBusy}>{loginBusy ? 'Comprobando…' : 'Entrar en SHOW OS'}</button>
+    </form>
+  </section></main></div>;
 
   return (
     <div className="app-shell">
