@@ -1,0 +1,37 @@
+name: SHOW OS - Preview access diagnostic
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect-preview:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Inspect Cloudflare Pages preview
+        shell: bash
+        run: |
+          set -u
+          URL="https://40ec7d82.show-os-preview.pages.dev"
+          BODY="$(mktemp)"
+          META="$(curl -sS -L --max-time 45 -o "$BODY" -w '%{http_code}\n%{url_effective}\n%{content_type}' "$URL" || true)"
+          STATUS="$(printf '%s\n' "$META" | sed -n '1p')"
+          FINAL_URL="$(printf '%s\n' "$META" | sed -n '2p')"
+          CONTENT_TYPE="$(printf '%s\n' "$META" | sed -n '3p')"
+          echo "HTTP_STATUS=$STATUS"
+          echo "FINAL_URL=$FINAL_URL"
+          echo "CONTENT_TYPE=$CONTENT_TYPE"
+          if printf '%s' "$FINAL_URL" | grep -qi 'cloudflareaccess.com'; then
+            echo "::warning::The preview deployment responds, but Cloudflare Access is requiring authentication."
+            grep -Eio '<title>[^<]*</title>|Cloudflare Access|Application' "$BODY" | head -10 || true
+          elif [ "$STATUS" = "200" ]; then
+            echo "PREVIEW_HTTP_OK=true"
+            grep -Eio '<title>[^<]*</title>' "$BODY" | head -1 || true
+          else
+            echo "::error::Preview returned HTTP $STATUS"
+            head -c 1000 "$BODY" || true
+            exit 1
+          fi
+          rm -f "$BODY"
