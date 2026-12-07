@@ -12,5 +12,5 @@ export function calculateTruss(truss){
 }
 export function calculateProjector(proj){
  const w=clamp(proj.width),dist=clamp(proj.distance),min=clamp(proj.min),max=clamp(proj.max),height=proj.aspect==='16:9'?w*9/16:proj.aspect==='16:10'?w*10/16:w*3/4,area=w*height,ratio=w?dist/w:0,valid=min<=max;
- return {w,dist,min,max,height,area,ratio,diagonal:Math.hypot(w,height),central:w*(min+max)/2,valid,compatible:valid&&ratio>=min&&ratio<=max,illuminance:area?clamp(proj.lumen)*clamp(proj.gain,1,0,1e4)/area:0};
+ return {w,dist,min,max,height,area,ratio,diagonal:Math.hypot(w,height),central:w*(min+max)/2,valid,compatible:valid&&ratio>=min&&ratio<=max,illuminance:area?clamp(proj.lumen)/area:0};
 }
