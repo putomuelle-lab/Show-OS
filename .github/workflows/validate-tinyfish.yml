@@ -1,13 +1,12 @@
-name: Validate TinyFish integration
+name: Validate SHOW OS Universal Agent
 on:
   pull_request:
     branches: [main]
     paths:
+      - 'universal-agent/**'
       - 'cloudflare/**'
       - 'src/App.jsx'
       - '.github/workflows/validate-tinyfish.yml'
-  push:
-    branches: [feature/tinyfish-integration-20261206]
 permissions:
   contents: read
 jobs:
@@ -18,8 +17,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - name: Validate Cloudflare Worker syntax
         run: node --input-type=module --check < cloudflare/worker.js
+      - name: Validate Python files
+        run: python -m py_compile universal-agent/agent.py universal-agent/smoke-test.py
+      - name: Validate shell launcher
+        run: bash -n universal-agent/install-macos.command universal-agent/run-agent.command install-universal-agent-android.sh
       - name: Install dependencies
         run: npm install --no-audit --no-fund
       - name: Build SHOW OS

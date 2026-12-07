@@ -1,0 +1,2 @@
+# Núcleo multiplataforma: biblioteca estándar de Python.
+# Dependencias de escritorio (PyAutoGUI/Pillow) solo en requirements-extra-desktop.txt.
