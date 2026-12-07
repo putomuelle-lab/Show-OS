@@ -224,46 +224,47 @@ function App() {
 
 function UniversalAgentPanel() {
   const panel = {background:'#191c1f',border:'1px solid #30353a',borderRadius:14,padding:20,marginBottom:16};
-  const chip = {display:'inline-block',padding:'5px 9px',border:'1px solid #46515b',borderRadius:20,fontSize:11,color:'#c9d4dc',margin:'3px 5px 3px 0'};
+  const linkStyle = {display:'inline-block',padding:'11px 15px',background:'#d9a441',color:'#151515',fontWeight:700,borderRadius:8,textDecoration:'none',margin:'6px 8px 6px 0'};
+  const branch = 'feature/universal-agent-foundation-20261207';
   return <section>
     <div className="panel" style={panel}>
-      <div className="eyebrow">SHOW OS UNIVERSAL AGENT · FOUNDATION 0.1.0</div>
-      <h2>Agente universal de operación</h2>
-      <p>Un agente propio para navegar por Internet y operar software autorizado en ordenadores y dispositivos móviles. El núcleo de ejecución local ya está preparado en este repositorio; la conexión remota y los clientes móviles se desarrollarán por fases.</p>
+      <div className="eyebrow">SHOW OS UNIVERSAL AGENT · INSTALADOR AUTOMÁTICO</div>
+      <h2>Instala el agente de escritorio</h2>
+      <p>Prepara Windows o macOS con un instalador independiente. Descarga el paquete directamente desde esta aplicación, instala Python si ya está disponible, prepara las dependencias, genera un token local aleatorio y arranca el puente protegido.</p>
       <div style={{margin:'14px 0'}}>
-        {['Windows','macOS','Android (siguiente fase)','iOS (siguiente fase)','Navegadores','Software profesional'].map(x=><span key={x} style={chip}>{x}</span>)}
+        <a style={linkStyle} href="https://github.com/putomuelle-lab/Show-OS/blob/${branch}/install-universal-agent.ps1" target="_blank" rel="noopener noreferrer">Instalador Windows ↗</a>
+        <a style={linkStyle} href="https://github.com/putomuelle-lab/Show-OS/blob/${branch}/install-universal-agent.command" target="_blank" rel="noopener noreferrer">Instalador macOS ↗</a>
       </div>
       <div className="system-card">
-        <div className="system-card-top"><span>PUENTE DE ESCRITORIO</span><span className="local-tag">LOCAL</span></div>
-        <b>universal-agent/agent.py</b>
-        <small>Captura de pantalla y acciones autorizadas mediante un servicio local protegido por token.</small>
+        <div className="system-card-top"><span>PUENTE LOCAL</span><span className="local-tag">127.0.0.1</span></div>
+        <b>SHOW OS Universal Agent</b>
+        <small>Puerto 8765 · token aleatorio guardado localmente con permisos restringidos · no se abre ningún puerto público.</small>
       </div>
     </div>
     <div className="panel" style={panel}>
-      <div className="eyebrow">INSTALACIÓN DEL AGENTE LOCAL</div>
-      <h3>Windows · macOS · Linux</h3>
-      <p>Descarga el repositorio y ejecuta estos comandos desde la carpeta universal-agent:</p>
-      <pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere',background:'#101214',padding:14,borderRadius:9,color:'#e2e7eb'}}>python -m venv .venv
-pip install -r requirements.txt
-# Configura SHOWOS_AGENT_TOKEN con un secreto aleatorio
-python agent.py</pre>
-      <p style={{fontSize:12,color:'#b7bdc4'}}>El servicio escucha únicamente en 127.0.0.1:8765. No expongas ese puerto a Internet. Cada acción requiere autorización explícita. No ejecuta comandos arbitrarios.</p>
-      <a href="https://github.com/putomuelle-lab/Show-OS/tree/feature/universal-agent-foundation-20261207/universal-agent" target="_blank" rel="noopener noreferrer" style={{color:'#e4b45e'}}>Ver código y manual del agente ↗</a>
+      <div className="eyebrow">CÓMO INSTALAR</div>
+      <ol>
+        <li>Descarga el instalador correspondiente desde los enlaces anteriores.</li>
+        <li>Windows: abre PowerShell y ejecuta el archivo descargado. Si hace falta, usa <code>Set-ExecutionPolicy -Scope Process Bypass</code>.</li>
+        <li>macOS: permite la ejecución con <code>chmod +x</code> y abre el archivo desde Terminal.</li>
+        <li>El instalador descarga solo el paquete de SHOW OS, instala dependencias y genera un token propio para este dispositivo.</li>
+      </ol>
+      <p style={{fontSize:12,color:'#b7bdc4'}}>Requiere conexión a Internet y Python 3.11+. En macOS quizá debas conceder Accesibilidad y Grabación de pantalla. Mantén abierta la terminal para que el agente siga activo.</p>
     </div>
     <div className="panel" style={panel}>
-      <div className="eyebrow">MÓDULOS DE CONTROL</div>
-      <h3>Adaptadores previstos</h3>
+      <div className="eyebrow">SEGURIDAD Y ESTADO</div>
       <ul>
-        <li>Navegador web aislado con Playwright.</li>
-        <li>Control de interfaz mediante accesibilidad y visión.</li>
-        <li>Integración con APIs, OSC y MIDI de aplicaciones profesionales cuando estén disponibles.</li>
-        <li>Clientes Android y iOS con los permisos que permite cada sistema.</li>
-        <li>Emparejamiento remoto cifrado, registro de acciones y botón de parada.</li>
+        <li>Escucha solo en localhost; no configures reenvío de puertos.</li>
+        <li>El token se genera localmente y no se envía a GitHub.</li>
+        <li>Las acciones de escritorio requieren aprobación explícita.</li>
+        <li>Sin ejecución arbitraria de comandos ni acceso silencioso a archivos.</li>
       </ul>
-      <p style={{fontSize:12,color:'#e2b96e'}}>Estado: base local creada. Aún no está conectado al Worker ni permite control remoto o móvil.</p>
+      <p style={{fontSize:12,color:'#e2b96e'}}>La instalación local queda preparada. El emparejamiento remoto y las apps móviles siguen pendientes y no se activan con este instalador.</p>
+      <a href="https://github.com/putomuelle-lab/Show-OS/tree/${branch}/universal-agent" target="_blank" rel="noopener noreferrer" style={{color:'#e4b45e'}}>Ver código y manual ↗</a>
     </div>
   </section>;
 }
+
 function CRM() {
   const [session, setSession] = useState(null);
   const [authReady, setAuthReady] = useState(false);
