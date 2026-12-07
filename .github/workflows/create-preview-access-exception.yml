@@ -1,0 +1,52 @@
+name: SHOW OS - Create scoped public preview exception
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  create-preview-bypass:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Create or verify the exact-hostname Access exception
+        env:
+          CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          HOST="40ec7d82.show-os-preview.pages.dev"
+          API="https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT_ID/access/apps"
+          test -n "${CF_API_TOKEN:-}" && test -n "${CF_ACCOUNT_ID:-}"
+          curl -fsS "$API" -H "Authorization: Bearer $CF_API_TOKEN" > /tmp/apps.json
+          APP_ID="$(jq -r --arg host "$HOST" '.result[]? | select(.domain==$host) | .id' /tmp/apps.json | head -n1)"
+          if [ -n "$APP_ID" ]; then
+            echo "An Access application already exists for the exact hostname."
+            echo "APP_ID=$APP_ID"
+            curl -fsS "$API/$APP_ID/policies" -H "Authorization: Bearer $CF_API_TOKEN" > /tmp/policies.json
+            if jq -e '.result[]? | select(.decision=="bypass" and any(.include[]?; has("everyone")))' /tmp/policies.json >/dev/null; then
+              echo "EXACT_HOST_BYPASS_ALREADY_PRESENT=true"
+              exit 0
+            fi
+            echo "No exact-host public Bypass policy exists; adding one to this application only."
+            jq -n --arg name "SHOW OS Preview - Public access only" '{name:$name,decision:"bypass",include:[{everyone:{}}],precedence:1}' > /tmp/policy-payload.json
+            curl -fsS -X POST "$API/$APP_ID/policies" -H "Authorization: Bearer $CF_API_TOKEN" -H "Content-Type: application/json" --data-binary @/tmp/policy-payload.json > /tmp/policy-result.json
+            jq -e '.success==true' /tmp/policy-result.json >/dev/null
+            echo "EXACT_HOST_BYPASS_CREATED=true"
+          else
+            echo "No Access application exists for this exact hostname. Creating a dedicated self-hosted app with an inline Bypass policy."
+            jq -n --arg host "$HOST" '{name:"SHOW OS Preview Público",domain:$host,type:"self_hosted",session_duration:"24h",app_launcher_visible:false,policies:[{name:"SHOW OS Preview - Public access only",decision:"bypass",include:[{everyone:{}}],precedence:1}]}' > /tmp/app-payload.json
+            code="$(curl -sS -o /tmp/create-result.json -w '%{http_code}' -X POST "$API" -H "Authorization: Bearer $CF_API_TOKEN" -H "Content-Type: application/json" --data-binary @/tmp/app-payload.json)"
+            echo "CREATE_HTTP=$code"
+            if [ "$code" != "200" ] && [ "$code" != "201" ]; then
+              jq -r '.errors[]? | "Cloudflare API: "+(.code|tostring)+" "+.message' /tmp/create-result.json || true
+              echo "::error::Cloudflare rejected creation. No existing Access application or policy was modified."
+              exit 1
+            fi
+            jq -e '.success==true' /tmp/create-result.json >/dev/null
+            echo "EXACT_HOST_APP_CREATED=true"
+            jq -r '.result | "APP_ID="+.id+" DOMAIN="+.domain+" NAME="+.name' /tmp/create-result.json
+          fi
+          echo "Only $HOST was targeted. No other Access applications or policies were changed."
