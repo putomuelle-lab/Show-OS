@@ -58,7 +58,7 @@ All requests use `X-SHOWOS-ACCESS-CODE`. Search and Fetch are free under TinyFis
 
 The AV Design PRO workspace is integrated into the main SHOW OS navigation and contains three independent tools:
 
-- **LED Wall Designer PRO** — cabinet layout, approximate dimensions, pixel matrix, maximum/typical power estimates, cabinet weight, indicative circuit count and processor-capacity estimate.
+- **LED Wall Designer PRO** — cabinet layout, approximate dimensions, pixel matrix, maximum/typical power estimates, cabinet weight, indicative circuit count and processor-capacity estimate. Supports multiple named screens (central, lateral, upper, lower or custom), independent cabinet dimensions per screen, X/Y cabinet offsets, separate or joined composition, individual screen length/height and joined bounding-envelope dimensions.
 - **Truss Designer PRO** — preliminary geometric module count and installed-length estimate for a selected module length and number of lines.
 - **Projector Designer PRO** — throw ratio, lens-range compatibility, image dimensions for common aspect ratios, throw distance and simplified ideal illuminance estimate.
 
