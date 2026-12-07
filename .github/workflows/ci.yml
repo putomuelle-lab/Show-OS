@@ -1,8 +1,9 @@
 name: SHOW OS - Validación
 
 on:
+  workflow_dispatch:
   push:
-    branches: [main, "setup/**"]
+    branches: [main, "setup/**", "feature/av-design-pro-suite-20261207"]
   pull_request:
     branches: [main]
 
@@ -15,4 +16,5 @@ jobs:
         with:
           node-version: 24
       - run: npm install
+      - run: npm test
       - run: npm run build
