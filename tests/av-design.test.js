@@ -17,9 +17,9 @@ test('Truss: redondea módulos y multiplica líneas',()=>{
  assert.equal(r.count,7); assert.equal(r.total,21); assert.equal(r.installed,14); assert.ok(Math.abs(r.excess-1.9)<1e-9);
 });
 test('Projector: ratio, geometría y compatibilidad',()=>{
- const r=calculateProjector({width:8,distance:14,min:1.5,max:2.2,lumen:12000,gain:1,aspect:'16:9'});
+ const r=calculateProjector({width:8,distance:14,min:1.5,max:2.2,lumen:12000,gain:2,aspect:'16:9'});
  assert.equal(r.ratio,1.75); assert.equal(r.height,4.5); assert.equal(r.area,36);
- assert.equal(r.compatible,true); assert.equal(r.illuminance,12000/36);
+ assert.equal(r.compatible,true); assert.equal(r.illuminance,12000/36); // Screen gain affects perceived luminance, not incident illuminance.
 });
 test('Projector: detecta rango de lente inválido',()=>{
  const r=calculateProjector({width:8,distance:14,min:2.2,max:1.5,lumen:12000,gain:1,aspect:'4:3'});
