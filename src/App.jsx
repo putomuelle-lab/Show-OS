@@ -206,7 +206,7 @@ function App() {
                 </button>;})}
               </div>
             </section>
-          </> : active === 'CRM · Clientes' ? <CRM/> : active === 'Agente Web' ? <TinyFishAgent/> : ['Truss Designer PRO','LED Wall Designer PRO','Projector Designer PRO'].includes(active) ? <AVDesignSuite initialTool={active === 'Truss Designer PRO' ? 'truss' : active === 'Projector Designer PRO' ? 'projector' : 'led'}/> : <section className="panel placeholder">
+          </> : active === 'CRM · Clientes' ? <CRM/> : active === 'Agente Web' ? <TinyFishAgent/> : ['Truss Designer PRO','LED Wall Designer PRO','Projector Designer PRO'].includes(active) ? <AVDesignSuite key={active} initialTool={active === 'Truss Designer PRO' ? 'truss' : active === 'Projector Designer PRO' ? 'projector' : 'led'}/> : <section className="panel placeholder">
             <div className="placeholder-icon"><ClipboardList size={27}/></div>
             <h2>Módulo {active}</h2>
             <p>La estructura de navegación está preparada. En la siguiente fase añadiremos formularios, registros, filtros, permisos y almacenamiento real.</p>
