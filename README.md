@@ -75,3 +75,8 @@ Each design tool supports:
 These are planning aids, not engineering approval tools. LED pixel mapping derived from pitch is approximate and must be checked against the exact cabinet specification. Circuit and processor counts use user-entered nominal assumptions and do not replace power-distribution or processor-port design. Truss calculations are geometric only: no load, deflection, stability, connection, motor, rigging or structural verification is performed. Projector estimates do not model lens shift, optical losses, blending, uniformity or ambient light. Always use manufacturer documentation and competent technical review before build or show operation.
 
 The tools currently do not connect to NovaStar, Brompton or Colorlight hardware/software APIs and do not import manufacturer configuration files.
+
+
+### Automated validation
+
+Run `npm install`, `npm test`, and `npm run build` to validate the application. The AV design calculation helpers are covered by Node.js tests in `tests/av-design.test.js`.
