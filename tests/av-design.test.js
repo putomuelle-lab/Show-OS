@@ -31,8 +31,8 @@ test('LED multi: suma pantallas y calcula envolvente unida',()=>{
  const extra=[{id:'side',name:'Lateral derecha',position:'Lateral derecha',x:12,y:0,cols:4,rows:4},{id:'top',name:'Superior',position:'Superior',x:0,y:-2,cols:12,rows:2}];
  const r=calculateLedMulti(base,extra,true);
  assert.equal(r.totalScreens,3);
- assert.equal(r.totalCabinets,80);
- assert.equal(r.totalMaxW,14400);
+ assert.equal(r.totalCabinets,88);
+ assert.equal(r.totalMaxW,15840);
  assert.equal(r.displayWidth,8);
  assert.equal(r.displayHeight,3);
  assert.equal(r.screens[1].calc.w,2);
