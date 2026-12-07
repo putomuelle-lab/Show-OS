@@ -1,4 +1,5 @@
 import React,{useMemo,useState} from 'react';
+import {calculateLed,calculateTruss,calculateProjector} from './calculations.js';
 const BASE={led:{cols:12,rows:4,pitch:3.91,cw:500,ch:500,px:128,py:128,auto:true,watts:180,kg:7.5,typical:.35,amps:16,use:.8,capacity:650000,brand:'NovaStar',brightness:5000},truss:{span:12,lines:1,module:2,system:'Cuadrado 290 mm',finish:'Aluminio natural'},projector:{width:8,distance:14,min:1.5,max:2.2,lumen:12000,gain:1,aspect:'16:9'}};
 const num=(v,d=0,min=0,max=1e7)=>{const n=Number(v);return Number.isFinite(n)?Math.min(max,Math.max(min,n)):d};
 const fmt=(v,d=2)=>new Intl.NumberFormat('es-ES',{maximumFractionDigits:d}).format(Number.isFinite(v)?v:0);
@@ -8,9 +9,9 @@ const Stat=({label,value,hint})=><div className="av-s"><small>{label}</small><b>
 export function AVDesignSuite({initialTool='led'}){
  const [tab,setTab]=useState(initialTool),[project,setProject]=useState('Nuevo proyecto audiovisual'),[led,L]=useState(BASE.led),[truss,T]=useState(BASE.truss),[proj,P]=useState(BASE.projector),[notice,N]=useState('');
  const upd=(fn,k,v)=>fn(o=>({...o,[k]:v})),l=(k,v)=>upd(L,k,v),t=(k,v)=>upd(T,k,v),p=(k,v)=>upd(P,k,v);
- const lc=useMemo(()=>{const cols=num(led.cols,1,1,500),rows=num(led.rows,1,1,300),pitch=num(led.pitch,3.91,.1,100),cw=num(led.cw,500,1,5000),ch=num(led.ch,500,1,5000),px=led.auto?Math.max(1,Math.round(cw/pitch)):num(led.px,1,1,10000),py=led.auto?Math.max(1,Math.round(ch/pitch)):num(led.py,1,1,10000),count=cols*rows,w=cols*cw/1000,h=rows*ch/1000,pixelsX=cols*px,pixelsY=rows*py,totalPixels=pixelsX*pixelsY,maxW=count*num(led.watts,0,0,1e5),typicalW=maxW*num(led.typical,.35,0,1),usable=num(led.amps,16,1,125)*num(led.use,.8,.1,1);return{cols,rows,count,w,h,area:w*h,pixelsX,pixelsY,totalPixels,maxW,typicalW,kg:count*num(led.kg,0,0,1e4),current:maxW/230,circuits:usable?Math.ceil(maxW/230/usable):0,processors:Math.ceil(totalPixels/num(led.capacity,650000,1,1e8))}},[led]);
- const tc=useMemo(()=>{const span=num(truss.span),mod=num(truss.module,2,.1,20),lines=num(truss.lines,1,1,100),count=span?Math.ceil(span/mod):0;return{span,mod,lines,count,total:count*lines,installed:count*mod,excess:count*mod-span}},[truss]);
- const pc=useMemo(()=>{const w=num(proj.width),dist=num(proj.distance),min=num(proj.min),max=num(proj.max),height=proj.aspect==='16:9'?w*9/16:proj.aspect==='16:10'?w*10/16:w*3/4,area=w*height,ratio=w?dist/w:0;return{w,dist,min,max,height,area,ratio,diagonal:Math.hypot(w,height),central:w*(min+max)/2,valid:min<=max,compatible:min<=max&&ratio>=min&&ratio<=max,illuminance:area?num(proj.lumen)*num(proj.gain)/area:0}},[proj]);
+ const lc=useMemo(()=>calculateLed(led),[led]);
+ const tc=useMemo(()=>calculateTruss(truss),[truss]);
+ const pc=useMemo(()=>calculateProjector(proj),[proj]);
  const payload=()=>({app:'SHOW OS AV Design PRO',project,tool:tab,exportedAt:new Date().toISOString(),settings:tab==='led'?led:tab==='truss'?truss:proj,calculated:tab==='led'?lc:tab==='truss'?tc:pc});
  const dl=(name,body,type)=>{const u=URL.createObjectURL(new Blob([body],{type})),a=document.createElement('a');a.href=u;a.download=name;a.click();URL.revokeObjectURL(u)};
  const json=()=>{dl('SHOW-OS-'+tab+'.json',JSON.stringify(payload(),null,2),'application/json');N('JSON exportado.')};
