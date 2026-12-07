@@ -1,29 +1,23 @@
 # SHOW OS Universal Agent — instalación local
 
-## Requisitos
-Windows 10/11 o macOS 13+, Python 3.11+ y una sesión iniciada en el ordenador.
+## Windows y macOS
+Usa los instaladores de escritorio de la raíz del repositorio. Requiere Python 3.11+.
 
-## Windows
-1. Abre PowerShell en esta carpeta.
-2. Ejecuta `Set-ExecutionPolicy -Scope Process Bypass`.
-3. Ejecuta `./install-windows.ps1`.
-4. Ejecuta `./run-agent.ps1` e introduce el token local.
+## Android (Termux)
+1. Instala Termux desde F-Droid o el repositorio oficial de GitHub. Evita versiones antiguas de Play Store.
+2. Abre Termux y ejecuta:
+   `curl -fsSL https://raw.githubusercontent.com/putomuelle-lab/Show-OS/feature/universal-agent-foundation-20261207/install-universal-agent-android.sh -o install-agent.sh`
+3. Ejecuta:
+   `bash install-agent.sh`
+4. El instalador prepara Python, descarga el paquete, crea un token local y arranca el servicio.
+5. Para volver a iniciarlo: `~/.show-os-universal-agent/start-agent.sh`
 
-## macOS
-1. Abre Terminal en esta carpeta.
-2. Ejecuta `chmod +x install-macos.command run-agent.command`.
-3. Ejecuta `./install-macos.command`.
-4. Ejecuta `./run-agent.command` e introduce el token local.
-
-## Comprobar
-Con el agente abierto, ejecuta `python smoke-test.py` (macOS: `python3 smoke-test.py`) e introduce el mismo token. Solo consulta el estado; no ejecuta acciones.
+## Android: alcance actual
+El agente Android funciona como servicio local autenticado en 127.0.0.1:8767 y permite comprobar su estado. **Todavía no puede ver ni tocar la interfaz de Android.** Eso requiere una aplicación Android complementaria con Accessibility Service, permisos explícitos y controles de aprobación. Termux por sí solo no proporciona ese control de interfaz.
 
 ## Seguridad
-- Solo escucha en 127.0.0.1:8765; no abras el puerto en el router.
-- Los scripts piden el token en cada inicio y no lo guardan.
-- Cierra la terminal para detener el agente.
-- La captura de pantalla puede contener información privada.
-- En macOS quizá debas conceder Accesibilidad y Grabación de pantalla.
-- El control genérico no garantiza compatibilidad con todas las aplicaciones.
-- El control remoto y las apps Android/iOS todavía no están habilitados.
+- No abras el puerto 8767 a Internet ni configures reenvío en el router.
+- El token se genera en el dispositivo y se guarda con permisos privados.
+- Mantén Termux activo mientras uses el servicio; Android puede detener procesos en segundo plano.
+- No compartas el token ni la salida de diagnóstico si contiene datos privados.
 - No se permite eludir MFA, CAPTCHA, permisos ni controles de acceso.
