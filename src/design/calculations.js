@@ -14,3 +14,35 @@ export function calculateProjector(proj){
  const w=clamp(proj.width),dist=clamp(proj.distance),min=clamp(proj.min),max=clamp(proj.max),height=proj.aspect==='16:9'?w*9/16:proj.aspect==='16:10'?w*10/16:w*3/4,area=w*height,ratio=w?dist/w:0,valid=min<=max;
  return {w,dist,min,max,height,area,ratio,diagonal:Math.hypot(w,height),central:w*(min+max)/2,valid,compatible:valid&&ratio>=min&&ratio<=max,illuminance:area?clamp(proj.lumen)/area:0};
 }
+
+
+/**
+ * Calcula una composición de varias pantallas LED.
+ * x/y expresan la posición de cada pantalla secundaria en módulos de cabinet
+ * respecto al origen de la pantalla central. Es una envolvente geométrica,
+ * no una validación de continuidad física ni de estructura.
+ */
+export function calculateLedMulti(led, extraScreens=[], joined=true){
+ const primary=calculateLed(led);
+ const all=[{id:'central',name:'Pantalla central',position:'Central',x:0,y:0,cols:primary.cols,rows:primary.rows,calc:primary},...extraScreens.map((s,i)=>{
+  const calc=calculateLed({...led,cols:s.cols,rows:s.rows});
+  return {...s,id:s.id||'screen-'+i,calc};
+ })];
+ const totalCabinets=all.reduce((n,s)=>n+s.calc.count,0);
+ const totalPixels=all.reduce((n,s)=>n+s.calc.totalPixels,0);
+ const totalMaxW=all.reduce((n,s)=>n+s.calc.maxW,0);
+ const totalTypicalW=all.reduce((n,s)=>n+s.calc.typicalW,0);
+ const totalKg=all.reduce((n,s)=>n+s.calc.kg,0);
+ const totalArea=all.reduce((n,s)=>n+s.calc.area,0);
+ const minX=Math.min(...all.map(s=>Number(s.x)||0));
+ const minY=Math.min(...all.map(s=>Number(s.y)||0));
+ const maxX=Math.max(...all.map(s=>(Number(s.x)||0)+s.cols));
+ const maxY=Math.max(...all.map(s=>(Number(s.y)||0)+s.rows));
+ const envelopeW=(maxX-minX)*primary.w/primary.cols;
+ const envelopeH=(maxY-minY)*primary.h/primary.rows;
+ return {screens:all,totalScreens:all.length,totalCabinets,totalPixels,totalMaxW,totalTypicalW,totalKg,totalArea,
+  current:totalMaxW/230,circuits:Math.ceil(totalMaxW/230/(clamp(led.amps,16,1,125)*clamp(led.use,.8,.1,1))),
+  processors:Math.ceil(totalPixels/clamp(led.capacity,650000,1,1e8)),
+  joined:!!joined,envelopeW,envelopeH,displayWidth:joined?envelopeW:null,displayHeight:joined?envelopeH:null,
+  note:joined?'Dimensiones de envolvente según las posiciones y offsets configurados.':'Pantallas independientes; las dimensiones se muestran por pantalla.'};
+}
