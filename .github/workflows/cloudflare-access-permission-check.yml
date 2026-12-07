@@ -1,0 +1,43 @@
+name: SHOW OS - Check Cloudflare Access permissions
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/av-design-pro-suite-20261207
+    paths:
+      - .github/workflows/cloudflare-access-permission-check.yml
+
+permissions:
+  contents: read
+
+jobs:
+  check-access-api:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check Access API permissions without changing policies
+        env:
+          CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "${CF_API_TOKEN:-}" ] || [ -z "${CF_ACCOUNT_ID:-}" ]; then
+            echo "::error::Cloudflare Pages credentials are not available as repository secrets."
+            exit 1
+          fi
+          code="$(curl -sS -o /tmp/cf-access-apps.json -w '%{http_code}' \
+            -H "Authorization: Bearer $CF_API_TOKEN" \
+            -H "Content-Type: application/json" \
+            "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT_ID/access/apps")"
+          echo "ACCESS_APPS_HTTP=$code"
+          if [ "$code" = "200" ] && jq -e '.success == true' /tmp/cf-access-apps.json >/dev/null; then
+            echo "ACCESS_API_READ=true"
+            echo "The token can list Access applications. No settings or policies were changed."
+            jq -r '.result[]? | select(.domain=="40ec7d82.show-os-preview.pages.dev") | "MATCHING_APP_ID="+.id' /tmp/cf-access-apps.json
+          else
+            echo "::error::The configured Cloudflare token cannot list Access applications, or the API rejected the request."
+            jq -r '.errors[]? | "Cloudflare API: "+(.code|tostring)+" "+.message' /tmp/cf-access-apps.json || true
+            echo "No settings or policies were changed."
+            exit 1
+          fi
