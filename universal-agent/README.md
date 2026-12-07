@@ -1,62 +1,29 @@
-# SHOW OS Universal Agent — Desktop Bridge
+# SHOW OS Universal Agent — instalación local
 
-This repository contains its own independent copy of the local desktop bridge.
-It is not shared with the other SHOW OS application and does not depend on TinyFish.
+## Requisitos
+Windows 10/11 o macOS 13+, Python 3.11+ y una sesión iniciada en el ordenador.
 
-## Current foundation (0.1.0)
+## Windows
+1. Abre PowerShell en esta carpeta.
+2. Ejecuta `Set-ExecutionPolicy -Scope Process Bypass`.
+3. Ejecuta `./install-windows.ps1`.
+4. Ejecuta `./run-agent.ps1` e introduce el token local.
 
-- Local-only HTTP service bound to `127.0.0.1`.
-- Bearer-token authentication via `SHOWOS_AGENT_TOKEN`.
-- Screen capture endpoint.
-- Allowlisted mouse, typing, scroll and keyboard actions.
-- Every input action requires `approved: true`.
-- No shell execution, arbitrary code execution, file deletion, or unrestricted process launch.
+## macOS
+1. Abre Terminal en esta carpeta.
+2. Ejecuta `chmod +x install-macos.command run-agent.command`.
+3. Ejecuta `./install-macos.command`.
+4. Ejecuta `./run-agent.command` e introduce el token local.
 
-## Run on Windows / macOS / Linux
+## Comprobar
+Con el agente abierto, ejecuta `python smoke-test.py` (macOS: `python3 smoke-test.py`) e introduce el mismo token. Solo consulta el estado; no ejecuta acciones.
 
-Python 3.10+ is recommended.
-
-```bash
-python -m venv .venv
-# Windows: .venv\\Scripts\\activate
-# macOS/Linux: source .venv/bin/activate
-pip install -r requirements.txt
-```
-
-Set a unique secret locally (never commit it):
-
-```bash
-# macOS/Linux
-export SHOWOS_AGENT_TOKEN="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
-python agent.py
-```
-
-PowerShell:
-
-```powershell
-$env:SHOWOS_AGENT_TOKEN = [Convert]::ToBase64String((1..48 | ForEach-Object { Get-Random -Maximum 256 }))
-python agent.py
-```
-
-The service listens only on loopback port 8765. Do not bind it to 0.0.0.0 or expose it directly.
-Remote control must be added through an authenticated, encrypted pairing relay with device revocation and explicit user consent.
-
-## API
-
-All endpoints require `Authorization: Bearer <local-token>`.
-
-- `GET /v1/health`
-- `GET /v1/screen` — PNG encoded as base64
-- `POST /v1/action` — JSON action plus `approved: true`
-
-Supported actions: `click`, `type_text`, `hotkey` (strict allowlist), `scroll`.
-
-## Roadmap
-
-1. Browser automation adapter (Playwright, isolated browser profile).
-2. Native adapters for professional software APIs / OSC / MIDI where available.
-3. Windows and macOS packaging and signed installers.
-4. Android companion and iOS companion using platform-permitted automation.
-5. Authenticated remote pairing relay, audit trail, approval queue and emergency stop.
-
-The bridge is a local execution component, not yet a complete cloud-connected autonomous agent.
+## Seguridad
+- Solo escucha en 127.0.0.1:8765; no abras el puerto en el router.
+- Los scripts piden el token en cada inicio y no lo guardan.
+- Cierra la terminal para detener el agente.
+- La captura de pantalla puede contener información privada.
+- En macOS quizá debas conceder Accesibilidad y Grabación de pantalla.
+- El control genérico no garantiza compatibilidad con todas las aplicaciones.
+- El control remoto y las apps Android/iOS todavía no están habilitados.
+- No se permite eludir MFA, CAPTCHA, permisos ni controles de acceso.
