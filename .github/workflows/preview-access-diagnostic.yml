@@ -2,6 +2,9 @@ name: SHOW OS - Preview access diagnostic
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - feature/av-design-pro-suite-20261207
 
 permissions:
   contents: read
