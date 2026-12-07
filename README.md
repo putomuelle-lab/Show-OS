@@ -65,8 +65,8 @@ The AV Design PRO workspace is integrated into the main SHOW OS navigation and c
 ### Project handling
 
 Each design tool supports:
-- Export to JSON for a complete editable project snapshot.
-- Export to CSV for a compact calculation summary.
+- Export the active tool to JSON and its calculation summary to CSV.
+- Export and import a complete project bundle containing all three tool configurations (JSON, maximum 5 MB).
 - Save and restore the latest configuration locally in the current browser/device.
 - Restore reference values.
 
