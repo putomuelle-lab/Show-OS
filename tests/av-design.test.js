@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {calculateLed,calculateTruss,calculateProjector} from '../src/design/calculations.js';
+import {calculateLed,calculateLedMulti,calculateTruss,calculateProjector} from '../src/design/calculations.js';
 
 test('LED: calcula matriz, potencia, peso y estimaciones nominales',()=>{
  const r=calculateLed({cols:12,rows:4,pitch:3.91,cw:500,ch:500,auto:true,watts:180,kg:7.5,typical:.35,amps:16,use:.8,capacity:650000});
@@ -24,4 +24,24 @@ test('Projector: ratio, geometría y compatibilidad',()=>{
 test('Projector: detecta rango de lente inválido',()=>{
  const r=calculateProjector({width:8,distance:14,min:2.2,max:1.5,lumen:12000,gain:1,aspect:'4:3'});
  assert.equal(r.valid,false); assert.equal(r.compatible,false);
+});
+
+test('LED multi: suma pantallas y calcula envolvente unida',()=>{
+ const base={cols:12,rows:4,pitch:3.91,cw:500,ch:500,auto:true,watts:180,kg:7.5,typical:.35,amps:16,use:.8,capacity:650000};
+ const extra=[{id:'side',name:'Lateral derecha',position:'Lateral derecha',x:12,y:0,cols:4,rows:4},{id:'top',name:'Superior',position:'Superior',x:0,y:-2,cols:12,rows:2}];
+ const r=calculateLedMulti(base,extra,true);
+ assert.equal(r.totalScreens,3);
+ assert.equal(r.totalCabinets,80);
+ assert.equal(r.totalMaxW,14400);
+ assert.equal(r.displayWidth,8);
+ assert.equal(r.displayHeight,3);
+ assert.equal(r.screens[1].calc.w,2);
+});
+test('LED multi: las pantallas separadas no fuerzan una dimensión global',()=>{
+ const base={cols:12,rows:4,pitch:3.91,cw:500,ch:500,auto:true,watts:180,kg:7.5,typical:.35,amps:16,use:.8,capacity:650000};
+ const r=calculateLedMulti(base,[{id:'side',name:'Lateral',position:'Lateral derecha',x:12,y:0,cols:4,rows:4}],false);
+ assert.equal(r.totalScreens,2);
+ assert.equal(r.displayWidth,null);
+ assert.equal(r.displayHeight,null);
+ assert.equal(r.totalCabinets,64);
 });
