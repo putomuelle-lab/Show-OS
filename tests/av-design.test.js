@@ -14,7 +14,7 @@ test('LED: acepta matriz manual y limita entradas fuera de rango',()=>{
 });
 test('Truss: redondea módulos y multiplica líneas',()=>{
  const r=calculateTruss({span:12.1,module:2,lines:3});
- assert.equal(r.count,7); assert.equal(r.total,21); assert.equal(r.installed,14); assert.equal(r.excess,1.9);
+ assert.equal(r.count,7); assert.equal(r.total,21); assert.equal(r.installed,14); assert.ok(Math.abs(r.excess-1.9)<1e-9);
 });
 test('Projector: ratio, geometría y compatibilidad',()=>{
  const r=calculateProjector({width:8,distance:14,min:1.5,max:2.2,lumen:12000,gain:1,aspect:'16:9'});
