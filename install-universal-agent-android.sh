@@ -48,6 +48,7 @@ set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 export SHOWOS_AGENT_TOKEN="$(cat "$HERE/.agent-token")"
 export SHOWOS_AGENT_PORT="8767"
+export SHOWOS_AGENT_URL="http://127.0.0.1:8767"
 exec "$HERE/.venv/bin/python" "$HERE/smoke-test.py"
 CHECK
 chmod 700 "$APP_DIR/check-agent.sh"
