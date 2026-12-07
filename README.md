@@ -53,3 +53,25 @@ SHOW OS includes an Agente Web module for web search, page reading and browser a
 - `POST /api/tinyfish/automation` — `{"url":"https://...","goal":"..."}` (SSE stream)
 
 All requests use `X-SHOWOS-ACCESS-CODE`. Search and Fetch are free under TinyFish's published allowance; browser automation is metered and consumes wallet balance. See the [TinyFish Cookbook API quick start](https://github.com/tinyfish-io/tinyfish-cookbook#the-endpoints).
+
+## AV Design PRO
+
+The AV Design PRO workspace is integrated into the main SHOW OS navigation and contains three independent tools:
+
+- **LED Wall Designer PRO** — cabinet layout, approximate dimensions, pixel matrix, maximum/typical power estimates, cabinet weight, indicative circuit count and processor-capacity estimate.
+- **Truss Designer PRO** — preliminary geometric module count and installed-length estimate for a selected module length and number of lines.
+- **Projector Designer PRO** — throw ratio, lens-range compatibility, image dimensions for common aspect ratios, throw distance and simplified ideal illuminance estimate.
+
+### Project handling
+
+Each design tool supports:
+- Export to JSON for a complete editable project snapshot.
+- Export to CSV for a compact calculation summary.
+- Save and restore the latest configuration locally in the current browser/device.
+- Restore reference values.
+
+### Engineering limits
+
+These are planning aids, not engineering approval tools. LED pixel mapping derived from pitch is approximate and must be checked against the exact cabinet specification. Circuit and processor counts use user-entered nominal assumptions and do not replace power-distribution or processor-port design. Truss calculations are geometric only: no load, deflection, stability, connection, motor, rigging or structural verification is performed. Projector estimates do not model lens shift, optical losses, blending, uniformity or ambient light. Always use manufacturer documentation and competent technical review before build or show operation.
+
+The tools currently do not connect to NovaStar, Brompton or Colorlight hardware/software APIs and do not import manufacturer configuration files.
