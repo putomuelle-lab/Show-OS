@@ -2,11 +2,9 @@ name: SHOW OS - Create scoped public preview exception
 
 on:
   workflow_dispatch:
-  push:
+  pull_request:
     branches:
-      - feature/av-design-pro-suite-20261207
-    paths:
-      - .github/workflows/create-preview-access-exception.yml
+      - main
 
 permissions:
   contents: read
