@@ -230,10 +230,11 @@ function UniversalAgentPanel() {
     <div className="panel" style={panel}>
       <div className="eyebrow">SHOW OS UNIVERSAL AGENT · INSTALADOR AUTOMÁTICO</div>
       <h2>Instala el agente de escritorio</h2>
-      <p>Prepara Windows o macOS con un instalador independiente. Descarga el paquete directamente desde esta aplicación, instala Python si ya está disponible, prepara las dependencias, genera un token local aleatorio y arranca el puente protegido.</p>
+      <p>Prepara Windows o macOS con un instalador independiente. Descarga el instalador Windows, macOS o Android (Termux). Prepara las dependencias compatibles, genera un token local aleatorio y arranca el puente protegido.</p>
       <div style={{margin:'14px 0'}}>
         <a style={linkStyle} href="https://github.com/putomuelle-lab/Show-OS/blob/${branch}/install-universal-agent.ps1" target="_blank" rel="noopener noreferrer">Instalador Windows ↗</a>
         <a style={linkStyle} href="https://github.com/putomuelle-lab/Show-OS/blob/${branch}/install-universal-agent.command" target="_blank" rel="noopener noreferrer">Instalador macOS ↗</a>
+        <a style={linkStyle} href="https://github.com/putomuelle-lab/Show-OS/blob/${branch}/install-universal-agent-android.sh" target="_blank" rel="noopener noreferrer">Instalador Android · Termux ↗</a>
       </div>
       <div className="system-card">
         <div className="system-card-top"><span>PUENTE LOCAL</span><span className="local-tag">127.0.0.1</span></div>
@@ -259,7 +260,7 @@ function UniversalAgentPanel() {
         <li>Las acciones de escritorio requieren aprobación explícita.</li>
         <li>Sin ejecución arbitraria de comandos ni acceso silencioso a archivos.</li>
       </ul>
-      <p style={{fontSize:12,color:'#e2b96e'}}>La instalación local queda preparada. El emparejamiento remoto y las apps móviles siguen pendientes y no se activan con este instalador.</p>
+      <p style={{fontSize:12,color:'#e2b96e'}}>La instalación local queda preparada. En Android, esta versión solo ofrece el servicio local autenticado; el control de pantalla/toques requiere una app complementaria nativa con Accessibility Service. El emparejamiento remoto sigue pendiente.</p>
       <a href="https://github.com/putomuelle-lab/Show-OS/tree/${branch}/universal-agent" target="_blank" rel="noopener noreferrer" style={{color:'#e4b45e'}}>Ver código y manual ↗</a>
     </div>
   </section>;
