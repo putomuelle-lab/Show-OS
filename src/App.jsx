@@ -24,7 +24,7 @@ const modules = [
   { name: 'Truss Designer PRO', icon: Package, group: 'DISEÑO TÉCNICO' },
   { name: 'LED Wall Designer PRO', icon: MonitorPlay, group: 'DISEÑO TÉCNICO' },
   { name: 'Projector Designer PRO', icon: Activity, group: 'DISEÑO TÉCNICO' },
-  { name: 'Agente Web', icon: Globe, group: 'SISTEMA' },
+  { name: 'Universal Agent', icon: Globe, group: 'SISTEMA' },
   { name: 'Configuración', icon: Settings, group: 'SISTEMA' }
 ];
 
@@ -206,7 +206,7 @@ function App() {
                 </button>;})}
               </div>
             </section>
-          </> : active === 'CRM · Clientes' ? <CRM/> : active === 'Agente Web' ? <TinyFishAgent/> : ['Truss Designer PRO','LED Wall Designer PRO','Projector Designer PRO'].includes(active) ? <AVDesignSuite key={active} initialTool={active === 'Truss Designer PRO' ? 'truss' : active === 'Projector Designer PRO' ? 'projector' : 'led'}/> : <section className="panel placeholder">
+          </> : active === 'CRM · Clientes' ? <CRM/> : active === 'Universal Agent' ? <UniversalAgentPanel/> : ['Truss Designer PRO','LED Wall Designer PRO','Projector Designer PRO'].includes(active) ? <AVDesignSuite key={active} initialTool={active === 'Truss Designer PRO' ? 'truss' : active === 'Projector Designer PRO' ? 'projector' : 'led'}/> : <section className="panel placeholder">
             <div className="placeholder-icon"><ClipboardList size={27}/></div>
             <h2>Módulo {active}</h2>
             <p>La estructura de navegación está preparada. En la siguiente fase añadiremos formularios, registros, filtros, permisos y almacenamiento real.</p>
@@ -222,81 +222,48 @@ function App() {
 
 
 
-function TinyFishAgent() {
-  const [endpoint, setEndpoint] = useState(() => sessionStorage.getItem('showos_tinyfish_endpoint') || '');
-  const [accessCode, setAccessCode] = useState(() => sessionStorage.getItem('showos_tinyfish_access') || '');
-  const [query, setQuery] = useState('');
-  const [pageUrl, setPageUrl] = useState('');
-  const [taskUrl, setTaskUrl] = useState('');
-  const [goal, setGoal] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [status, setStatus] = useState('');
-  const [result, setResult] = useState('');
-  const save = () => {
-    let base = endpoint.trim();
-    while (base.endsWith('/')) base = base.slice(0, -1);
-    if (!base.startsWith('https://') || !accessCode.trim()) throw new Error('Indica la URL HTTPS del Worker y el código de acceso.');
-    sessionStorage.setItem('showos_tinyfish_endpoint', base);
-    sessionStorage.setItem('showos_tinyfish_access', accessCode.trim());
-    return base;
-  };
-  const call = async (path, body) => {
-    const base = save();
-    const response = await fetch(base + path, {
-      method: body ? 'POST' : 'GET',
-      headers: { 'X-SHOWOS-ACCESS-CODE': accessCode.trim(), ...(body ? {'Content-Type':'application/json'} : {}) },
-      ...(body ? {body:JSON.stringify(body)} : {})
-    });
-    if (!response.ok) {
-      const data = await response.json().catch(() => ({}));
-      throw new Error(data.error || 'Error ' + response.status);
-    }
-    return path.endsWith('/automation') ? response.text() : response.json();
-  };
-  const run = async (label, path, body) => {
-    setBusy(true); setStatus(label); setResult('');
-    try {
-      const data = await call(path, body);
-      setResult(typeof data === 'string' ? data : JSON.stringify(data, null, 2));
-      setStatus('Solicitud completada');
-    } catch (error) {
-      setStatus('No se pudo completar');
-      setResult(error.message || 'Error de conexión');
-    } finally { setBusy(false); }
-  };
-  const field = {display:'block',width:'100%',boxSizing:'border-box',marginTop:7,marginBottom:15,padding:'12px 13px',borderRadius:9,border:'1px solid #34383d',background:'#151719',color:'#f4f4f4',font:'inherit'};
-  const label = {display:'block',fontSize:12,fontWeight:700,color:'#b7bdc4'};
+function UniversalAgentPanel() {
   const panel = {background:'#191c1f',border:'1px solid #30353a',borderRadius:14,padding:20,marginBottom:16};
-  const button = {border:0,borderRadius:9,padding:'11px 15px',background:'#d69a36',color:'#171717',fontWeight:800,cursor:'pointer',marginRight:8,marginBottom:8};
+  const chip = {display:'inline-block',padding:'5px 9px',border:'1px solid #46515b',borderRadius:20,fontSize:11,color:'#c9d4dc',margin:'3px 5px 3px 0'};
   return <section>
     <div className="panel" style={panel}>
-      <div className="eyebrow">INVESTIGACIÓN WEB · TINYFISH</div>
-      <h2>Agente web SHOW OS</h2>
-      <p>Busca información actual, lee páginas y ejecuta tareas web guiadas. La API Key de TinyFish permanece en el servidor; aquí solo se introduce el código de acceso privado.</p>
-      <label style={label}>URL del Worker TinyFish<input style={field} type="url" value={endpoint} onChange={e=>setEndpoint(e.target.value)} placeholder="https://show-os-tinyfish-gateway.tu-cuenta.workers.dev/api/tinyfish"/></label>
-      <label style={label}>Código de acceso<input style={field} type="password" value={accessCode} onChange={e=>setAccessCode(e.target.value)} placeholder="Código privado del Worker" autoComplete="off"/></label>
-      <button style={button} disabled={busy} onClick={async()=>{try{save();setStatus('Conexión guardada solo en esta sesión.');}catch(e){setStatus(e.message);}}}>Guardar conexión</button>
-      <button style={{...button,background:'#3c444b',color:'#fff'}} disabled={busy} onClick={()=>run('Comprobando TinyFish…','/health')}>Comprobar conexión</button>
-      <span role="status" style={{fontSize:12,color:'#c4cbd1'}}>{status}</span>
+      <div className="eyebrow">SHOW OS UNIVERSAL AGENT · FOUNDATION 0.1.0</div>
+      <h2>Agente universal de operación</h2>
+      <p>Un agente propio para navegar por Internet y operar software autorizado en ordenadores y dispositivos móviles. El núcleo de ejecución local ya está preparado en este repositorio; la conexión remota y los clientes móviles se desarrollarán por fases.</p>
+      <div style={{margin:'14px 0'}}>
+        {['Windows','macOS','Android (siguiente fase)','iOS (siguiente fase)','Navegadores','Software profesional'].map(x=><span key={x} style={chip}>{x}</span>)}
+      </div>
+      <div className="system-card">
+        <div className="system-card-top"><span>PUENTE DE ESCRITORIO</span><span className="local-tag">LOCAL</span></div>
+        <b>universal-agent/agent.py</b>
+        <small>Captura de pantalla y acciones autorizadas mediante un servicio local protegido por token.</small>
+      </div>
     </div>
     <div className="panel" style={panel}>
-      <div className="eyebrow">BÚSQUEDA Y LECTURA</div>
-      <label style={label}>Qué quieres investigar<input style={field} value={query} onChange={e=>setQuery(e.target.value)} placeholder="Ej.: novedades de NovaStar H9"/></label>
-      <button style={button} disabled={busy} onClick={()=>run('Buscando…','/search',{query})}>Buscar en Internet</button>
-      <label style={label}>URL HTTPS que quieres leer<input style={field} type="url" value={pageUrl} onChange={e=>setPageUrl(e.target.value)} placeholder="https://…"/></label>
-      <button style={{...button,background:'#3c444b',color:'#fff'}} disabled={busy} onClick={()=>run('Leyendo página…','/fetch',{urls:[pageUrl]})}>Leer página</button>
+      <div className="eyebrow">INSTALACIÓN DEL AGENTE LOCAL</div>
+      <h3>Windows · macOS · Linux</h3>
+      <p>Descarga el repositorio y ejecuta estos comandos desde la carpeta universal-agent:</p>
+      <pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere',background:'#101214',padding:14,borderRadius:9,color:'#e2e7eb'}}>python -m venv .venv
+pip install -r requirements.txt
+# Configura SHOWOS_AGENT_TOKEN con un secreto aleatorio
+python agent.py</pre>
+      <p style={{fontSize:12,color:'#b7bdc4'}}>El servicio escucha únicamente en 127.0.0.1:8765. No expongas ese puerto a Internet. Cada acción requiere autorización explícita. No ejecuta comandos arbitrarios.</p>
+      <a href="https://github.com/putomuelle-lab/Show-OS/tree/feature/universal-agent-foundation-20261207/universal-agent" target="_blank" rel="noopener noreferrer" style={{color:'#e4b45e'}}>Ver código y manual del agente ↗</a>
     </div>
     <div className="panel" style={panel}>
-      <div className="eyebrow">AUTOMATIZACIÓN DE NAVEGADOR</div>
-      <label style={label}>Página inicial<input style={field} type="url" value={taskUrl} onChange={e=>setTaskUrl(e.target.value)} placeholder="https://…"/></label>
-      <label style={label}>Tarea que debe realizar el agente<textarea style={{...field,minHeight:110,resize:'vertical'}} value={goal} onChange={e=>setGoal(e.target.value)} placeholder="Describe qué debe buscar, dónde navegar y qué resultado necesitas…"/></label>
-      <button style={button} disabled={busy} onClick={()=>run('Ejecutando agente web…','/automation',{url:taskUrl,goal})}>Ejecutar tarea web</button>
-      <p style={{fontSize:12,color:'#aeb5bc'}}>Las automatizaciones consumen saldo TinyFish. Utiliza únicamente sitios y cuentas para los que tengas autorización.</p>
+      <div className="eyebrow">MÓDULOS DE CONTROL</div>
+      <h3>Adaptadores previstos</h3>
+      <ul>
+        <li>Navegador web aislado con Playwright.</li>
+        <li>Control de interfaz mediante accesibilidad y visión.</li>
+        <li>Integración con APIs, OSC y MIDI de aplicaciones profesionales cuando estén disponibles.</li>
+        <li>Clientes Android y iOS con los permisos que permite cada sistema.</li>
+        <li>Emparejamiento remoto cifrado, registro de acciones y botón de parada.</li>
+      </ul>
+      <p style={{fontSize:12,color:'#e2b96e'}}>Estado: base local creada. Aún no está conectado al Worker ni permite control remoto o móvil.</p>
     </div>
-    {result && <pre style={{...panel,whiteSpace:'pre-wrap',overflowWrap:'anywhere',maxHeight:480,overflow:'auto',fontSize:12,color:'#e2e7eb'}}>{result}</pre>}
   </section>;
 }
-
 function CRM() {
   const [session, setSession] = useState(null);
   const [authReady, setAuthReady] = useState(false);
