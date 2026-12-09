@@ -100,7 +100,8 @@ test('inventory reservations prevent overlapping overbooking and protect reserve
   assert.match(sql, /revoke insert,update,delete on public\.showos_inventory_reservations from authenticated/i);
   assert.match(sql, /showos_inventory_reserve/);
   assert.match(sql, /showos_inventory_cancel_reservation/);
-  assert.match(sql, /tstzrange\(starts_at,ends_at,'\[\)'\)/);
+  assert.match(sql, /max\\(coalesce\\(occupied\\.units,0\\)\\)/);
+  assert.match(sql, /starts_at > p_starts_at and starts_at < p_ends_at/);
   assert.match(sql, /already_reserved \+ p_quantity > item_row\.quantity/);
   assert.match(sql, /next_quantity<reserved_quantity/);
   assert.match(sql, /reservation_row\.ends_at<=now\(\)/);
