@@ -1,6 +1,6 @@
 # SHOW OS Supabase migrations
 
-Apply these migrations in timestamp order. The three operational modules depend on the authenticated Supabase user and enforce row-level isolation.
+Apply these migrations in timestamp order. The operational modules depend on the authenticated Supabase user and enforce row-level isolation.
 
 ## Order
 
