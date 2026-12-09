@@ -17,4 +17,6 @@ jobs:
           node-version: 24
       - run: npm install
       - run: npm test
+      - run: npm run catalog:seed:dry-run
+      - run: npm run catalog:ofl:dry-run
       - run: npm run build
