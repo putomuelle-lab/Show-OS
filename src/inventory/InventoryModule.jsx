@@ -1,5 +1,5 @@
 import React,{useEffect,useMemo,useState} from 'react';
-import {Package,Search,RefreshCw,Plus,Pencil,Trash2,X,Warehouse,Barcode} from 'lucide-react';
+import {Search,RefreshCw,Plus,Pencil,Trash2,X} from 'lucide-react';
 import {supabase} from '../lib/supabase.js';
 import {buildInventoryPayload} from './inventory-utils.js';
 
