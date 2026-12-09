@@ -37,9 +37,10 @@ export function ShowDesign3DPro({supabase}) {
     const rows=data||[];const technicalByProduct={},sourceByProduct={};
     if(rows.length){
      const ids=rows.map(row=>row.id);
-     const [specResult,sourceResult]=await Promise.all([
+     const [specResult,sourceResult,profileResult]=await Promise.all([
       supabase.from('equipment_specs').select('product_id,spec_key,spec_value,verified').in('product_id',ids),
-      supabase.from('equipment_product_sources').select('product_id,source_url,source_license,imported_at').in('product_id',ids).order('imported_at',{ascending:false})
+      supabase.from('equipment_product_sources').select('product_id,source_url,source_license,imported_at').in('product_id',ids).order('imported_at',{ascending:false}),
+      supabase.from('equipment_profiles').select('product_id,profile_type,profile_name,profile_version,download_url,checksum_sha256,license_name').in('product_id',ids).order('profile_type',{ascending:true})
      ]);
      if(cancelled)return;
      if(specResult.error)setSpecError('No se pudieron cargar las especificaciones: '+specResult.error.message);
@@ -49,6 +50,10 @@ export function ShowDesign3DPro({supabase}) {
      }
      if(sourceResult.error)setSpecError(old=>old||'No se pudo cargar la procedencia: '+sourceResult.error.message);
      else for(const source of sourceResult.data||[])if(source.source_url&&!sourceByProduct[source.product_id])sourceByProduct[source.product_id]=source.source_url;
+     const profilesByProduct={};
+     if(profileResult.error)setSpecError(old=>old||'No se pudieron cargar los perfiles: '+profileResult.error.message);
+     else for(const profile of profileResult.data||[])(profilesByProduct[profile.product_id]||(profilesByProduct[profile.product_id]=[])).push(profile);
+     rows.forEach(row=>{row.__profiles=profilesByProduct[row.id]||[];});
     }
     setRemoteCatalog(rows.map(row=>{
      const tech=technicalByProduct[row.id];
