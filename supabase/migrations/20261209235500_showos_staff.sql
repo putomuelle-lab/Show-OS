@@ -53,3 +53,24 @@ drop trigger if exists showos_staff_updated_at on public.showos_staff;
 create trigger showos_staff_updated_at
   before update on public.showos_staff
   for each row execute function public.showos_staff_set_updated_at();
+
+
+create or replace function public.showos_staff_validate_lists()
+returns trigger language plpgsql set search_path = '' as $$
+begin
+  if exists (
+    select 1
+    from unnest(coalesce(new.skills, array[]::text[]) || coalesce(new.certifications, array[]::text[])) as item(value)
+    where char_length(item.value) > 80
+  ) then
+    raise exception 'Each skill or certification must be 80 characters or fewer'
+      using errcode = '23514';
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists showos_staff_validate_lists on public.showos_staff;
+create trigger showos_staff_validate_lists
+  before insert or update of skills, certifications
+  on public.showos_staff
+  for each row execute function public.showos_staff_validate_lists();
