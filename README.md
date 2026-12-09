@@ -37,3 +37,14 @@ SHOW OS es un proyecto independiente de SHOW OS Academy.
 SHOW OS includes its own Universal Agent foundation. The previous third-party web-agent gateway has been retired. The local desktop bridge is in `universal-agent/` and supports authenticated screen capture plus a restricted set of approved input actions on Windows, macOS and Linux.
 
 The bridge binds only to `127.0.0.1`, requires `SHOWOS_AGENT_TOKEN`, and does not execute arbitrary shell commands. It is not yet remotely paired with the Cloudflare Worker and does not yet include Android/iOS clients or browser Playwright automation. See `universal-agent/README.md` and `universal-agent/PLATFORM-ROADMAP.md`.
+
+## Biblioteca de equipamiento SHOW OS
+- Catálogo curado: `src/design/showDesignCatalog.js`.
+- Calidad e identidad: `src/design/equipmentCatalogQuality.js`.
+- Base de datos: migraciones `supabase/migrations/20261209000[1-5]*`.
+- Importadores: `scripts/import-showos-curated-seed.mjs`, `scripts/import-open-fixture-library.mjs`, `scripts/import-equipment-csv.mjs`, `scripts/import-mouser-search.mjs` y `scripts/import-gdtf-catalog.mjs`.
+- Auditoría local sin escritura: `npm run catalog:seed:dry-run` y `npm run catalog:ofl:dry-run`.
+- Todas las importaciones externas empiezan en dry-run. Para escribir se exige `APPLY_IMPORT=true`, credenciales de servidor y una fuente habilitada con política de reutilización aprobada.
+- Open Fixture Library: 666 perfiles DMX detectados en dry-run bajo licencia MIT; el workflow dedicado registra productos y perfiles con URLs y SHA-256, sin copiar el repositorio completo.
+- No usar valores técnicos no verificados para cálculos de carga, potencia, rigging, seguridad eléctrica o dimensionamiento de producción.
+- El inventario actual es un punto de partida; no representa un millón de referencias ni un catálogo comercial completamente validado.
