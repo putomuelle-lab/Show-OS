@@ -12,6 +12,7 @@ export function InventoryModule({session}){
   const [items,setItems]=useState([]);
   const [movements,setMovements]=useState([]);
   const [reservations,setReservations]=useState([]);
+  const [unitEvents,setUnitEvents]=useState([]);
   const [events,setEvents]=useState([]);
   const [reservationForm,setReservationForm]=useState({item_id:'',event_id:'',starts_at:'',ends_at:'',quantity:'1',notes:''});
   const [reservationBusy,setReservationBusy]=useState(false);
@@ -31,12 +32,13 @@ export function InventoryModule({session}){
   const load=async()=>{
     if(!session?.user?.id)return;
     setLoading(true);setError('');
-    const [itemResult,productResult,movementResult,reservationResult,eventResult]=await Promise.all([
+    const [itemResult,productResult,movementResult,reservationResult,eventResult,unitEventResult]=await Promise.all([
       supabase.from('showos_inventory_items').select('id,user_id,equipment_product_id,item_name,brand,model,serial_number,asset_tag,quantity,item_condition,status,storage_location,notes,created_at,updated_at').eq('user_id',session.user.id).order('item_name'),
       supabase.from('equipment_products').select('id,brand,model,variant,category,equipment_type').order('brand').order('model').range(0,999),
       supabase.from('showos_inventory_movements').select('id,item_id,movement_type,quantity_delta,quantity_before,quantity_after,reason,created_at').eq('user_id',session.user.id).order('created_at',{ascending:false}).limit(100),
       supabase.from('showos_inventory_reservations').select('id,item_id,event_id,starts_at,ends_at,quantity,status,notes,created_at').eq('user_id',session.user.id).order('starts_at',{ascending:true}).limit(100),
-      supabase.from('showos_events').select('id,title,starts_at').eq('user_id',session.user.id).order('starts_at')
+      supabase.from('showos_events').select('id,title,starts_at').eq('user_id',session.user.id).order('starts_at'),
+      supabase.from('showos_inventory_unit_events').select('id,item_id,previous_status,next_status,reason,created_at').eq('user_id',session.user.id).order('created_at',{ascending:false}).limit(100)
     ]);
     if(itemResult.error)setError('No se pudo cargar el inventario: '+itemResult.error.message);
     else setItems(itemResult.data||[]);
@@ -48,6 +50,8 @@ export function InventoryModule({session}){
     else setReservations(reservationResult.data||[]);
     if(eventResult.error)setError(current=>current||'No se pudo cargar la agenda de eventos: '+eventResult.error.message);
     else setEvents(eventResult.data||[]);
+    if(unitEventResult.error)setError(current=>current||'No se pudo cargar el historial de activos serializados: '+unitEventResult.error.message);
+    else setUnitEvents(unitEventResult.data||[]);
     setLoading(false);
   };
   useEffect(()=>{load();},[session?.user?.id]);
@@ -66,6 +70,7 @@ export function InventoryModule({session}){
   const save=async event=>{
     event.preventDefault();
     if(!session?.user?.id)return;
+    if(editing){const original=items.find(item=>item.id===editing);if(original?.serial_number&&original.status!==form.status){setError('El estado de un equipo serializado debe cambiarse desde el control de ciclo de vida para dejar trazabilidad.');return;}}
     const built=buildInventoryPayload(form);
     if(built.error){setError(built.error);return;}
     setSaving(true);setError('');setNotice('');
@@ -77,6 +82,18 @@ export function InventoryModule({session}){
     setItems(current=>editing?current.map(item=>item.id===editing?result.data:item).sort((a,b)=>a.item_name.localeCompare(b.item_name)):[...current,result.data].sort((a,b)=>a.item_name.localeCompare(b.item_name)));
     setNotice(editing?'Artículo actualizado.':'Artículo añadido al inventario.');setFormOpen(false);setForm(EMPTY);setEditing(null);
   };
+  const setSerialStatus=async(item,nextStatus)=>{
+    const allowed=item.status==='available'?['maintenance','retired']:item.status==='maintenance'?['available','retired']:item.status==='reserved'?['available','maintenance','retired']:[];
+    if(!allowed.includes(nextStatus))return;
+    const reason=window.prompt('Motivo obligatorio del cambio de estado (mínimo 3 caracteres):');
+    if(reason===null)return;
+    if(reason.trim().length<3){setError('El motivo debe tener al menos 3 caracteres.');return;}
+    const {error:rpcError}=await supabase.rpc('showos_inventory_set_unit_status',{p_item_id:item.id,p_next_status:nextStatus,p_reason:reason.trim()});
+    if(rpcError){setError('No se pudo cambiar el estado del activo: '+rpcError.message);return;}
+    setNotice('Estado actualizado y cambio registrado en el historial del activo.');
+    await load();
+  };
+
   const remove=async id=>{
     if(movements.some(move=>move.item_id===id)){setError('Este artículo tiene movimientos históricos. No se puede borrar sin perder trazabilidad; cambia su estado a Retirado.');return;}
     if(!window.confirm('¿Eliminar este artículo del inventario?'))return;
@@ -157,9 +174,9 @@ export function InventoryModule({session}){
       </div>
       {loading?<div className="crm-empty">Cargando inventario…</div>:!filtered.length?<div className="crm-empty">No hay material registrado. Añade el primer artículo.</div>:
         <div className="crm-table-wrap"><table className="crm-table"><thead><tr><th>EQUIPO</th><th>ETIQUETA / SERIE</th><th>CANT.</th><th>CONSERVACIÓN</th><th>ESTADO</th><th>UBICACIÓN</th><th>ACCIONES</th></tr></thead>
-          <tbody>{filtered.map(item=><tr key={item.id}><td><b>{item.item_name}</b><div className="event-duration">{item.brand||''} {item.model||''}</div></td><td>{item.asset_tag||'—'}<div className="event-duration">{item.serial_number||''}</div></td><td>{item.quantity}</td><td>{label(CONDITIONS,item.item_condition)}</td><td><span className="crm-type">{label(STATUSES,item.status)}</span></td><td>{item.storage_location||'—'}</td><td><div className="crm-actions"><button onClick={()=>editItem(item)}><Pencil size={13}/> Editar</button><button className="crm-delete" onClick={()=>remove(item.id)}><Trash2 size={13}/> Eliminar</button></div></td></tr>)}</tbody>
+          <tbody>{filtered.map(item=><tr key={item.id}><td><b>{item.item_name}</b><div className="event-duration">{item.brand||''} {item.model||''}</div></td><td>{item.asset_tag||'—'}<div className="event-duration">{item.serial_number||''}</div></td><td>{item.quantity}</td><td>{label(CONDITIONS,item.item_condition)}</td><td>{item.serial_number?<select aria-label={'Cambiar estado de '+item.item_name} value={item.status} onChange={e=>setSerialStatus(item,e.target.value)}><option value="available">Disponible</option><option value="reserved">Reservado</option><option value="maintenance">Mantenimiento</option><option value="retired">Retirado</option></select>:<span className="crm-type">{label(STATUSES,item.status)}</span>}</td><td>{item.storage_location||'—'}</td><td><div className="crm-actions"><button onClick={()=>editItem(item)}><Pencil size={13}/> Editar</button><button className="crm-delete" onClick={()=>remove(item.id)}><Trash2 size={13}/> Eliminar</button></div></td></tr>)}</tbody>
         </table></div>}
-      <div className="crm-foot">{filtered.length} referencia(s) · {totalUnits} unidades totales. Libro de movimientos inmutable disponible para artículos no serializados; reservas por evento pendientes.</div>
+      <div className="crm-foot">{filtered.length} referencia(s) · {totalUnits} unidades totales. Libro de movimientos y reservas por evento activos; los equipos serializados disponen de ciclo de vida auditado por unidad.</div>
     </div>
     <div className="panel crm-form">
       <div className="panel-heading"><div><span className="eyebrow">TRAZABILIDAD · STOCK</span><h2>Registrar movimiento</h2></div></div>
@@ -175,6 +192,12 @@ export function InventoryModule({session}){
       <div className="crm-foot">Movimientos recientes (máximo 100)</div>
       {!movements.length?<div className="crm-empty">Todavía no hay movimientos registrados.</div>:<div className="crm-table-wrap"><table className="crm-table"><thead><tr><th>FECHA</th><th>ARTÍCULO</th><th>TIPO</th><th>CAMBIO</th><th>ANTES → DESPUÉS</th><th>MOTIVO</th></tr></thead><tbody>
         {movements.map(move=>{const item=items.find(entry=>entry.id===move.item_id);return <tr key={move.id}><td>{new Date(move.created_at).toLocaleString('es-ES')}</td><td>{item?.item_name||'Artículo eliminado'}</td><td>{move.movement_type==='in'?'Entrada':move.movement_type==='out'?'Salida':'Ajuste'}</td><td>{move.quantity_delta>0?'+':''}{move.quantity_delta}</td><td>{move.quantity_before} → {move.quantity_after}</td><td>{move.reason}</td></tr>;})}
+      </tbody></table></div>}
+    </div>
+    <div className="panel crm-form">
+      <div className="panel-heading"><div><span className="eyebrow">ACTIVOS INDIVIDUALES · TRAZABILIDAD</span><h2>Historial de equipos serializados</h2></div></div>
+      {!unitEvents.length?<div className="crm-empty">Todavía no hay cambios de estado registrados.</div>:<div className="crm-table-wrap"><table className="crm-table"><thead><tr><th>FECHA</th><th>ACTIVO</th><th>CAMBIO</th><th>MOTIVO</th></tr></thead><tbody>
+        {unitEvents.map(entry=>{const item=items.find(x=>x.id===entry.item_id);return <tr key={entry.id}><td>{new Date(entry.created_at).toLocaleString('es-ES')}</td><td>{item?.item_name||'Activo'} · {item?.serial_number||''}</td><td>{label(STATUSES,entry.previous_status)} → {label(STATUSES,entry.next_status)}</td><td>{entry.reason}</td></tr>;})}
       </tbody></table></div>}
     </div>
     <div className="panel crm-form">
