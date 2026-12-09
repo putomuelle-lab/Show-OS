@@ -10,6 +10,7 @@ const migrations = {
   staff: read('20261209235500_showos_staff.sql'),
   inventory: read('20261210000500_showos_inventory.sql'),
   inventoryMovements: read('20261210004000_showos_inventory_movements.sql'),
+  inventoryReservations: read('20261210004500_showos_inventory_reservations.sql'),
   incidents: read('20261210001000_showos_incidents.sql'),
   logistics: read('20261210001500_showos_logistics.sql'),
   finance: read('20261210002000_showos_finance.sql')
@@ -89,4 +90,18 @@ test('inventory movement ledger is immutable and stock changes are atomic', () =
   assert.match(sql, /for update/i);
   assert.match(sql, /next_quantity < 0/);
   assert.match(sql, /Serialised items require unit-level lifecycle tracking/);
+});
+
+
+test('inventory reservations prevent overlapping overbooking and protect reserved stock', () => {
+  const sql = migrations.inventoryReservations;
+  assert.match(sql, /showos_inventory_reservations enable row level security/i);
+  assert.match(sql, /revoke insert,update,delete on public\.showos_inventory_reservations from authenticated/i);
+  assert.match(sql, /showos_inventory_reserve/);
+  assert.match(sql, /showos_inventory_cancel_reservation/);
+  assert.match(sql, /tstzrange\(starts_at,ends_at,'\[\)'\)/);
+  assert.match(sql, /already_reserved \+ p_quantity > item_row\.quantity/);
+  assert.match(sql, /next_quantity<reserved_quantity/);
+  assert.match(sql, /for update/i);
+  assert.match(sql, /security definer[\s\S]*set search_path = ''/i);
 });
