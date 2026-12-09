@@ -41,7 +41,7 @@ The bridge binds only to `127.0.0.1`, requires `SHOWOS_AGENT_TOKEN`, and does no
 ## Biblioteca de equipamiento SHOW OS
 - Catálogo curado: `src/design/showDesignCatalog.js`.
 - Calidad e identidad: `src/design/equipmentCatalogQuality.js`.
-- Base de datos: migraciones `supabase/migrations/20261209000[1-5]*`.
+- Base de datos: migraciones `supabase/migrations/20261209000[1-6]*`.
 - Importadores: `scripts/import-showos-curated-seed.mjs`, `scripts/import-open-fixture-library.mjs`, `scripts/import-equipment-csv.mjs`, `scripts/import-mouser-search.mjs` y `scripts/import-gdtf-catalog.mjs`.
 - Auditoría local sin escritura: `npm run catalog:seed:dry-run` y `npm run catalog:ofl:dry-run`.
 - Todas las importaciones externas empiezan en dry-run. Para escribir se exige `APPLY_IMPORT=true`, credenciales de servidor y una fuente habilitada con política de reutilización aprobada.
