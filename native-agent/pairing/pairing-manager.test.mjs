@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
-import { createSqliteAgentStore } from "./sqlite-store.mjs";
+import { createSqliteAgentStore } from "../storage/sqlite-store.mjs";
 import { createPairingManager } from "../pairing/pairing-manager.mjs";
 
 test("pairing codes are single-use, short-lived and only token hashes persist", () => {
