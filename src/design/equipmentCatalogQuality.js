@@ -4,8 +4,11 @@ const FAMILY_HINT = /\b(familia|family|serie|series|gen[eé]ric[oa]|pendiente|po
 export function getEquipmentRecordKind(item = {}) {
   const explicit = item.record_kind || item.recordKind;
   if (['model','variant','family','accessory','component'].includes(explicit)) return explicit;
-  return FAMILY_HINT.test([item.model,item.type,item.equipment_type,item.spec,item.description].filter(Boolean).join(' '))
-    ? 'family' : 'model';
+  const brand = String(item.brand || '');
+  const identityText = [item.model,item.type,item.equipment_type,item.spec,item.description].filter(Boolean).join(' ');
+  if (NON_SKU_BRAND.test(brand) || FAMILY_HINT.test(identityText)) return 'family';
+  if (COMPONENT_HINT.test([item.type,item.equipment_type,item.model].filter(Boolean).join(' '))) return 'component';
+  return 'model';
 }
 
 export function normalizeEquipmentCatalogItem(item = {}) {
