@@ -109,3 +109,15 @@ footer{padding:17px 3px;color:#777;font:600 9px 'Space Grotesk';letter-spacing:1
 .incident-links{display:flex;flex-wrap:wrap;gap:7px;margin:9px 0}
 .incident-links span{display:inline-flex;align-items:center;gap:5px;font-size:10px;color:#aab1b8;background:#111416;border:1px solid #30353a;border-radius:6px;padding:5px 7px;max-width:100%;overflow-wrap:anywhere}
 .event-card h3 svg{vertical-align:middle;color:#e4b45e;margin-right:4px}
+
+
+/* SHOW OS · Weekly crew roster */
+.staff-week-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:20px 0 10px}
+.staff-week-heading h3{margin:5px 0 0;font-size:16px}
+.staff-week-grid{display:grid;grid-template-columns:repeat(7,minmax(125px,1fr));gap:8px;overflow-x:auto;padding-bottom:8px}
+.staff-week-day{background:#15181b;border:1px solid #30353a;border-radius:8px;padding:9px;min-height:120px}
+.staff-week-day h4{margin:0 0 9px;font-size:11px;text-transform:capitalize;color:#e4b45e}
+.staff-shift{display:flex;flex-direction:column;gap:4px;padding:8px;margin:6px 0;background:#20252a;border-left:3px solid #d9a441;border-radius:5px;font-size:10px;overflow-wrap:anywhere}
+.staff-shift span{color:#d8dde1}
+.staff-shift small{color:#9da6ae}
+@media(max-width:760px){.staff-week-grid{grid-template-columns:repeat(7,minmax(155px,1fr))}}
