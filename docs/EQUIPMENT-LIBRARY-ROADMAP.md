@@ -37,11 +37,14 @@ Build a searchable library of **1,000,000+ distinct equipment models/variants** 
 - Keep technical facts separate from catalog identity and mark every value with provenance and verification status.
 
 ## Current implementation status
-- Database migration and an opt-in GDTF metadata importer are prepared.
+- Database migration `equipment_catalog_v1` is applied to the live Supabase project; all seven equipment tables have RLS enabled.
+- The 181-record curated starter catalogue is imported into Supabase with 181 provenance links and 248 structured technical specification values. The import is recorded as a completed audited run.
 - GDTF source is disabled by default pending reuse review.
 - Cable starter catalogue now includes manufacturer-referenced models from Canare (L-4E6S, L-4E6, L-2T2S, L-5CFB, L-4CFB), Belden (1694A, 1505A, 1855A) and Cordial (CPM FM 234). Technical facts are limited to what the linked manufacturer pages/datasheets publish; cable lengths, connectors, fire rating, electrical capacity and max transmission distances must be recorded per exact variant before operational calculations.
-- No million-record data load has happened. Current UI starter data remains a curated seed catalogue; family entries are not counted as verified exact SKUs.
-- Open Fixture Library adapter, manufacturer/distributor agreements, video/DJ source feeds, moderation, and production search UI are follow-up work.
+- No million-record data load has happened. The current 181 entries are a curated starter catalogue, not 181 fully verified exact manufacturer SKUs; notably, many of the 124 cable-category entries are technical families/placeholders awaiting exact manufacturer and variant validation.
+- SHOW DESIGN 3D PRO now reads the remote product page and retrieves structured specifications from `equipment_specs`; local demonstration fallback remains available when Supabase is not configured.
+- CI branch filters include feature branches so nested feature-based pull requests receive build/test validation.
+- Open Fixture Library adapter, manufacturer/distributor agreements, video/DJ source feeds, moderation, and further normalization are follow-up work.
 
 
 ### Distribución eléctrica y fibra touring
@@ -69,4 +72,8 @@ Se amplía el catálogo con stageboxes Dante (Yamaha Tio1608-D2, Rio3224-D3 y Al
 - Registered four source rows. Mouser and generic licensed CSV remain disabled with `review_required`; no provider key or data-feed permission has been supplied.
 - Transactional smoke test invoked `equipment_catalog_upsert` and rolled back the fixture; production product count remains **0**, source count 4, import runs 0.
 - Supabase issue scan reported a warning that `pg_trgm` is installed in `public`; follow-up hardening should move it to a dedicated extensions schema after confirming dependencies. Leaked-password protection is also disabled (pre-existing Auth setting).
-- This schema deployment does not constitute a product import. The 181-item curated UI seed remains separate from the empty production catalog table.
+- Seed import verified: **181 products**, **181 source links**, **248 technical specification values** (248 marked verified in the source dataset), **181 unique canonical keys**, one completed import run; 0 skipped.
+- Category totals: CABLE 124, SO 26, LED 11, LX 10, OTHER 10. CABLE includes generalized families, not all exact commercial SKUs; do not treat the raw record count as a count of fully validated equipment variants.
+- SHOW DESIGN 3D PRO fetches technical fields from `equipment_specs` for the currently displayed page. The importer for external feeds is still dry-run by default; GDTF Lights, Mouser and licensed CSV feed ingestion remain disabled pending rights review/permissions.
+- Supabase warning remains: `pg_trgm` is installed in `public`; move it to a dedicated extensions schema after confirming dependencies. Leaked-password protection is disabled in Auth (pre-existing setting).
+- No production frontend deployment, PR merge, or external feed activation has occurred.
