@@ -9,6 +9,7 @@ const migrations = {
   projects: read('20261209235000_showos_projects.sql'),
   staff: read('20261209235500_showos_staff.sql'),
   inventory: read('20261210000500_showos_inventory.sql'),
+  inventoryMovements: read('20261210004000_showos_inventory_movements.sql'),
   incidents: read('20261210001000_showos_incidents.sql'),
   logistics: read('20261210001500_showos_logistics.sql'),
   finance: read('20261210002000_showos_finance.sql')
@@ -75,4 +76,17 @@ test('spec evidence batch contains exactly 53 source-checked evidence records', 
   assert.match(sql, /verified=true/);
   assert.match(sql, /verification_status='source_checked'/);
   assert.doesNotMatch(sql, /verification_status='manufacturer_verified'/);
+});
+
+
+test('inventory movement ledger is immutable and stock changes are atomic', () => {
+  const sql = migrations.inventoryMovements;
+  assert.match(sql, /showos_inventory_movements enable row level security/i);
+  assert.match(sql, /for select to authenticated/i);
+  assert.match(sql, /revoke insert,update,delete on public\.showos_inventory_movements from authenticated/i);
+  assert.match(sql, /showos_inventory_record_movement/);
+  assert.match(sql, /security definer[\s\S]*set search_path = ''/i);
+  assert.match(sql, /for update/i);
+  assert.match(sql, /next_quantity < 0/);
+  assert.match(sql, /Serialised items require unit-level lifecycle tracking/);
 });
