@@ -29,7 +29,8 @@ jobs:
 
   import:
     needs: validate
-    if: github.event_name == 'push' || inputs.apply == true
+    # Nunca importar por un simple push. Solo ejecución manual y opt-in explícito.
+    if: github.event_name == 'workflow_dispatch' && inputs.apply == true
     runs-on: ubuntu-latest
     env:
       SUPABASE_URL: ${{ secrets.SUPABASE_URL || secrets.VITE_SUPABASE_URL }}
@@ -47,19 +48,10 @@ jobs:
             echo "available=true" >> "$GITHUB_OUTPUT"
           else
             echo "available=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Importación no ejecutada: faltan SUPABASE_URL (o VITE_SUPABASE_URL) y/o SUPABASE_SERVICE_ROLE_KEY en GitHub Secrets."
+            echo "::error::Faltan SUPABASE_URL (o VITE_SUPABASE_URL) y/o SUPABASE_SERVICE_ROLE_KEY en GitHub Secrets."
+            exit 1
           fi
-      - name: Importar 666 perfiles OFL con licencia MIT
-        if: steps.credentials.outputs.available == 'true'
+      - name: Importar perfiles OFL con licencia MIT
         env:
           APPLY_IMPORT: "true"
         run: node scripts/import-open-fixture-library.mjs
-      - name: Resumen si falta configuración
-        if: steps.credentials.outputs.available != 'true'
-        run: |
-          {
-            echo "## Importación OFL pendiente"
-            echo "La validación de los perfiles ha pasado, pero no se han encontrado las credenciales protegidas de Supabase."
-            echo "Configura SUPABASE_URL (o VITE_SUPABASE_URL) y SUPABASE_SERVICE_ROLE_KEY en Settings → Secrets and variables → Actions."
-            echo "No se ha escrito ningún producto ni perfil."
-          } >> "$GITHUB_STEP_SUMMARY"
