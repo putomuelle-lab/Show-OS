@@ -14,6 +14,6 @@ export function buildIncidentPayload(form,now=new Date()){
     project_id:String(form.project_id||'').trim()||null,
     inventory_item_id:String(form.inventory_item_id||'').trim()||null,
     assigned_staff_id:String(form.assigned_staff_id||'').trim()||null,
-    resolved_at:['resolved','closed'].includes(status)?now.toISOString():null
+    resolved_at:['resolved','closed'].includes(status)?(form.resolved_at||now.toISOString()):null
   }};
 }
