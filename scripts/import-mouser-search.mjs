@@ -14,6 +14,7 @@ const key=process.env.MOUSER_API_KEY;
 const apply=process.env.APPLY_IMPORT==='true';
 const base='https://api.mouser.com/api/v2/search/keywordandmanufacturer';
 const sourceKey='mouser-search-api';
+let approvedSourceLicense='Mouser API — dry-run only; terms not approved for retention';
 const terms=process.argv.slice(2);
 const delay=2000;
 const allowed=new Set(['LX','SO','VIDEO','DJ','LED','CABLE','OTHER']);
@@ -52,16 +53,18 @@ function mapPart(p){
  const cat=category((p.Category||'')+' '+(p.Description||''));
  return {brand,model,category:allowed.has(cat)?cat:'OTHER',equipment_type:p.Category||'Electronic component / AV accessory',
   description:p.Description||null,manufacturer_url:null,source_key:sourceKey,source_record_id:sourceId,
-  source_url:p.ProductDetailUrl||null,source_license:'Mouser API terms review required',
+  source_url:p.ProductDetailUrl||null,source_license:approvedSourceLicense,
   source_payload:{mouserPartNumber:sourceId,manufacturerPartNumber:model,manufacturer:brand,category:p.Category||null,
    dataSheetUrl:p.DataSheetUrl||null,productDetailUrl:p.ProductDetailUrl||null}};
 }
 async function main(){
  let source=null,run=null;
  if(apply){
-  source=(await supa('equipment_sources?source_key=eq.'+sourceKey+'&select=id,enabled,reuse_policy'))[0];
+  source=(await supa('equipment_sources?source_key=eq.'+sourceKey+'&select=id,enabled,reuse_policy,license_name,license_url'))[0];
   if(!source||!source.enabled||!['open','attribution','licensed'].includes(source.reuse_policy))
    throw Error('Fuente Mouser no habilitada con política de reutilización aprobada. No se importará.');
+  if(!source.license_name||!source.license_url)throw Error('Mouser requiere licencia y URL de términos registradas antes de importar.');
+  approvedSourceLicense=source.license_name+' · '+source.license_url;
   run=(await supa('equipment_import_runs',{method:'POST',body:JSON.stringify({source_id:source.id,status:'running'})}))[0];
  }
  const all=new Map();let calls=0;
