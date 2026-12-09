@@ -105,3 +105,10 @@ The repository connection cannot create GitHub Actions secrets. On the user's Te
 
 ### Migration reproducibility check
 All 13 equipment-related migration files are named with the exact versions recorded by Supabase. A comparison of the repository migration directory against `supabase_migrations.schema_migrations` returned **0 missing files and 0 unapplied files**. This prevents a fresh environment from replaying duplicate migrations under different version numbers.
+
+
+## Live database quality audit — 2026-12-09
+- Products: 190; unique canonical keys: 190; products without a provenance link: 0; duplicate canonical keys: 0.
+- Source links without a product: 0; orphan fixture profiles: 0; profiles without SHA-256: 0 (there are currently no profiles).
+- Technical values: 290; verified: 0; verified values without evidence: 0.
+- Verified products without evidence: 0. Generic families without a direct manufacturer URL: 75; these remain family records and are not treated as exact commercial SKUs.
