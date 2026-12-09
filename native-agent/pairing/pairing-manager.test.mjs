@@ -14,7 +14,10 @@ test("pairing codes are single-use, short-lived and only token hashes persist", 
   const device = pairing.exchange({ code: issued.code, deviceName: "FOH laptop" });
   assert.deepEqual(device.scopes, ["browser:read"]);
   assert.ok(pairing.authenticate(device.token));
-  assert.equal(pairing.exchange({ code: issued.code, deviceName: "second" }), undefined);
+  assert.throws(() => pairing.exchange({ code: issued.code, deviceName: "second" }), /Invalid or expired/);
+  const rawDb = db.prepare("SELECT code_hash FROM agent_pairing_codes").get();
+  assert.notEqual(rawDb.code_hash, issued.code);
+  store.close();
 });
 
 test("expired codes and expired or revoked devices cannot authenticate", () => {
