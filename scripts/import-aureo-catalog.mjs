@@ -144,10 +144,10 @@ async function main(){
    }
    console.log('Productos '+processed+'/'+records.length+' · especificaciones '+specsWritten);
   }
-  await supa('equipment_import_runs?id=eq.'+run.id,{method:'PATCH',body:JSON.stringify({status:'completed',records_seen:selectedFiles.length,records_inserted:inserted,records_updated:updated,records_skipped:selectedFiles.length-records.length,finished_at:new Date().toISOString()})});
+  await supa('equipment_import_runs?id=eq.'+run.id,{method:'PATCH',body:JSON.stringify({status:'completed',records_seen:selectedFiles.length,records_inserted:inserted,records_updated:updated,records_skipped:selectedFiles.length-mapped.length,finished_at:new Date().toISOString()})});
   console.log(JSON.stringify({status:'completed',runId:run.id,processed,inserted,updated,specsWritten},null,2));
  }catch(error){
-  await supa('equipment_import_runs?id=eq.'+run.id,{method:'PATCH',body:JSON.stringify({status:processed?'partial':'failed',records_seen:selectedFiles.length,records_inserted:inserted,records_updated:updated,records_skipped:selectedFiles.length-records.length,error_message:String(error).slice(0,1000),finished_at:new Date().toISOString()})}).catch(()=>{});
+  await supa('equipment_import_runs?id=eq.'+run.id,{method:'PATCH',body:JSON.stringify({status:processed?'partial':'failed',records_seen:selectedFiles.length,records_inserted:inserted,records_updated:updated,records_skipped:selectedFiles.length-mapped.length,error_message:String(error).slice(0,1000),finished_at:new Date().toISOString()})}).catch(()=>{});
   throw error;
  }
 }
