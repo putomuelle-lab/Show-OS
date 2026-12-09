@@ -49,3 +49,12 @@ test("runs a read-only browser task and always closes context", async () => {
   assert.equal(closed, true);
   assert.equal(typeof routed, "function");
 });
+
+test("rejects carrier-grade NAT and documentation/reserved IPv4 ranges", async () => {
+  for (const address of ["100.64.0.1", "192.0.2.1", "198.51.100.10", "203.0.113.8", "250.1.1.1"]) {
+    await assert.rejects(validateBrowserTarget("https://docs.example.org", {
+      allowedHosts: ["docs.example.org"],
+      resolveHost: async () => [{ address, family: 4 }]
+    }), /privado/);
+  }
+});
