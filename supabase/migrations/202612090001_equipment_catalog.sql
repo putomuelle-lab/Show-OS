@@ -104,7 +104,8 @@ grant all on public.equipment_manufacturers, public.equipment_sources, public.eq
 insert into public.equipment_sources(source_key,name,base_url,source_type,license_name,license_url,reuse_policy,enabled,notes)
 values
  ('gdtf-lights','GDTF Lights Fixture API','https://gdtf-lights.com/api/catalog/list','open_api',null,'https://gdtf-lights.com/api','review_required',false,'Public read-only API. Confirm reuse and redistribution terms before bulk republication.'),
- ('open-fixture-library','Open Fixture Library','https://github.com/OpenLightingProject/open-fixture-library','open_dataset','MIT','https://github.com/OpenLightingProject/open-fixture-library/blob/master/LICENSE','attribution',false,'Open source fixture definitions; preserve attribution and license notices.')
+ ('open-fixture-library','Open Fixture Library','https://github.com/OpenLightingProject/open-fixture-library','open_dataset','MIT','https://github.com/OpenLightingProject/open-fixture-library/blob/master/LICENSE','attribution',false,'Open source fixture definitions; preserve attribution and license notices.'),
+ ('licensed-catalog-csv','Licensed supplier/manufacturer CSV feeds','https://show-os.local/imports','licensed_feed',null,null,'review_required',false,'Generic CSV ingestion. Enable only after the specific feed license/permission is recorded and the source row is configured.')
 on conflict(source_key) do update set name=excluded.name,base_url=excluded.base_url,notes=excluded.notes;
 
 -- Invoker rights: only service_role has EXECUTE, and service_role bypasses RLS by design.
