@@ -1,5 +1,5 @@
 import React,{useEffect,useMemo,useState} from 'react';
-import {HardHat,Search,RefreshCw,Plus,Pencil,Trash2,X,Mail,Phone,UserRound} from 'lucide-react';
+import {Search,RefreshCw,Plus,Pencil,Trash2,X,Mail,Phone,UserRound} from 'lucide-react';
 import {supabase} from '../lib/supabase.js';
 import {buildStaffPayload} from './staff-utils.js';
 
