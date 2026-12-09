@@ -10,6 +10,10 @@ const listText=value=>(value||[]).join(', ');
 
 export function StaffModule({session}){
   const [staff,setStaff]=useState([]);
+  const [events,setEvents]=useState([]);
+  const [assignments,setAssignments]=useState([]);
+  const [assignmentForm,setAssignmentForm]=useState({staff_id:'',event_id:'',starts_at:'',ends_at:'',assigned_role:'',notes:''});
+  const [assignmentBusy,setAssignmentBusy]=useState(false);
   const [loading,setLoading]=useState(false);
   const [saving,setSaving]=useState(false);
   const [error,setError]=useState('');
@@ -23,11 +27,14 @@ export function StaffModule({session}){
   const load=async()=>{
     if(!session?.user?.id)return;
     setLoading(true);setError('');
-    const {data,error:queryError}=await supabase.from('showos_staff')
-      .select('id,user_id,full_name,professional_role,email,phone,status,skills,certifications,notes,created_at,updated_at')
-      .eq('user_id',session.user.id).order('full_name');
-    if(queryError)setError('No se pudo cargar el personal: '+queryError.message);
-    else setStaff(data||[]);
+    const [staffResult,eventResult,assignmentResult]=await Promise.all([
+      supabase.from('showos_staff').select('id,user_id,full_name,professional_role,email,phone,status,skills,certifications,notes,created_at,updated_at').eq('user_id',session.user.id).order('full_name'),
+      supabase.from('showos_events').select('id,title,starts_at').eq('user_id',session.user.id).order('starts_at'),
+      supabase.from('showos_staff_assignments').select('id,staff_id,event_id,starts_at,ends_at,assigned_role,status,notes,created_at').eq('user_id',session.user.id).order('starts_at',{ascending:true}).limit(150)
+    ]);
+    if(staffResult.error)setError('No se pudo cargar el personal: '+staffResult.error.message);else setStaff(staffResult.data||[]);
+    if(eventResult.error)setError(current=>current||'No se pudo cargar la agenda de eventos: '+eventResult.error.message);else setEvents(eventResult.data||[]);
+    if(assignmentResult.error)setError(current=>current||'No se pudieron cargar las asignaciones: '+assignmentResult.error.message);else setAssignments(assignmentResult.data||[]);
     setLoading(false);
   };
   useEffect(()=>{load();},[session?.user?.id]);
@@ -59,6 +66,32 @@ export function StaffModule({session}){
     if(deleteError)setError('No se pudo eliminar: '+deleteError.message);
     else{setStaff(current=>current.filter(item=>item.id!==id));setNotice('Profesional eliminado.');}
   };
+
+  const createAssignment=async event=>{
+    event.preventDefault();
+    const starts=new Date(assignmentForm.starts_at),ends=new Date(assignmentForm.ends_at);
+    if(!assignmentForm.staff_id||!assignmentForm.event_id){setError('Selecciona profesional y evento para crear la asignación.');return;}
+    if(!assignmentForm.starts_at||!assignmentForm.ends_at||Number.isNaN(starts.getTime())||Number.isNaN(ends.getTime())||ends<=starts){setError('El horario de asignación no es válido.');return;}
+    if(assignmentForm.assigned_role.trim().length<2){setError('Indica la función que desempeñará el profesional.');return;}
+    setAssignmentBusy(true);setError('');setNotice('');
+    const {error:rpcError}=await supabase.rpc('showos_staff_assign',{
+      p_staff_id:assignmentForm.staff_id,p_event_id:assignmentForm.event_id,
+      p_starts_at:starts.toISOString(),p_ends_at:ends.toISOString(),
+      p_assigned_role:assignmentForm.assigned_role.trim(),p_notes:assignmentForm.notes.trim()||null
+    });
+    setAssignmentBusy(false);
+    if(rpcError){setError('No se pudo asignar: '+rpcError.message);return;}
+    setAssignmentForm({staff_id:'',event_id:'',starts_at:'',ends_at:'',assigned_role:'',notes:''});
+    setNotice('Asignación creada. Se ha comprobado que el profesional no tenga otro turno solapado.');
+    await load();
+  };
+
+  const cancelAssignment=async id=>{
+    if(!window.confirm('¿Cancelar esta asignación?'))return;
+    const {error:rpcError}=await supabase.rpc('showos_staff_cancel_assignment',{p_assignment_id:id});
+    if(rpcError){setError('No se pudo cancelar la asignación: '+rpcError.message);return;}
+    setNotice('Asignación cancelada.');await load();
+  };
   if(!session?.user?.id)return <section className="panel placeholder"><h2>Sesión no disponible</h2><p>Vuelve a iniciar sesión en SHOW OS.</p></section>;
 
   return <section className="crm">
@@ -87,6 +120,21 @@ export function StaffModule({session}){
           <div className="event-card-actions"><button className="crm-cancel" onClick={()=>editMember(item)}><Pencil size={13}/> Editar</button><button className="crm-cancel crm-delete" onClick={()=>remove(item.id)}><Trash2 size={13}/> Eliminar</button></div>
         </article>)}</div>}
       <div className="crm-foot">{filtered.length} profesional(es) · Datos privados de tu espacio SHOW OS</div>
+    </div>
+    <div className="panel crm-form">
+      <div className="panel-heading"><div><span className="eyebrow">PLANIFICACIÓN · CUADRANTES</span><h2>Asignar personal a eventos</h2></div></div>
+      <form onSubmit={createAssignment}><div className="crm-fields">
+        <label>Profesional *<select required value={assignmentForm.staff_id} onChange={e=>setAssignmentForm({...assignmentForm,staff_id:e.target.value})}><option value="">Selecciona profesional</option>{staff.filter(item=>item.status!=='unavailable').map(item=><option key={item.id} value={item.id}>{item.full_name} · {item.professional_role}</option>)}</select></label>
+        <label>Evento *<select required value={assignmentForm.event_id} onChange={e=>setAssignmentForm({...assignmentForm,event_id:e.target.value})}><option value="">Selecciona evento</option>{events.map(item=><option key={item.id} value={item.id}>{item.title}</option>)}</select></label>
+        <label>Inicio *<input type="datetime-local" required value={assignmentForm.starts_at} onChange={e=>setAssignmentForm({...assignmentForm,starts_at:e.target.value})}/></label>
+        <label>Fin *<input type="datetime-local" required value={assignmentForm.ends_at} onChange={e=>setAssignmentForm({...assignmentForm,ends_at:e.target.value})}/></label>
+        <label>Función / puesto *<input required maxLength={100} value={assignmentForm.assigned_role} onChange={e=>setAssignmentForm({...assignmentForm,assigned_role:e.target.value})} placeholder="Operador LED, cámara, media server…"/></label>
+        <label className="crm-wide">Notas<textarea rows={2} maxLength={1000} value={assignmentForm.notes} onChange={e=>setAssignmentForm({...assignmentForm,notes:e.target.value})}/></label>
+      </div><div className="crm-form-actions"><button className="primary-btn" disabled={assignmentBusy||!staff.some(item=>item.status!=='unavailable')||!events.length}>{assignmentBusy?'Comprobando disponibilidad…':'Crear asignación'}</button></div></form>
+      <div className="crm-foot">Turnos recientes (máximo 150) · Un profesional no puede tener dos asignaciones activas solapadas.</div>
+      {!assignments.length?<div className="crm-empty">Todavía no hay asignaciones.</div>:<div className="crm-table-wrap"><table className="crm-table"><thead><tr><th>PROFESIONAL</th><th>EVENTO</th><th>FUNCIÓN</th><th>INICIO</th><th>FIN</th><th>ESTADO</th><th>ACCIÓN</th></tr></thead><tbody>
+        {assignments.map(item=>{const member=staff.find(x=>x.id===item.staff_id);const eventItem=events.find(x=>x.id===item.event_id);const ended=new Date(item.ends_at)<=new Date();return <tr key={item.id}><td>{member?.full_name||'Profesional'}</td><td>{eventItem?.title||'—'}</td><td>{item.assigned_role}</td><td>{new Date(item.starts_at).toLocaleString('es-ES')}</td><td>{new Date(item.ends_at).toLocaleString('es-ES')}</td><td><span className="crm-type">{item.status==='cancelled'?'Cancelada':ended?'Finalizada por fecha':'Asignado'}</span></td><td>{item.status==='assigned'&&<button className="crm-delete" onClick={()=>cancelAssignment(item.id)}>Cancelar</button>}</td></tr>;})}
+      </tbody></table></div>}
     </div>
     {formOpen&&<div className="panel crm-form">
       <div className="panel-heading"><div><span className="eyebrow">FICHA DE PERSONAL</span><h2>{editing?'Editar profesional':'Nuevo profesional'}</h2></div><button className="crm-cancel" type="button" onClick={()=>setFormOpen(false)} aria-label="Cerrar formulario"><X size={16}/></button></div>
