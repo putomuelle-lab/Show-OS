@@ -15,7 +15,7 @@ Apply these migrations in timestamp order. The operational modules depend on the
 9. `20261210003000_equipment_verification_batch_001.sql` — six official manufacturer sources and nine product provenance links.
 10. `20261210003500_equipment_spec_verification_batch_001.sql` — 53 source-checked spec rows (20 existing rows updated, 33 new rows added); no manufacturer certification.
 11. `20261210004000_showos_inventory_movements.sql` — immutable movement ledger and atomic stock update RPC. Serialised items remain excluded pending unit-level lifecycle support.
-12. `20261210004500_showos_inventory_reservations.sql` — event-linked reservations, overlap/stock checks, cancellation RPC and protection against moving reserved stock.
+12. `20261210004500_showos_inventory_reservations.sql` — event-linked reservations, peak concurrent occupancy/stock checks, cancellation RPC and protection against moving reserved stock.
 13. `20261210005000_showos_staff_assignments.sql` — event crew shifts with same-user references, overlap prevention and cancellation RPC.
 
 ## Release procedure
