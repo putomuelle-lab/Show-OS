@@ -24,7 +24,7 @@ export function ShowDesign3DPro({supabase}) {
   let cancelled=false;
   const load=async()=>{
    setLoading(true);setCatalogError('');setSpecError('');
-   let query=supabase.from('equipment_products').select('id,brand,model,category,record_kind,equipment_type,country_of_origin,release_year,manufacturer_url,description,product_family,verification_status',{count:'exact'});
+   let query=supabase.from('equipment_products').select('id,brand,model,category,record_kind,equipment_type,country_of_origin,release_year,manufacturer_url,description,product_family,verification_status,verification_notes,verification_evidence_url',{count:'exact'});
    if(category!=='TODOS') query=query.eq('category',category);
    if(recordKind!=='TODOS') query=query.eq('record_kind',recordKind);
    if(verification!=='TODOS') query=query.eq('verification_status',verification);
@@ -38,15 +38,15 @@ export function ShowDesign3DPro({supabase}) {
     if(rows.length){
      const ids=rows.map(row=>row.id);
      const [specResult,sourceResult,profileResult]=await Promise.all([
-      supabase.from('equipment_specs').select('product_id,spec_key,spec_value,verified').in('product_id',ids),
+      supabase.from('equipment_specs').select('product_id,spec_key,spec_value,verified,verification_status,evidence_url,verification_notes,verified_at').in('product_id',ids),
       supabase.from('equipment_product_sources').select('product_id,source_url,source_license,imported_at').in('product_id',ids).order('imported_at',{ascending:false}),
       supabase.from('equipment_profiles').select('product_id,profile_type,profile_name,profile_version,download_url,checksum_sha256,license_name').in('product_id',ids).order('profile_type',{ascending:true})
      ]);
      if(cancelled)return;
      if(specResult.error)setSpecError('No se pudieron cargar las especificaciones: '+specResult.error.message);
      else for(const spec of specResult.data||[]){
-      const item=technicalByProduct[spec.product_id]||(technicalByProduct[spec.product_id]={values:{},verified:[]});
-      item.values[spec.spec_key]=spec.spec_value;item.verified.push(Boolean(spec.verified));
+      const item=technicalByProduct[spec.product_id]||(technicalByProduct[spec.product_id]={values:{},verified:[],verification:{}});
+      item.values[spec.spec_key]=spec.spec_value;item.verified.push(Boolean(spec.verified));item.verification[spec.spec_key]={status:spec.verification_status||'unverified',evidenceUrl:spec.evidence_url||null,notes:spec.verification_notes||null,verifiedAt:spec.verified_at||null};
      }
      if(sourceResult.error)setSpecError(old=>old||'No se pudo cargar la procedencia: '+sourceResult.error.message);
      else for(const source of sourceResult.data||[])if(source.source_url&&!sourceByProduct[source.product_id])sourceByProduct[source.product_id]=source.source_url;
