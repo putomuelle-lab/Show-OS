@@ -141,7 +141,7 @@ export function InventoryModule({session}){
         <label>Modelo<input maxLength={120} value={form.model||''} onChange={e=>setForm({...form,model:e.target.value})}/></label>
         <label>Etiqueta interna<input maxLength={80} value={form.asset_tag||''} onChange={e=>setForm({...form,asset_tag:e.target.value})}/></label>
         <label>Número de serie<input maxLength={120} value={form.serial_number||''} onChange={e=>setForm({...form,serial_number:e.target.value})}/></label>
-        <label>Cantidad<input type="number" min="1" max="100000" step="1" required value={form.quantity} onChange={e=>setForm({...form,quantity:e.target.value})}/></label>
+        <label>Cantidad<input type="number" min={editing?0:1} max="100000" step="1" required value={form.quantity} onChange={e=>setForm({...form,quantity:e.target.value})}/></label>
         <label>Conservación<select value={form.item_condition} onChange={e=>setForm({...form,item_condition:e.target.value})}>{CONDITIONS.map(([key,name])=><option key={key} value={key}>{name}</option>)}</select></label>
         <label>Disponibilidad<select value={form.status} onChange={e=>setForm({...form,status:e.target.value})}>{STATUSES.map(([key,name])=><option key={key} value={key}>{name}</option>)}</select></label>
         <label>Ubicación / almacén<input maxLength={160} value={form.storage_location||''} onChange={e=>setForm({...form,storage_location:e.target.value})} placeholder="Almacén, flightcase, vehículo…"/></label>
