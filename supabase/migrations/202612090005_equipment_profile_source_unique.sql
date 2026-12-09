@@ -1,0 +1,3 @@
+DROP INDEX IF EXISTS public.equipment_profiles_source_identity_idx;
+CREATE UNIQUE INDEX equipment_profiles_source_identity_idx
+ON public.equipment_profiles(source_id,source_record_id,profile_type);
