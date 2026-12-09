@@ -1,0 +1,3 @@
+One-time read-only audit marker.
+
+This marker requests a full dry-run of the pinned CC0 hardware catalog. It does not enable APPLY_IMPORT and cannot write to Supabase.
