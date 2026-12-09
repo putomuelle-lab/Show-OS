@@ -6,6 +6,7 @@ on:
     paths:
       - "scripts/import-open-fixture-library.mjs"
       - ".github/workflows/import-open-fixture-library.yml"
+      - ".github/IMPORT_OFL_APPROVED"
   workflow_dispatch:
     inputs:
       apply:
@@ -29,8 +30,8 @@ jobs:
 
   import:
     needs: validate
-    # Nunca importar por un simple push. Solo ejecución manual y opt-in explícito.
-    if: github.event_name == 'workflow_dispatch' && inputs.apply == true
+    # Importación solo con aprobación manual o commit de autorización explícito y acotado.
+    if: (github.event_name == 'workflow_dispatch' && inputs.apply == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[apply-ofl]'))
     runs-on: ubuntu-latest
     env:
       SUPABASE_URL: ${{ secrets.SUPABASE_URL || secrets.VITE_SUPABASE_URL }}
