@@ -92,3 +92,9 @@ footer{padding:17px 3px;color:#777;font:600 9px 'Space Grotesk';letter-spacing:1
 .event-card-actions{display:flex;gap:8px;border-top:1px solid #30353a;padding-top:12px;margin-top:12px}
 .events-grid+.crm-foot{padding-bottom:10px}
 @media(max-width:640px){.events-grid{grid-template-columns:1fr}.event-card-top{align-items:flex-start}}
+
+
+/* SHOW OS Companies directory */
+.crm-actions button{display:inline-flex;align-items:center;gap:5px}
+.crm-table a{color:#e4b45e;display:inline-flex;align-items:center}
+.event-duration{font-size:10px;color:#8f969d;margin-top:4px;overflow-wrap:anywhere}
