@@ -3,6 +3,7 @@ import { timingSafeEqual } from "node:crypto";
 import { runReadOnlyBrowserTask } from "./browser-worker.mjs";
 import { createAgentRuntime } from "../core/agent-core.mjs";
 import { createSqliteAgentStore } from "../storage/sqlite-store.mjs";
+import { createPairingManager } from "../pairing/pairing-manager.mjs";
 
 function safeEqual(a, b) {
   const left = Buffer.from(String(a)), right = Buffer.from(String(b));
@@ -14,6 +15,7 @@ export function createBrowserService({ browser, token, allowedHosts, allowedOrig
   if (!token || String(token).length < 32) throw new Error("SHOWOS_BROWSER_TOKEN must contain at least 32 characters");
   if (!Array.isArray(allowedHosts) || allowedHosts.length === 0) throw new Error("An explicit non-empty host allowlist is required");
   if (!Array.isArray(allowedOrigins)) throw new TypeError("allowedOrigins must be an array");
+  const pairing = store?.issuePairingCode ? createPairingManager({ store }) : null;
   const runtime = createAgentRuntime({
     actor: "showos-local-browser", role: "operator",
     authorize: (_actor, _role, permission) => permission === "browser:read",
@@ -55,18 +57,8 @@ export function createBrowserService({ browser, token, allowedHosts, allowedOrig
     if (!safeEqual((req.headers.authorization || "").replace(/^Bearer\s+/i, ""), token)) {
       res.writeHead(401); res.end(JSON.stringify({ error: "Unauthorized" })); return;
     }
-    if (!(req.headers["content-type"] || "").toLowerCase().includes("application/json")) {
-      res.writeHead(415); res.end(JSON.stringify({ error: "Content-Type must be application/json" })); return;
-    }
-    let raw = "";
     try {
-      for await (const chunk of req) {
-        raw += chunk.toString("utf8");
-        if (Buffer.byteLength(raw) > maxBodyBytes) {
-          res.writeHead(413); res.end(JSON.stringify({ error: "Request too large" })); return;
-        }
-      }
-      const body = JSON.parse(raw);
+      const body = await readJson();
       if (!body || typeof body !== "object" || Array.isArray(body) || typeof body.url !== "string") {
         res.writeHead(400); res.end(JSON.stringify({ error: "Body must contain a URL string" })); return;
       }
@@ -82,7 +74,7 @@ export function createBrowserService({ browser, token, allowedHosts, allowedOrig
       res.writeHead(200); res.end(JSON.stringify({ taskId: task.id, status: completed.status, result: completed.result }));
     } catch (error) {
       const message = String(error?.message || error).slice(0, 300);
-      const status = /URL|dominio|destino|credenciales|puerto|HTTP|DNS|IP|local|IPv/i.test(message) ? 400 : 502;
+      const status = error.status || (/URL|dominio|destino|credenciales|puerto|HTTP|DNS|IP|local|IPv/i.test(message) ? 400 : 502);
       res.writeHead(status); res.end(JSON.stringify({ error: message }));
     }
   });
