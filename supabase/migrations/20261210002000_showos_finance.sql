@@ -7,7 +7,7 @@ create table if not exists public.showos_finance_entries (
   project_id uuid references public.showos_projects(id) on delete set null,
   entry_type text not null check (entry_type in ('income','expense')),
   concept text not null check (char_length(btrim(concept)) between 2 and 180),
-  net_amount numeric(12,2) not null check (net_amount > 0),
+  net_amount numeric(12,2) not null check (net_amount > 0 and net_amount + round(net_amount * tax_rate / 100, 2) <= 9999999999.99),
   tax_rate numeric(5,2) not null default 0 check (tax_rate between 0 and 100),
   tax_amount numeric(12,2) generated always as (round(net_amount * tax_rate / 100, 2)) stored,
   gross_amount numeric(12,2) generated always as (net_amount + round(net_amount * tax_rate / 100, 2)) stored,
