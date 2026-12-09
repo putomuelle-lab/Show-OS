@@ -61,6 +61,7 @@ export function StaffModule({session}){
     setNotice(editing?'Ficha actualizada.':'Profesional añadido.');setFormOpen(false);setForm(EMPTY);setEditing(null);
   };
   const remove=async id=>{
+    if(assignments.some(item=>item.staff_id===id)){setError('Este profesional tiene asignaciones históricas. No se puede borrar sin perder trazabilidad; cambia su estado a No disponible.');return;}
     if(!window.confirm('¿Eliminar este profesional del directorio?'))return;
     const {error:deleteError}=await supabase.from('showos_staff').delete().eq('id',id).eq('user_id',session.user.id);
     if(deleteError)setError('No se pudo eliminar: '+deleteError.message);
