@@ -4,7 +4,7 @@ create table if not exists public.showos_projects (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
   name text not null check (char_length(btrim(name)) between 2 and 180),
-  project_code text,
+  project_code text check (project_code is null or char_length(btrim(project_code)) between 1 and 60),
   company_id uuid references public.showos_companies(id) on delete set null,
   event_id uuid references public.showos_events(id) on delete set null,
   status text not null default 'planning'
@@ -14,7 +14,7 @@ create table if not exists public.showos_projects (
   starts_at date,
   due_at date,
   budget_estimate numeric(12,2) check (budget_estimate is null or budget_estimate >= 0),
-  notes text,
+  notes text check (notes is null or char_length(notes) <= 5000),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint showos_projects_due_after_start check (due_at is null or starts_at is null or due_at >= starts_at)
