@@ -99,3 +99,6 @@ Se amplía el catálogo con stageboxes Dante (Yamaha Tio1608-D2, Rio3224-D3 y Al
 - CI dry-run samples 250 files deterministically across the hardware tree. Full dry-run and import require `AUREO_FULL_IMPORT=true`; database writes additionally require manual workflow dispatch with `apply=true` and protected Supabase secrets. Normal pushes can never write to the database.
 - Each imported record keeps CC0 source attribution, upstream file path, immutable source URL and structured source payload. Audio I/O and text specifications are stored as unverified, source-linked fields; they are not certified manufacturer specifications.
 - Source references: https://github.com/existential-engineering/catalog and https://github.com/existential-engineering/catalog/blob/main/data/LICENSE.
+
+### One-time secret setup
+The repository connection cannot create GitHub Actions secrets. On the user's Termux device, run `bash scripts/configure-catalog-secrets.sh` after authenticating GitHub CLI with repository Actions/Secrets permission. The script prompts for the Supabase project URL and service-role key with hidden input, pipes each directly to `gh secret set`, and unsets shell variables. Never paste the service-role key into chat, commit it, or add it to frontend environment variables.
