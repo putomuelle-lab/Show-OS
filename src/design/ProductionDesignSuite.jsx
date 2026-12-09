@@ -11,8 +11,8 @@ const n = v => Math.max(0, Number(v) || 0);
 function Field({label,value,onChange,unit=''}) { return <label style={field}>{label}<div style={{position:'relative'}}><input style={input} type="number" min="0" step="any" value={value} onChange={e=>onChange(e.target.value)}/>{unit && <span style={{position:'absolute',right:11,top:11,color:'#8d969e'}}>{unit}</span>}</div></label>; }
 function Stat({label,value,note}) { return <div style={metric}><div style={{fontSize:11,color:'#9ba4ac',letterSpacing:'.08em'}}>{label}</div><strong style={{display:'block',fontSize:25,margin:'7px 0',color:'#f0b44d'}}>{value}</strong>{note && <small style={{color:'#9ba4ac'}}>{note}</small>}</div>; }
 
-export function ProductionDesignSuite() {
-  const [tab,setTab] = useState(tabs[0]);
+export function ProductionDesignSuite({ initialTool = 'layher' }) {
+  const [tab,setTab] = useState(initialTool === 'lx' ? tabs[1] : initialTool === 'sound' ? tabs[2] : tabs[0]);
   const [lay,setLay] = useState({bays:'4',levels:'3',length:'2.07',width:'0.73',height:'2',decks:'1'});
   const [lx,setLx] = useState({fixtures:'24',watts:'350',channels:'16',universes:'2',circuit:'16'});
   const [so,setSo] = useState({tops:'6',subs:'4',audienceWidth:'30',audienceDepth:'25',impedance:'8'});
