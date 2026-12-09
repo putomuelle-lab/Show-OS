@@ -63,7 +63,7 @@ test('equipment product evidence migration is link-only and never manufacturer-c
   const sql = read('20261210003000_equipment_verification_batch_001.sql');
   assert.match(sql, /'manufacturer'/);
   assert.match(sql, /'link_only'/);
-  assert.match(sql, /verification_status='source_checked'/);
+  assert.match(sql, /then 'source_checked'/);
   assert.doesNotMatch(sql, /verification_status='manufacturer_verified'/);
 });
 
