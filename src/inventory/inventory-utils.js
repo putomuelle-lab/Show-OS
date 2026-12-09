@@ -11,6 +11,7 @@ export function buildInventoryPayload(form){
   if(!STATUSES.has(status))return {error:'La disponibilidad no es válida.'};
   const serial=String(form.serial_number||'').trim();
   if(serial&&quantity!==1)return {error:'Un equipo con número de serie debe registrarse como unidad individual (cantidad 1).'};
+  if(serial&&status==='reserved')return {error:'Un equipo serializado no puede crearse directamente como reservado; registra primero el activo y cambia su estado mediante el ciclo de vida auditado.'};
   const clean=key=>String(form[key]||'').trim()||null;
   return {payload:{
     equipment_product_id:clean('equipment_product_id'),item_name:itemName,
