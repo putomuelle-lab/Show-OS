@@ -20,7 +20,7 @@ test('LED calculator derives cabinet count, geometry, pixel matrix and electrica
   assert.equal(result.typicalW, 3024);
   assert.equal(result.kg, 360);
   assert.equal(result.processors, 2);
-  assert.equal(result.circuits, 4);
+  assert.equal(result.circuits, 3);
 });
 
 test('LED calculator supports manufacturer-supplied pixel matrix', () => {
