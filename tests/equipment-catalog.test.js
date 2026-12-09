@@ -6,7 +6,7 @@ import {auditEquipmentCatalog,normalizeEquipmentCatalogItem,getEquipmentRecordKi
 test('catálogo curado: identidad, categorías, URLs e IDs estables',()=>{
  const audit=auditEquipmentCatalog(equipmentCatalog);
  assert.equal(audit.valid,true,audit.errors.join('\n'));
- assert.equal(audit.total,181);
+ assert.equal(audit.total,190);
  assert.equal(audit.uniqueIds,181);
  assert.ok(equipmentCatalog.every(x=>x.brand.trim()===x.brand&&x.model.trim()===x.model));
 });
@@ -16,6 +16,8 @@ test('familias técnicas no se contabilizan como modelos/SKU exactos',()=>{
  assert.ok(families.length>=25);
  assert.ok(families.some(x=>x.category==='CABLE'));
  assert.ok(families.some(x=>x.category==='LX'||x.category==='LED'));
+ assert.ok(equipmentCatalog.some(x=>x.category==='VIDEO'));
+ assert.ok(equipmentCatalog.some(x=>x.category==='DJ'));
 });
 
 test('ninguna especificación de la semilla se autodeclara verificada',()=>{
