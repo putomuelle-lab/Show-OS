@@ -16,7 +16,7 @@ Build a searchable library of **1,000,000+ distinct equipment models/variants** 
 - **SO**: line arrays, point source, subs, amps, DSP, consoles, stageboxes, microphones, RF, IEM, intercom and accessories.
 - **VIDEO**: LED cabinets/modules, processors, media servers, switchers, scalers, cameras, projectors, displays, routers, converters and capture systems.
 - **DJ**: players, mixers, controllers, turntables, samplers, interfaces, effects and DJ software/hardware.
-- **CABLE**: alimentación (Schuko, IEC, CEE, H07RN-F, Socapex y multipin), vídeo (SDI 3G/6G/12G, HDMI, DisplayPort, DVI, VGA, fibra, SMPTE e híbridos), audio (XLR, jack, RCA, AES/EBU, AES50, Dante, MADI, speakON y multipar), iluminación (DMX, Art-Net/sACN, etherCON y multicircuito), datos (Ethernet Cat 5e–8, USB, Thunderbolt, MIDI), RF (coaxial 50 Ω y latiguillos de antena), intercom, fibra touring, patch y cables de seguridad certificados.
+- **CABLE**: cables de alimentación, vídeo, audio, iluminación, datos, RF, intercom y fibra touring; conectores de cable y chasis, adaptadores, pasamuros, distribuidores, paneles de conexión y patchbays. Incluye familias Neutrik XLR, speakON, powerCON, etherCON, BNC, RCA, jack, adaptadores DMX y paneles Bantam/TT. Los SKU o pinouts no confirmados quedan expresamente marcados como pendientes de validar.
 - LED may be retained as a technical subtype in the UI, but canonical storage classifies it under VIDEO unless a dedicated LED taxonomy is agreed.
 
 ## Sources and legal gates
