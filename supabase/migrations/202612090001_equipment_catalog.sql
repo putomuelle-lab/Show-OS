@@ -25,7 +25,7 @@ create table if not exists public.equipment_products (
   canonical_key text not null unique,
   manufacturer_id uuid references public.equipment_manufacturers(id),
   brand text not null, model text not null, variant text, revision text,
-  category text not null check (category in ('LX','SO','VIDEO','DJ','LED','OTHER')),
+  category text not null check (category in ('LX','SO','VIDEO','DJ','LED','CABLE','OTHER')),
   equipment_type text not null, product_family text,
   release_year integer check (release_year between 1950 and 2100),
   discontinued_year integer check (discontinued_year between 1950 and 2100),
@@ -121,7 +121,7 @@ declare
   v_key text;
 begin
   if v_brand = '' or v_model = '' then raise exception 'brand and model are required'; end if;
-  if v_category not in ('LX','SO','VIDEO','DJ','LED','OTHER') then v_category := 'OTHER'; end if;
+  if v_category not in ('LX','SO','VIDEO','DJ','LED','CABLE','OTHER') then v_category := 'OTHER'; end if;
   v_key := lower(regexp_replace(v_brand || '|' || v_model || '|' || coalesce(v_variant,'') || '|' || coalesce(v_revision,''), '[^a-zA-Z0-9|]+', '', 'g'));
   insert into public.equipment_manufacturers(name,normalized_name,website_url)
   values(v_brand,lower(regexp_replace(v_brand,'[^a-zA-Z0-9]+','','g')),nullif(p->>'manufacturer_url',''))
