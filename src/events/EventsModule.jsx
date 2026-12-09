@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { CalendarDays, MapPin, Search, RefreshCw, Plus, Pencil, Trash2, X } from 'lucide-react';
 import { supabase } from '../lib/supabase.js';
+import { buildEventPayload } from './event-utils.js';
 
 const STATUS = [
   ['draft','Borrador'],['confirmed','Confirmado'],['in_progress','En producción'],
@@ -15,7 +16,6 @@ const localInput = value => {
   const offset = date.getTimezoneOffset() * 60000;
   return new Date(date.getTime()-offset).toISOString().slice(0,16);
 };
-const isoValue = value => value ? new Date(value).toISOString() : null;
 const dateLabel = value => value ? new Date(value).toLocaleString('es-ES',{dateStyle:'medium',timeStyle:'short'}) : 'Sin fecha';
 
 export function EventsModule() {
@@ -73,13 +73,10 @@ export function EventsModule() {
   const save=async event=>{
     event.preventDefault();
     if(!session?.user?.id)return;
-    if(!form.title.trim()||!form.starts_at){setError('El título y la fecha de inicio son obligatorios.');return;}
-    if(form.ends_at&&new Date(form.ends_at)<new Date(form.starts_at)){setError('La fecha de fin no puede ser anterior al inicio.');return;}
+    const built=buildEventPayload(form);
+    if(built.error){setError(built.error);return;}
     setSaving(true);setError('');setNotice('');
-    const payload={
-      title:form.title.trim(),client_name:form.client_name.trim()||null,venue:form.venue.trim()||null,
-      starts_at:isoValue(form.starts_at),ends_at:isoValue(form.ends_at),status:form.status,notes:form.notes.trim()||null
-    };
+    const payload=built.payload;
     const result=editing
       ? await supabase.from('showos_events').update(payload).eq('id',editing).eq('user_id',session.user.id).select().single()
       : await supabase.from('showos_events').insert({...payload,user_id:session.user.id}).select().single();
