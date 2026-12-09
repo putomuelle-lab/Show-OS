@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { supabase } from './lib/supabase.js';
 import { AVDesignSuite } from './design/AVDesignSuite.jsx';
 import { ProductionDesignSuite } from './design/ProductionDesignSuite.jsx';
+import { CargoCubeTool } from './design/CargoCubeTool.jsx';
 import {
   LayoutDashboard, Users, BriefcaseBusiness, CalendarDays,
   Package, Truck, ClipboardList, Wallet, Settings, Search,
@@ -19,6 +20,7 @@ const modules = [
   { name: 'Personal', icon: HardHat, group: 'OPERACIONES' },
   { name: 'Inventario', icon: Package, group: 'RECURSOS' },
   { name: 'Logística', icon: Truck, group: 'RECURSOS' },
+  { name: 'Cargo Cube PRO', icon: Truck, group: 'DISEÑO DE PRODUCCIÓN' },
   { name: 'Incidencias', icon: ClipboardList, group: 'CONTROL' },
   { name: 'Finanzas', icon: Wallet, group: 'CONTROL' },
   { name: 'Informes', icon: FileText, group: 'CONTROL' },
@@ -203,14 +205,14 @@ function App() {
             </section>
 
             <section className="panel modules-panel">
-              <div className="panel-heading"><div><span className="eyebrow">ECOSISTEMA SHOW OS</span><h2>Áreas de gestión</h2></div><span className="module-total">18 MÓDULOS</span></div>
+              <div className="panel-heading"><div><span className="eyebrow">ECOSISTEMA SHOW OS</span><h2>Áreas de gestión</h2></div><span className="module-total">19 MÓDULOS</span></div>
               <div className="module-grid">
                 {modules.slice(1).map(item => {const Icon=item.icon;return <button className="module-card" key={item.name} onClick={() => setActive(item.name)}>
                   <span className="module-icon"><Icon size={19}/></span><b>{item.name}</b><ArrowUpRight size={15} className="module-arrow"/>
                 </button>;})}
               </div>
             </section>
-          </> : active === 'CRM · Clientes' ? <CRM/> : active === 'Universal Agent' ? <UniversalAgentPanel/> : ['LAYHER Structure Designer','LX Lighting Designer','SO Sound Designer'].includes(active) ? <ProductionDesignSuite key={active} initialTool={active.startsWith('LAYHER') ? 'layher' : active.startsWith('LX') ? 'lx' : 'sound'}/> : ['Truss Designer PRO','LED Wall Designer PRO','Projector Designer PRO'].includes(active) ? <AVDesignSuite key={active} initialTool={active === 'Truss Designer PRO' ? 'truss' : active === 'Projector Designer PRO' ? 'projector' : 'led'}/> : <section className="panel placeholder">
+          </> : active === 'CRM · Clientes' ? <CRM/> : active === 'Universal Agent' ? <UniversalAgentPanel/> : active === 'Cargo Cube PRO' ? <CargoCubeTool/> : ['LAYHER Structure Designer','LX Lighting Designer','SO Sound Designer'].includes(active) ? <ProductionDesignSuite key={active} initialTool={active.startsWith('LAYHER') ? 'layher' : active.startsWith('LX') ? 'lx' : 'sound'}/> : ['Truss Designer PRO','LED Wall Designer PRO','Projector Designer PRO'].includes(active) ? <AVDesignSuite key={active} initialTool={active === 'Truss Designer PRO' ? 'truss' : active === 'Projector Designer PRO' ? 'projector' : 'led'}/> : <section className="panel placeholder">
             <div className="placeholder-icon"><ClipboardList size={27}/></div>
             <h2>Módulo {active}</h2>
             <p>La estructura de navegación está preparada. En la siguiente fase añadiremos formularios, registros, filtros, permisos y almacenamiento real.</p>
