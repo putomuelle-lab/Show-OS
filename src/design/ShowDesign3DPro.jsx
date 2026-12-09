@@ -1,5 +1,6 @@
 import React,{useEffect,useMemo,useState} from 'react';
 import {equipmentCatalog} from './showDesignCatalog.js';
+import {getEquipmentRecordKind} from './equipmentCatalogQuality.js';
 
 const panel={background:'#191c1f',border:'1px solid #30353a',borderRadius:14,padding:16};
 const field={display:'grid',gap:5,fontSize:12,color:'#bfc5cb'};
@@ -7,7 +8,7 @@ const input={width:'100%',boxSizing:'border-box',background:'#101315',color:'#f3
 const categories=['TODOS','LX','SO','VIDEO','DJ','LED','CABLE'];
 const defaults={SO:{w:1.2,d:0.8},LX:{w:0.6,d:0.6},LED:{w:0.5,d:0.5},VIDEO:{w:1,d:0.7},DJ:{w:0.5,d:0.5},CABLE:{w:1,d:0.15}};
 const fmt=n=>Number(n||0).toLocaleString('es-ES',{maximumFractionDigits:2});
-const mapProduct=(row,technical=null,technicalVerified=false)=>({id:row.id,brand:row.brand,model:row.model,category:row.category,type:row.equipment_type,origin:row.country_of_origin||'Origen no verificado',year:row.release_year,source:row.manufacturer_url,spec:row.description||row.product_family||row.verification_status,technical:technical&&Object.keys(technical).length?technical:null,technicalVerified});
+const mapProduct=(row,technical=null,technicalVerified=false)=>({id:row.id,brand:row.brand,model:row.model,category:row.category,recordKind:row.record_kind||'model',verificationStatus:row.verification_status||'unverified',type:row.equipment_type,origin:row.country_of_origin||'Origen no verificado',year:row.release_year,source:row.manufacturer_url,spec:row.description||row.product_family||row.verification_status,technical:technical&&Object.keys(technical).length?technical:null,technicalVerified});
 const technicalSummary=specs=>Object.entries(specs||{}).filter(([k,v])=>v!==null&&v!==undefined&&k!=='source_verified').map(([k,v])=>`${k.replaceAll('_',' ')}: ${Array.isArray(v)?v.join(' / '):v}`).join(' · ');
 export function ShowDesign3DPro({supabase}) {
  const [category,setCategory]=useState('TODOS'),[search,setSearch]=useState('');
@@ -21,7 +22,7 @@ export function ShowDesign3DPro({supabase}) {
   let cancelled=false;
   const load=async()=>{
    setLoading(true);setCatalogError('');setSpecError('');
-   let query=supabase.from('equipment_products').select('id,brand,model,category,equipment_type,country_of_origin,release_year,manufacturer_url,description,product_family,verification_status',{count:'exact'});
+   let query=supabase.from('equipment_products').select('id,brand,model,category,record_kind,equipment_type,country_of_origin,release_year,manufacturer_url,description,product_family,verification_status',{count:'exact'});
    if(category!=='TODOS') query=query.eq('category',category);
    const term=search.trim().replace(/[(),.%]/g,' ').replace(/\s+/g,' ').trim();
    if(term) query=query.or(`brand.ilike.%${term}%,model.ilike.%${term}%,equipment_type.ilike.%${term}%,product_family.ilike.%${term}%`);
@@ -53,7 +54,7 @@ export function ShowDesign3DPro({supabase}) {
  useEffect(()=>{setPage(0);},[category,search]);
  const catalog=useMemo(()=>{
   if(supabase)return remoteCatalog;
-  return equipmentCatalog.filter(x=>(category==='TODOS'||x.category===category)&&[x.brand,x.model,x.type,x.origin].join(' ').toLowerCase().includes(search.toLowerCase()));
+  return equipmentCatalog.filter(x=>(category==='TODOS'||x.category===category)&&[x.brand,x.model,x.type,x.origin].join(' ').toLowerCase().includes(search.toLowerCase())).map(x=>({...x,recordKind:getEquipmentRecordKind(x),verificationStatus:'unverified'}));
  },[supabase,remoteCatalog,category,search]);
  const add=gear=>{const d=defaults[gear.category]||{w:1,d:1};const item={uid:Date.now()+Math.random(),catalogId:gear.id,category:gear.category,label:gear.brand+' '+gear.model,x:Math.max(0,(Number(project.stageW)-d.w)/2),y:Math.max(0,(Number(project.stageD)-d.d)/2),w:d.w,d:d.d,qty:1,angle:0};setPlaced(old=>[...old,item]);setSelected(item.uid);};
  const edit=(key,value)=>setPlaced(old=>old.map(x=>x.uid===selected?{...x,[key]:value}:x));
@@ -78,7 +79,7 @@ export function ShowDesign3DPro({supabase}) {
     {catalogError&&<p role="alert" style={{color:'#ff9b8e',fontSize:12}}>{catalogError}</p>}
     {specError&&<p role="status" style={{color:'#e4b45e',fontSize:12}}>{specError}</p>}
     <div style={{maxHeight:520,overflowY:'auto',display:'grid',gap:8}}>{catalog.map(g=><article key={g.id} style={{background:'#101416',border:'1px solid #343a40',borderRadius:9,padding:10}}>
-     <div style={{display:'flex',justifyContent:'space-between',gap:8,alignItems:'start'}}><div><small style={{color:'#e4b45e'}}>{g.category} · {g.origin}</small><b style={{display:'block',margin:'3px 0'}}>{g.brand} {g.model}</b><small style={{color:'#aeb6bd'}}>{g.type} · {g.year||'Año por verificar'}</small><p style={{fontSize:11,color:'#8f99a1',margin:'5px 0'}}>{g.spec}</p>{g.technical&&<p style={{fontSize:10,color:'#b9c9b8',margin:'5px 0'}}><b>{g.technicalVerified?'Datos técnicos verificados:':'Datos técnicos registrados (pendientes de validación):'}</b> {technicalSummary(g.technical)}</p>}{g.source&&<a href={g.source} target="_blank" rel="noreferrer" style={{fontSize:11,color:'#9ec9ff'}}>Fabricante / ficha oficial ↗</a>}</div><button onClick={()=>add(g)} style={{background:'#d9a441',color:'#171717',border:0,borderRadius:7,padding:'8px 10px',fontWeight:800}}>Añadir</button></div>
+     <div style={{display:'flex',justifyContent:'space-between',gap:8,alignItems:'start'}}><div><small style={{color:'#e4b45e'}}>{g.category} · {g.origin} · {g.recordKind==='family'?'FAMILIA TÉCNICA':'MODELO / VARIANTE'}</small><b style={{display:'block',margin:'3px 0'}}>{g.brand} {g.model}</b><small style={{color:'#aeb6bd'}}>{g.type} · {g.year||'Año por verificar'} · {g.verificationStatus==='manufacturer_verified'?'Fabricante verificado':g.verificationStatus==='source_checked'?'Fuente revisada':'Pendiente de verificación'}</small><p style={{fontSize:11,color:'#8f99a1',margin:'5px 0'}}>{g.spec}</p>{g.technical&&<p style={{fontSize:10,color:'#b9c9b8',margin:'5px 0'}}><b>{g.technicalVerified?'Datos técnicos verificados:':'Datos técnicos registrados (pendientes de validación):'}</b> {technicalSummary(g.technical)}</p>}{g.source&&<a href={g.source} target="_blank" rel="noreferrer" style={{fontSize:11,color:'#9ec9ff'}}>Fabricante / ficha oficial ↗</a>}</div><button onClick={()=>add(g)} style={{background:'#d9a441',color:'#171717',border:0,borderRadius:7,padding:'8px 10px',fontWeight:800}}>Añadir</button></div>
     </article>)}</div>
     {supabase&&remoteCount>50&&<div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginTop:10}}><button disabled={page===0||loading} onClick={()=>setPage(p=>Math.max(0,p-1))}>Anterior</button><small style={{color:'#aeb6bd'}}>Página {page+1} / {Math.max(1,Math.ceil(remoteCount/50))}</small><button disabled={(page+1)*50>=remoteCount||loading} onClick={()=>setPage(p=>p+1)}>Siguiente</button></div>}
    </section>
