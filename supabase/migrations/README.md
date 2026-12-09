@@ -9,6 +9,7 @@ Apply these migrations in timestamp order. The three operational modules depend 
 3. `20261209235000_showos_projects.sql` — projects linked to the user's own companies and events.
 4. `20261209235500_showos_staff.sql` — private crew directory with skills and certifications.
 5. `20261210000500_showos_inventory.sql` — private stock register linked to the public equipment catalogue.
+6. `20261210001000_showos_incidents.sql` — private incident register linked to the user's own events, projects, inventory and staff.
 
 ## Release procedure
 
@@ -20,7 +21,7 @@ Apply these migrations in timestamp order. The three operational modules depend 
    - User B cannot read, update or delete User A's records even if a UUID is known.
    - Projects cannot reference a company or event owned by another user.
    - Anonymous role cannot read or write these tables.
-5. Verify constraints for dates, amounts, field lengths, unique company/project names/codes, staff status/skills, serial uniqueness and single-unit serialised assets.
+5. Verify constraints for dates, amounts, field lengths, unique company/project names/codes, staff status/skills, serial uniqueness, single-unit serialised assets and incident resolution state.
 6. Run browser E2E tests before promoting to production.
 7. For production, take a fresh backup, apply the exact tested migration set, verify health and RLS again, and keep a rollback/restore plan.
 
