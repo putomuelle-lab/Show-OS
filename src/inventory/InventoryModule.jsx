@@ -124,6 +124,13 @@ export function InventoryModule({session}){
     await load();
   };
 
+  const fulfillReservation=async id=>{
+    if(!window.confirm('¿Confirmar la salida física del material reservado? Se descontará el stock y quedará registrada en el libro de movimientos.'))return;
+    const {error:rpcError}=await supabase.rpc('showos_inventory_fulfill_reservation',{p_reservation_id:id});
+    if(rpcError){setError('No se pudo entregar el material: '+rpcError.message);return;}
+    setNotice('Salida de material confirmada y auditada.');await load();
+  };
+
   const cancelReservation=async id=>{
     if(!window.confirm('¿Cancelar esta reserva? El material volverá a estar disponible para ese intervalo.'))return;
     const {error:rpcError}=await supabase.rpc('showos_inventory_cancel_reservation',{p_reservation_id:id});
@@ -185,7 +192,7 @@ export function InventoryModule({session}){
       </form>
       <div className="crm-foot">Reservas recientes (máximo 100) · El sistema evita solapamientos por encima del stock disponible.</div>
       {!reservations.length?<div className="crm-empty">Todavía no hay reservas.</div>:<div className="crm-table-wrap"><table className="crm-table"><thead><tr><th>MATERIAL</th><th>EVENTO</th><th>INICIO</th><th>FIN</th><th>CANT.</th><th>ESTADO</th><th>ACCIÓN</th></tr></thead><tbody>
-        {reservations.map(res=>{const item=items.find(entry=>entry.id===res.item_id);const eventItem=events.find(entry=>entry.id===res.event_id);const ended=new Date(res.ends_at)<=new Date();return <tr key={res.id}><td>{item?.item_name||'Artículo'}</td><td>{eventItem?.title||'—'}</td><td>{new Date(res.starts_at).toLocaleString('es-ES')}</td><td>{new Date(res.ends_at).toLocaleString('es-ES')}</td><td>{res.quantity}</td><td><span className="crm-type">{res.status==='cancelled'?'Cancelada':ended?'Finalizada por fecha':'Reservada'}</span></td><td>{res.status==='reserved'&&<button className="crm-delete" onClick={()=>cancelReservation(res.id)}>Cancelar</button>}</td></tr>;})}
+        {reservations.map(res=>{const item=items.find(entry=>entry.id===res.item_id);const eventItem=events.find(entry=>entry.id===res.event_id);const ended=new Date(res.ends_at)<=new Date();return <tr key={res.id}><td>{item?.item_name||'Artículo'}</td><td>{eventItem?.title||'—'}</td><td>{new Date(res.starts_at).toLocaleString('es-ES')}</td><td>{new Date(res.ends_at).toLocaleString('es-ES')}</td><td>{res.quantity}</td><td><span className="crm-type">{res.status==='cancelled'?'Cancelada':res.status==='fulfilled'?'Entregada':ended?'Finalizada por fecha':'Reservada'}</span></td><td>{res.status==='reserved'&&<><button className="crm-delete" onClick={()=>cancelReservation(res.id)}>Cancelar</button>{!ended&&new Date(res.starts_at)<=new Date()&&<button className="crm-cancel" onClick={()=>fulfillReservation(res.id)}>Entregar</button>}</>}</td></tr>;})}
       </tbody></table></div>}
     </div>
     {formOpen&&<div className="panel crm-form">
