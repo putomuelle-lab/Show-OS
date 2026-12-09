@@ -60,3 +60,38 @@ drop trigger if exists showos_projects_updated_at on public.showos_projects;
 create trigger showos_projects_updated_at
   before update on public.showos_projects
   for each row execute function public.showos_projects_set_updated_at();
+
+
+-- Prevent cross-tenant foreign-key references even if a caller knows another
+-- tenant's UUID. SECURITY DEFINER is restricted to this fixed, schema-qualified
+-- lookup; RLS on the project table remains enabled for all client operations.
+create or replace function public.showos_projects_validate_tenant_refs()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if new.company_id is not null and not exists (
+    select 1 from public.showos_companies c
+    where c.id = new.company_id and c.user_id = new.user_id
+  ) then
+    raise exception 'company_id must reference a company owned by the project user'
+      using errcode = '23503';
+  end if;
+  if new.event_id is not null and not exists (
+    select 1 from public.showos_events e
+    where e.id = new.event_id and e.user_id = new.user_id
+  ) then
+    raise exception 'event_id must reference an event owned by the project user'
+      using errcode = '23503';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists showos_projects_tenant_refs on public.showos_projects;
+create trigger showos_projects_tenant_refs
+  before insert or update of user_id, company_id, event_id
+  on public.showos_projects
+  for each row execute function public.showos_projects_validate_tenant_refs();
