@@ -75,12 +75,12 @@ export function FinanceModule({session}){
   const expense=entries.filter(x=>x.entry_type==='expense'&&x.status!=='cancelled').reduce((n,x)=>n+Number(x.gross_amount),0);
   const pending=entries.filter(x=>x.status==='pending'||x.status==='overdue').reduce((n,x)=>n+(x.entry_type==='income'?1:-1)*Number(x.gross_amount),0);
   return <section className="crm">
-    <div className="crm-account"><span>Conectado: <b>{session.user.email}</b></span><span>Registro económico interno · EUR</span></div>
+    <div className="crm-account"><span>Conectado: <b>{session.user.email}</b></span><span>Registro económico interno · EUR</span></div><p className="event-duration">Control interno de ingresos y gastos. No emite facturas, no presenta impuestos y no certifica cumplimiento de VeriFactu.</p>
     {error&&<div className="crm-alert error" role="alert">{error}</div>}{notice&&<div className="crm-alert success" role="status">{notice}</div>}
     <div className="crm-summary">
       <div className="crm-stat"><small>INGRESOS REGISTRADOS</small><strong>{money(income)}</strong></div>
       <div className="crm-stat"><small>GASTOS REGISTRADOS</small><strong>{money(expense)}</strong></div>
-      <div className="crm-stat"><small>SALDO NETO</small><strong>{money(income-expense)}</strong></div>
+      <div className="crm-stat"><small>DIFERENCIA REGISTRADA</small><strong>{money(income-expense)}</strong></div>
     </div>
     <div className="panel crm-panel">
       <div className="crm-toolbar"><div><span className="eyebrow">CONTROL · REGISTRO ECONÓMICO</span><h2>Ingresos y gastos</h2></div>
