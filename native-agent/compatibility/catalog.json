@@ -1,0 +1,49 @@
+{
+  "schemaVersion": "1.0.0",
+  "records": [],
+  "verificationStates": [
+    "unverified",
+    "documented",
+    "simulated",
+    "read_only_tested",
+    "write_tested",
+    "production_approved"
+  ],
+  "seedAdapters": [
+    {
+      "id": "lx.artnet.simulator",
+      "domain": "LX",
+      "protocol": "Art-Net",
+      "mode": "simulation",
+      "status": "planned"
+    },
+    {
+      "id": "lx.sacn.simulator",
+      "domain": "LX",
+      "protocol": "sACN",
+      "mode": "simulation",
+      "status": "planned"
+    },
+    {
+      "id": "so.osc.simulator",
+      "domain": "SO",
+      "protocol": "OSC",
+      "mode": "simulation",
+      "status": "planned"
+    },
+    {
+      "id": "video.pjlink.readonly",
+      "domain": "VIDEO",
+      "protocol": "PJLink",
+      "mode": "read_only",
+      "status": "planned"
+    },
+    {
+      "id": "infra.snmp.readonly",
+      "domain": "INFRA",
+      "protocol": "SNMP",
+      "mode": "read_only",
+      "status": "planned"
+    }
+  ]
+}
