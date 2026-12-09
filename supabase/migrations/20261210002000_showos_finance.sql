@@ -7,7 +7,7 @@ create table if not exists public.showos_finance_entries (
   project_id uuid references public.showos_projects(id) on delete set null,
   entry_type text not null check (entry_type in ('income','expense')),
   concept text not null check (char_length(btrim(concept)) between 2 and 180),
-  net_amount numeric(12,2) not null check (net_amount > 0 and net_amount + round(net_amount * tax_rate / 100, 2) <= 9999999999.99),
+  net_amount numeric(12,2) not null check (net_amount > 0),
   tax_rate numeric(5,2) not null default 0 check (tax_rate between 0 and 100),
   tax_amount numeric(12,2) generated always as (round(net_amount * tax_rate / 100, 2)) stored,
   gross_amount numeric(12,2) generated always as (net_amount + round(net_amount * tax_rate / 100, 2)) stored,
@@ -21,6 +21,7 @@ create table if not exists public.showos_finance_entries (
   notes text check (notes is null or char_length(notes) <= 5000),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
+  constraint showos_finance_gross_bound check (net_amount + round(net_amount * tax_rate / 100, 2) <= 9999999999.99),
   constraint showos_finance_due_after_entry check (due_date is null or due_date >= entry_date),
   constraint showos_finance_paid_state check (
     (status='paid' and paid_at is not null) or (status<>'paid' and paid_at is null)
