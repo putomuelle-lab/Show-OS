@@ -83,6 +83,8 @@ export function EquipmentCatalog() {
   };
 
   const verifiedCount = products.filter(p=>p.verification_status==='manufacturer_verified').length;
+  const sourceCheckedCount = products.filter(p=>p.verification_status==='source_checked').length;
+  const unverifiedCount = products.filter(p=>p.verification_status==='unverified').length;
   return <section style={{display:'grid',gap:16}}>
     <div style={cardStyle}>
       <div className="eyebrow">EQUIPMENT INTELLIGENCE · BASE DE DATOS</div>
@@ -94,7 +96,10 @@ export function EquipmentCatalog() {
         <div className="system-card"><small>REGISTROS CARGADOS</small><b>{products.length}</b></div>
         <div className="system-card"><small>RESULTADOS</small><b>{filtered.length}</b></div>
         <div className="system-card"><small>VERIFICADOS POR FABRICANTE</small><b>{verifiedCount}</b></div>
+        <div className="system-card"><small>FUENTE REVISADA</small><b>{sourceCheckedCount}</b></div>
+        <div className="system-card"><small>SIN VERIFICAR</small><b>{unverifiedCount}</b></div>
       </div>
+      {unverifiedCount>0&&<p style={{...muted,color:'#e4b45e',margin:'12px 0 0'}}>Advertencia de calidad: {unverifiedCount} registros aún no tienen verificación documental. No uses estas fichas como confirmación de compatibilidad ni como base única de diseño o montaje.</p>}
     </div>
     <div style={{...cardStyle,display:'grid',gridTemplateColumns:'minmax(180px,2fr) repeat(2,minmax(150px,1fr))',gap:10}}>
       <label style={{display:'flex',alignItems:'center',gap:8,...fieldStyle}}><Search size={16}/><input aria-label="Buscar equipos" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Marca, modelo, categoría…" style={{background:'transparent',border:0,color:'inherit',outline:0,width:'100%',minWidth:0}}/></label>
