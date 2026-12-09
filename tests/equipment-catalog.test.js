@@ -13,7 +13,11 @@ test('catálogo curado: identidad, categorías, URLs e IDs estables',()=>{
 
 test('familias técnicas no se contabilizan como modelos/SKU exactos',()=>{
  const families=equipmentCatalog.filter(x=>getEquipmentRecordKind(x)==='family');
- assert.ok(families.length>=25);
+ const components=equipmentCatalog.filter(x=>getEquipmentRecordKind(x)==='component');
+ const models=equipmentCatalog.filter(x=>['model','variant'].includes(getEquipmentRecordKind(x)));
+ assert.equal(families.length,105);
+ assert.equal(components.length,15);
+ assert.equal(models.length,70);
  assert.ok(families.some(x=>x.category==='CABLE'));
  assert.ok(families.some(x=>x.category==='LX'||x.category==='LED'));
  assert.ok(equipmentCatalog.some(x=>x.category==='VIDEO'));
