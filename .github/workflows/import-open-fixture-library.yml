@@ -32,12 +32,11 @@ jobs:
 
   import:
     needs: validate
-    env:
-      GITHUB_TOKEN: ${{ github.token }}
     # Importación solo con aprobación manual o commit de autorización explícito y acotado.
     if: (github.event_name == 'workflow_dispatch' && inputs.apply == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[apply-ofl]'))
     runs-on: ubuntu-latest
     env:
+      GITHUB_TOKEN: ${{ github.token }}
       SUPABASE_URL: ${{ secrets.SUPABASE_URL || secrets.VITE_SUPABASE_URL }}
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
     steps:
@@ -46,7 +45,6 @@ jobs:
         with:
           node-version: 24
       - name: Comprobar credenciales protegidas
-        id: credentials
         shell: bash
         run: |
           if [ -n "$SUPABASE_URL" ] && [ -n "$SUPABASE_SERVICE_ROLE_KEY" ]; then
