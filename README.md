@@ -39,6 +39,7 @@ SHOW OS includes its own Universal Agent foundation. The previous third-party we
 The bridge binds only to `127.0.0.1`, requires `SHOWOS_AGENT_TOKEN`, and does not execute arbitrary shell commands. It is not yet remotely paired with the Cloudflare Worker and does not yet include Android/iOS clients or browser Playwright automation. See `universal-agent/README.md` and `universal-agent/PLATFORM-ROADMAP.md`.
 
 ## Biblioteca de equipamiento SHOW OS
+- Taxonomía maestra y reglas de identidad: `docs/EQUIPMENT-TAXONOMY.md`.
 - Catálogo curado: `src/design/showDesignCatalog.js`.
 - Calidad e identidad: `src/design/equipmentCatalogQuality.js`.
 - Base de datos: migraciones `supabase/migrations/20261209000[1-7]*`.
