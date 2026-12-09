@@ -226,6 +226,29 @@ function UniversalAgentPanel() {
   const panel = {background:'#191c1f',border:'1px solid #30353a',borderRadius:14,padding:20,marginBottom:16};
   const linkStyle = {display:'inline-block',padding:'11px 15px',background:'#d9a441',color:'#151515',fontWeight:700,borderRadius:8,textDecoration:'none',margin:'6px 8px 6px 0'};
   const branch = 'feature/show-os-native-agent-20261209';
+  const [browserToken, setBrowserToken] = useState('');
+  const [browserUrl, setBrowserUrl] = useState('https://docs.novastar.tech/');
+  const [browserStatus, setBrowserStatus] = useState('Introduce el token del servicio local para iniciar una lectura.');
+  const [browserOutput, setBrowserOutput] = useState('');
+  const [browserBusy, setBrowserBusy] = useState(false);
+  const runBrowserRead = async () => {
+    if (!browserToken.trim()) { setBrowserStatus('Falta el token del navegador local.'); return; }
+    if (!browserUrl.trim()) { setBrowserStatus('Introduce una URL pública autorizada.'); return; }
+    setBrowserBusy(true); setBrowserStatus('Consultando página en modo de solo lectura…'); setBrowserOutput('');
+    try {
+      const response = await fetch('http://127.0.0.1:8789/v1/read', {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + browserToken.trim(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: browserUrl.trim(), timeoutMs: 15000 })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || ('HTTP ' + response.status));
+      setBrowserStatus('Lectura completada · tarea ' + data.taskId);
+      setBrowserOutput(JSON.stringify(data.result || data, null, 2));
+    } catch (error) {
+      setBrowserStatus('No se pudo completar: ' + String(error.message || error) + '. Comprueba que el servicio está activo y que el origen de esta app está autorizado.');
+    } finally { setBrowserBusy(false); }
+  };
   const protocols = [
     ['LX · Iluminación','DMX512 · RDM · Art-Net · sACN · OSC · MIDI · GDTF/MVR'],
     ['SO · Sonido','OSC · MIDI · AES70/OCA · SNMP · APIs oficiales de consolas/DSP'],
@@ -246,6 +269,18 @@ function UniversalAgentPanel() {
         {['Registro de herramientas','Permisos deny-by-default','Aprobación de riesgo alto','Cancelación y auditoría'].map(label=><div className="system-card" key={label}><b>{label}</b><small>Incluido en el núcleo inicial</small></div>)}
       </div>
       <p style={{fontSize:12,color:'#e2b96e',marginTop:12}}>Navegador Playwright de solo lectura ya incorporado en esta rama; requiere instalar Playwright/Chromium en un runtime aislado. Pendiente para la beta: almacenamiento persistente, emparejamiento remoto y puente Android con permisos nativos.</p>
+    </div>
+    <div className="panel" style={panel}>
+      <div className="eyebrow">BROWSER LAB · INVESTIGACIÓN LOCAL</div>
+      <h2>Consultar documentación técnica</h2>
+      <p>Ejecuta una lectura web desde el navegador local aislado. Solo devuelve texto y evidencia; no pulsa botones, no envía formularios ni descarga archivos. El token permanece únicamente en memoria mientras este panel está montado.</p>
+      <label style={{display:'block',fontSize:12,marginTop:10}}>Token del servicio local</label>
+      <input type="password" autoComplete="off" value={browserToken} onChange={e=>setBrowserToken(e.target.value)} placeholder="Token local de SHOW OS Browser" style={{width:'100%',padding:11,marginTop:5,background:'#111416',color:'#fff',border:'1px solid #3b4147',borderRadius:7}} />
+      <label style={{display:'block',fontSize:12,marginTop:10}}>URL pública autorizada</label>
+      <input type="url" value={browserUrl} onChange={e=>setBrowserUrl(e.target.value)} placeholder="https://fabricante.com/manual" style={{width:'100%',padding:11,marginTop:5,background:'#111416',color:'#fff',border:'1px solid #3b4147',borderRadius:7}} />
+      <button type="button" disabled={browserBusy} onClick={runBrowserRead} style={{marginTop:12,padding:'10px 16px',border:0,borderRadius:7,background:'#d9a441',color:'#151515',fontWeight:700,opacity:browserBusy ? 0.65 : 1}}>{browserBusy?'Consultando…':'Leer página'}</button>
+      <p role="status" style={{fontSize:12,color:'#e2b96e',marginTop:10}}>{browserStatus}</p>
+      {browserOutput && <pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere',maxHeight:360,overflow:'auto',background:'#101214',padding:12,borderRadius:8,fontSize:11}}>{browserOutput}</pre>}
     </div>
     <div className="panel" style={panel}>
       <div className="eyebrow">EQUIPMENT INTELLIGENCE · MATRIZ DE PROTOCOLOS</div>
