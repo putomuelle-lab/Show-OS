@@ -92,3 +92,4 @@ No existe un protocolo universal para controlar cualquier equipo. Se construirá
 
 ## Alcance realista
 El 16/12 puede fijarse como objetivo de una beta operativa limitada y verificable. No se puede garantizar una automatización web universal ni control físico de todos los equipos de todos los fabricantes en una semana. La matriz de compatibilidad crecerá por adaptadores y pruebas reales.
+\n\n## Implementación inicial añadida a la rama\n\nLa rama incorpora ahora `native-agent/core/agent-core.mjs`, pruebas con Node Test Runner, `native-agent/contract.json` y una matriz inicial en `native-agent/compatibility/catalog.json`. El panel Universal Agent muestra el estado real del runtime y separa protocolos objetivo de drivers probados. CI ejecuta pruebas, suite existente y build. El runtime aún es una librería local: no tiene persistencia, workers Playwright, pairing remoto ni drivers físicos activos.\n
