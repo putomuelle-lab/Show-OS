@@ -4,13 +4,13 @@ create table if not exists public.showos_events (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
   title text not null check (char_length(btrim(title)) between 2 and 160),
-  client_name text,
-  venue text,
+  client_name text check (client_name is null or char_length(client_name) <= 160),
+  venue text check (venue is null or char_length(venue) <= 200),
   starts_at timestamptz not null,
   ends_at timestamptz,
   status text not null default 'draft'
     check (status in ('draft','confirmed','in_progress','completed','cancelled')),
-  notes text,
+  notes text check (notes is null or char_length(notes) <= 5000),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint showos_events_end_after_start check (ends_at is null or ends_at >= starts_at)
