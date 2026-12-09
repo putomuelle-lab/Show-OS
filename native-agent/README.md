@@ -8,10 +8,11 @@ Independent, self-hostable agent runtime for SHOW OS and Academy. No TinyFish de
 - Versioned `showos-agent/v1` contract and audiovisual compatibility catalogue.
 - Isolated Playwright-compatible browser worker for public read-only research.
 - Authenticated loopback HTTP service: `GET /health`, `POST /v1/read`; exact allowed-origin and allowed-host configuration; each read creates a persistent task/audit record.
+- One-time browser/device pairing: five-minute single-use codes, 30-day scoped device tokens, hashed-only persistence, device listing and revocation. Device tokens currently grant only `browser:read`.
 - Automated Node tests and repository CI.
 
 ## Not implemented yet
-Secure remote pairing/device identity, browser service installation as a managed desktop/mobile daemon, end-to-end UI connection, credential vault/OAuth, Android Accessibility actions, iOS companion, production container/network-egress policy, and model/firmware-specific physical-equipment drivers. Protocol family names are not evidence of working device drivers.
+Managed desktop/mobile daemon installation, production container/network-egress policy, credential vault/OAuth, Android native action bridge, iOS companion, and model/firmware-specific physical-equipment drivers. Pairing is now implemented for the local browser service, but has not yet been penetration-tested or validated on deployed domains. Protocol family names are not evidence of working device drivers.
 
 ## Local checks
 ```sh
@@ -25,3 +26,17 @@ node --test native-agent/browser/browser-service.test.mjs
 Never expose the local agent port publicly. Bind to loopback, use a unique 32+ character token, exact UI origin allowlist, explicit destination-host allowlist and network egress filtering. Run Chromium in a disposable sandbox with no host filesystem mounts or production secrets. Do not store passwords/API keys in task records or prompts. No arbitrary shell execution or bypass of MFA/CAPTCHA. Sensitive actions require a separately verified human approval.
 
 This branch is development-only; no production deployment has been performed.
+
+## Pairing the web panel (development only)
+
+1. Start the local service on loopback with a strong `SHOWOS_BROWSER_TOKEN`, a narrow `SHOWOS_BROWSER_ALLOWED_HOSTS` list, and exact `SHOWOS_BROWSER_ALLOWED_ORIGINS` entries for the panel domains.
+2. On the trusted local machine, issue a one-time code with the master token (do not paste the master token into the hosted panel):
+   ```sh
+   curl -sS -X POST http://127.0.0.1:8789/v1/pairing/code \
+     -H "Authorization: Bearer $SHOWOS_BROWSER_TOKEN"
+   ```
+3. Paste the returned code into Universal Agent → Browser Lab. The exchange endpoint requires an exact allowlisted Origin. The code expires after five minutes and can be consumed once.
+4. The panel receives a device token scoped only to `browser:read`; it remains in page memory and is not written to localStorage. It expires after 30 days.
+5. List devices locally with `GET /v1/devices` and revoke with `DELETE /v1/devices/<device-id>`, both authenticated by the master token. Revocation takes effect on the next request.
+
+The raw pairing code and device token are never stored in SQLite; only SHA-256 hashes are persisted. Pairing issuance, enrollment and revocation create audit events. Do not expose the loopback service through a public reverse proxy. Browser Private Network Access/CORS behavior must be validated on each supported browser and production origin before rollout.
