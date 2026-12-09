@@ -39,5 +39,6 @@ Build a searchable library of **1,000,000+ distinct equipment models/variants** 
 ## Current implementation status
 - Database migration and an opt-in GDTF metadata importer are prepared.
 - GDTF source is disabled by default pending reuse review.
-- No million-record data load has happened. Current UI starter data remains a small seed catalogue.
+- Cable starter catalogue now includes manufacturer-referenced models from Canare (L-4E6S, L-4E6, L-2T2S, L-5CFB, L-4CFB), Belden (1694A, 1505A, 1855A) and Cordial (CPM FM 234). Technical facts are limited to what the linked manufacturer pages/datasheets publish; cable lengths, connectors, fire rating, electrical capacity and max transmission distances must be recorded per exact variant before operational calculations.
+- No million-record data load has happened. Current UI starter data remains a curated seed catalogue; family entries are not counted as verified exact SKUs.
 - Open Fixture Library adapter, manufacturer/distributor agreements, video/DJ source feeds, moderation, and production search UI are follow-up work.
