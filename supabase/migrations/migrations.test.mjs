@@ -102,6 +102,7 @@ test('inventory reservations prevent overlapping overbooking and protect reserve
   assert.match(sql, /tstzrange\(starts_at,ends_at,'\[\)'\)/);
   assert.match(sql, /already_reserved \+ p_quantity > item_row\.quantity/);
   assert.match(sql, /next_quantity<reserved_quantity/);
+  assert.match(sql, /p_ends_at <= now\(\)/);
   assert.match(sql, /for update/i);
   assert.match(sql, /security definer[\s\S]*set search_path = ''/i);
 });
