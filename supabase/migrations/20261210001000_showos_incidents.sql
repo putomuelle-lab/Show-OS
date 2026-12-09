@@ -86,3 +86,26 @@ drop trigger if exists showos_incidents_updated_at on public.showos_incidents;
 create trigger showos_incidents_updated_at
   before update on public.showos_incidents for each row
   execute function public.showos_incidents_set_updated_at();
+
+
+-- Resolution time is set by the database, not trusted from the browser.
+create or replace function public.showos_incidents_set_resolution_time()
+returns trigger language plpgsql set search_path = '' as $$
+begin
+  if new.status in ('resolved','closed') then
+    if tg_op = 'UPDATE' and old.status in ('resolved','closed') and old.resolved_at is not null then
+      new.resolved_at = old.resolved_at;
+    else
+      new.resolved_at = now();
+    end if;
+  else
+    new.resolved_at = null;
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists showos_incidents_resolution_time on public.showos_incidents;
+create trigger showos_incidents_resolution_time
+  before insert or update of status,resolved_at
+  on public.showos_incidents for each row
+  execute function public.showos_incidents_set_resolution_time();
