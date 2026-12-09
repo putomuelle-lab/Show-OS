@@ -37,9 +37,9 @@ This batch adds official manufacturer references for nine existing catalogue pro
 ## Release gate
 
 1. Apply all prerequisite equipment schema migrations in a staging project.
-2. Apply this batch migration in staging.
+2. Apply both batch migrations in staging, in timestamp order.
 3. Confirm exactly nine target products have official source records and product-level `source_checked` status.
-4. Confirm no spec row was silently marked verified.
+4. Confirm exactly 53 targeted spec rows are `source_checked` and all non-target rows retain their prior verification status.
 5. Check every evidence URL and model/variant match.
 6. Only then consider promoting the migration to production with backup and rollback.
 
