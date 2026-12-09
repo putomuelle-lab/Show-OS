@@ -7,7 +7,7 @@ test('catálogo curado: identidad, categorías, URLs e IDs estables',()=>{
  const audit=auditEquipmentCatalog(equipmentCatalog);
  assert.equal(audit.valid,true,audit.errors.join('\n'));
  assert.equal(audit.total,190);
- assert.equal(audit.uniqueIds,181);
+ assert.equal(audit.uniqueIds,190);
  assert.ok(equipmentCatalog.every(x=>x.brand.trim()===x.brand&&x.model.trim()===x.model));
 });
 
