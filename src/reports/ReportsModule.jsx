@@ -1,5 +1,5 @@
 import React,{useEffect,useMemo,useState} from 'react';
-import {FileText,RefreshCw,Download,CalendarDays,BriefcaseBusiness,Users,Package,AlertTriangle,Truck,Wallet,CheckCircle2} from 'lucide-react';
+import {RefreshCw,Download,CalendarDays,BriefcaseBusiness,Users,Package,AlertTriangle,Truck,Wallet,CheckCircle2} from 'lucide-react';
 import {supabase} from '../lib/supabase.js';
 import {summaryToCsv} from './report-utils.js';
 
@@ -49,6 +49,7 @@ export function ReportsModule({session}){
   };
   if(!session?.user?.id)return <section className="panel placeholder"><h2>Sesión no disponible</h2><p>Vuelve a iniciar sesión en SHOW OS.</p></section>;
 
+  const hasErrors=Object.values(data).some(item=>item.error);
   const total=Object.values(data).reduce((sum,item)=>sum+(item.count||0),0);
   return <section className="crm">
     <div className="crm-account"><span>Conectado: <b>{session.user.email}</b></span><span>Informes privados · Solo lectura</span></div>
@@ -57,7 +58,7 @@ export function ReportsModule({session}){
       <div className="crm-toolbar"><div><span className="eyebrow">CONTROL · VISIÓN OPERATIVA</span><h2>Informes y actividad</h2></div>
         <div className="crm-toolbar-actions"><button className="crm-cancel" onClick={load} disabled={loading}><RefreshCw size={14}/> Actualizar</button><button className="primary-btn" onClick={exportCsv} disabled={!Object.keys(data).length}><Download size={15}/> Exportar CSV</button></div>
       </div>
-      <div className="report-total"><div><span className="eyebrow">REGISTROS EN MÓDULOS</span><strong>{loading?'…':total.toLocaleString('es-ES')}</strong><small>{updatedAt?'Actualizado '+updatedAt.toLocaleString('es-ES'):'Esperando consulta'}</small></div><CheckCircle2 size={26}/></div>
+      <div className="report-total"><div><span className="eyebrow">REGISTROS EN MÓDULOS</span><strong>{loading?'…':hasErrors?'N/D':total.toLocaleString('es-ES')}</strong><small>{updatedAt?'Actualizado '+updatedAt.toLocaleString('es-ES'):'Esperando consulta'}</small></div><CheckCircle2 size={26}/></div>
       <div className="report-grid">{METRICS.map(([key,label])=>{
         const Icon=ICONS[key],item=data[key];
         return <article className="report-card" key={key}>
