@@ -92,7 +92,7 @@ export function IncidentsModule({session}){
       </div>
       {loading?<div className="crm-empty">Cargando incidencias…</div>:!filtered.length?<div className="crm-empty">No hay incidencias que coincidan. Registra la primera cuando sea necesario.</div>:
         <div className="events-grid">{filtered.map(item=><article className="event-card" key={item.id}>
-          <div className="event-card-top"><span className={'pill '+(item.severity==='critical'?'orange':item.severity==='high'?'blue':'green')}>{label(SEVERITIES,item.severity)}</span><span className="crm-type">{label(STATUSES,item.status)}</span></div>
+          <div className="event-card-top"><span className={'pill '+(['critical','high'].includes(item.severity)?'orange':item.severity==='medium'?'blue':'green')}>{label(SEVERITIES,item.severity)}</span><span className="crm-type">{label(STATUSES,item.status)}</span></div>
           <h3><AlertTriangle size={15}/> {item.title}</h3><p className="event-duration">{label(CATEGORIES,item.category)} · {new Date(item.reported_at).toLocaleString('es-ES')}</p>
           {item.description&&<p className="event-notes">{item.description}</p>}
           <div className="incident-links">
