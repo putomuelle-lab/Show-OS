@@ -10,7 +10,7 @@ const PRIVATE_V4 = [
 ];
 
 function isPublicIpv4(address) {
-  return !PRIVATE_V4.some(([pattern]) => pattern.test(address));
+  return !PRIVATE_V4.some(pattern => pattern.test(address));
 }
 
 function normalizeHost(host) {
