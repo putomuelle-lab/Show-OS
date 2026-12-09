@@ -88,6 +88,8 @@ async function main(){
  const duplicateIdentities=products.length-uniqueKeys.size;
  const summary={mode:apply?'APPLY':'DRY_RUN',source:sourceKey,license:'MIT',commit:tree.sha,fixtureFiles:files.length,validProducts:products.length,skipped,uniqueSourcePaths:new Set(products.map(x=>x.source_record_id)).size,uniqueIdentities:uniqueKeys.size,duplicateSourcePaths:duplicatePaths,duplicateIdentities,sample:products.slice(0,8).map(x=>({brand:x.brand,model:x.model,source_record_id:x.source_record_id})),profileType:'DMX'};
  console.log(JSON.stringify(summary,null,2));
+ if(files.length!==666||products.length!==666||skipped!==0||duplicatePaths!==0||duplicateIdentities!==0)
+  throw Error('Snapshot OFL inesperado: se esperaban 666 fixtures válidos, sin omisiones ni duplicados. Revisa upstream y actualiza la referencia conscientemente.');
  if(duplicatePaths)throw Error('Hay source_record_id duplicados.');
  if(!apply){console.log('Simulación completada; no se ha escrito en Supabase.');return;}
  if(!supabaseUrl||!serviceKey)throw Error('Faltan credenciales Supabase.');
