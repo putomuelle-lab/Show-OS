@@ -4,6 +4,7 @@
  * identities plus linked DMX profile metadata. The JSON files remain hosted by
  * OFL; SHOW OS records their URL and SHA-256, not a mirrored copy.
  *
+ * Current validated upstream snapshot: 666 unique fixtures (CI dry-run, 2026-12-09).
  * Dry-run: node scripts/import-open-fixture-library.mjs
  * Apply: APPLY_IMPORT=true SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... node ...
  */
