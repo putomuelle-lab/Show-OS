@@ -7,6 +7,7 @@ on:
       - "scripts/import-aureo-catalog.mjs"
       - "package.json"
       - ".github/workflows/import-aureo-catalog.yml"
+      - ".github/IMPORT_AUREO_FULL_DRY_RUN"
   workflow_dispatch:
     inputs:
       apply:
@@ -37,6 +38,23 @@ jobs:
       - run: npm install
       - name: Dry-run de muestra CC0
         run: npm run catalog:aureo:dry-run
+
+  full-dry-run:
+    needs: validate
+    if: (github.event_name == 'push' && contains(github.event.head_commit.message, '[full-aureo-dry-run]')) || (github.event_name == 'workflow_dispatch' && inputs.full == true && inputs.apply == false)
+    runs-on: ubuntu-latest
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+      AUREO_FULL_IMPORT: "true"
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm install
+      - name: Auditoría completa sin escritura
+        run: node scripts/import-aureo-catalog.mjs
 
   import:
     needs: validate
