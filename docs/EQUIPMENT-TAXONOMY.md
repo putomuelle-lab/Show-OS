@@ -95,5 +95,5 @@ Cada especificación técnica debe guardar unidad, valor tipado, fuente y estado
 - Clasificación v7: 69 modelos/variantes, 106 familias y 15 componentes.
 - 290 valores técnicos con procedencia registrada; ninguno marcado como verificado.
 - 0 perfiles importados en Supabase. OFL dry-run validado: 666 perfiles DMX; la escritura espera los secretos protegidos de GitHub Actions.
-- 74 familias carecen de URL directa de fabricante; permanecen explícitamente como familias genéricas, no como SKUs. Todos los modelos/variantes exactos tienen una fuente enlazada.
+- 75 familias carecen de URL directa de fabricante; permanecen explícitamente como familias genéricas, no como SKUs. Todos los modelos/variantes exactos tienen una fuente enlazada.
 - Esta semilla no es el objetivo de un millón de referencias ni un catálogo comercial completamente validado.
