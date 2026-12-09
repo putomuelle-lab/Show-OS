@@ -103,3 +103,9 @@ footer{padding:17px 3px;color:#777;font:600 9px 'Space Grotesk';letter-spacing:1
 /* SHOW OS project tracker */
 .project-card-priority{font-size:10px;color:#e4b45e;background:#332b1c;border-radius:20px;padding:5px 8px}
 .event-client svg{vertical-align:middle;margin-right:4px;color:#aab1b8}
+
+
+/* SHOW OS incident references */
+.incident-links{display:flex;flex-wrap:wrap;gap:7px;margin:9px 0}
+.incident-links span{display:inline-flex;align-items:center;gap:5px;font-size:10px;color:#aab1b8;background:#111416;border:1px solid #30353a;border-radius:6px;padding:5px 7px;max-width:100%;overflow-wrap:anywhere}
+.event-card h3 svg{vertical-align:middle;color:#e4b45e;margin-right:4px}
