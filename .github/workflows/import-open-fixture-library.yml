@@ -1,0 +1,65 @@
+name: SHOW OS · Importación Open Fixture Library
+
+on:
+  push:
+    branches: [feature/equipment-library-million-20261209]
+    paths:
+      - "scripts/import-open-fixture-library.mjs"
+      - ".github/workflows/import-open-fixture-library.yml"
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: "Aplicar la importación MIT a Supabase"
+        type: boolean
+        required: true
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: node scripts/import-open-fixture-library.mjs
+
+  import:
+    needs: validate
+    if: github.event_name == 'push' || inputs.apply == true
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL || secrets.VITE_SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Comprobar credenciales protegidas
+        id: credentials
+        shell: bash
+        run: |
+          if [ -n "$SUPABASE_URL" ] && [ -n "$SUPABASE_SERVICE_ROLE_KEY" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Importación no ejecutada: faltan SUPABASE_URL (o VITE_SUPABASE_URL) y/o SUPABASE_SERVICE_ROLE_KEY en GitHub Secrets."
+          fi
+      - name: Importar 666 perfiles OFL con licencia MIT
+        if: steps.credentials.outputs.available == 'true'
+        env:
+          APPLY_IMPORT: "true"
+        run: node scripts/import-open-fixture-library.mjs
+      - name: Resumen si falta configuración
+        if: steps.credentials.outputs.available != 'true'
+        run: |
+          {
+            echo "## Importación OFL pendiente"
+            echo "La validación de los perfiles ha pasado, pero no se han encontrado las credenciales protegidas de Supabase."
+            echo "Configura SUPABASE_URL (o VITE_SUPABASE_URL) y SUPABASE_SERVICE_ROLE_KEY en Settings → Secrets and variables → Actions."
+            echo "No se ha escrito ningún producto ni perfil."
+          } >> "$GITHUB_STEP_SUMMARY"
