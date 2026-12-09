@@ -24,6 +24,33 @@ grant select on public.showos_inventory_unit_events to authenticated;
 revoke all on public.showos_inventory_unit_events from anon;
 revoke insert,update,delete on public.showos_inventory_unit_events from authenticated;
 
+
+-- Prevent direct client updates from bypassing the serialised-asset audit RPC.
+create or replace function public.showos_inventory_guard_unit_status()
+returns trigger
+language plpgsql
+set search_path = ''
+as $
+begin
+  if tg_op='INSERT' then
+    if new.serial_number is not null and new.status='reserved' then
+      raise exception 'Serialised assets cannot be inserted as reserved' using errcode='22023';
+    end if;
+    return new;
+  end if;
+  if old.serial_number is not null and new.status is distinct from old.status
+     and current_setting('showos.allow_unit_status_transition',true) is distinct from 'on' then
+    raise exception 'Serialised asset status must be changed through the audited lifecycle RPC'
+      using errcode='42501';
+  end if;
+  return new;
+end;
+$;
+drop trigger if exists showos_inventory_guard_unit_status on public.showos_inventory_items;
+create trigger showos_inventory_guard_unit_status
+  before insert or update of status on public.showos_inventory_items
+  for each row execute function public.showos_inventory_guard_unit_status();
+
 create or replace function public.showos_inventory_set_unit_status(
   p_item_id uuid,
   p_next_status text,
@@ -63,6 +90,7 @@ begin
     if p_next_status not in ('available','retired') then raise exception 'Invalid transition from maintenance' using errcode='22023'; end if;
   end if;
 
+  perform set_config('showos.allow_unit_status_transition','on',true);
   update public.showos_inventory_items set status=p_next_status
   where id=item_row.id and user_id=auth.uid();
   insert into public.showos_inventory_unit_events(user_id,item_id,previous_status,next_status,reason)
