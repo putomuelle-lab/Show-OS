@@ -1,0 +1,78 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const read = name => readFileSync(new URL(name, import.meta.url), 'utf8');
+const migrations = {
+  events: read('20261209233000_showos_events.sql'),
+  companies: read('20261209234000_showos_companies.sql'),
+  projects: read('20261209235000_showos_projects.sql'),
+  staff: read('20261209235500_showos_staff.sql'),
+  inventory: read('20261210000500_showos_inventory.sql'),
+  incidents: read('20261210001000_showos_incidents.sql'),
+  logistics: read('20261210001500_showos_logistics.sql'),
+  finance: read('20261210002000_showos_finance.sql')
+};
+const tables = {
+  events: 'showos_events',
+  companies: 'showos_companies',
+  projects: 'showos_projects',
+  staff: 'showos_staff',
+  inventory: 'showos_inventory_items',
+  incidents: 'showos_incidents',
+  logistics: 'showos_logistics',
+  finance: 'showos_finance_entries'
+};
+
+test('all user-owned operational tables enable RLS and authenticated CRUD only', () => {
+  for (const [module, table] of Object.entries(tables)) {
+    const sql = migrations[module];
+    assert.match(sql, new RegExp('alter table public\\.' + table + ' enable row level security', 'i'), module + ' RLS');
+    for (const action of ['select', 'insert', 'update', 'delete']) {
+      assert.match(sql, new RegExp('on public\\.' + table + ' for ' + action + ' to authenticated', 'i'), module + ' ' + action + ' policy');
+    }
+    assert.match(sql, new RegExp('grant select,\\s*insert,\\s*update,\\s*delete on public\\.' + table + ' to authenticated', 'i'), module + ' authenticated grants');
+    assert.match(sql, new RegExp('revoke all on public\\.' + table + ' from anon', 'i'), module + ' anon revoke');
+  }
+});
+
+test('cross-table references are validated against the same user', () => {
+  assert.match(migrations.projects, /showos_projects_validate_tenant_refs/);
+  assert.match(migrations.incidents, /showos_incidents_validate_tenant_refs/);
+  assert.match(migrations.logistics, /showos_logistics_validate_tenant_refs/);
+  assert.match(migrations.finance, /showos_finance_validate_tenant_refs/);
+  assert.match(migrations.projects, /security definer[\s\S]*set search_path = ''/i);
+  assert.match(migrations.incidents, /security definer[\s\S]*set search_path = ''/i);
+});
+
+test('inventory protects serialised stock and unique asset identifiers', () => {
+  assert.match(migrations.inventory, /showos_inventory_serial_quantity/);
+  assert.match(migrations.inventory, /showos_inventory_user_asset_tag_unique/);
+  assert.match(migrations.inventory, /showos_inventory_user_serial_unique/);
+});
+
+test('incidents and finance enforce resolution/payment timestamps in PostgreSQL', () => {
+  assert.match(migrations.incidents, /showos_incidents_set_resolution_time/);
+  assert.match(migrations.incidents, /showos_incidents_resolution_state/);
+  assert.match(migrations.finance, /generated always as/);
+  assert.match(migrations.finance, /showos_finance_set_paid_at/);
+  assert.match(migrations.finance, /showos_finance_paid_state/);
+});
+
+test('equipment product evidence migration is link-only and never manufacturer-certified', () => {
+  const sql = read('20261210003000_equipment_verification_batch_001.sql');
+  assert.match(sql, /'manufacturer'/);
+  assert.match(sql, /'link_only'/);
+  assert.match(sql, /verification_status='source_checked'/);
+  assert.doesNotMatch(sql, /verification_status='manufacturer_verified'/);
+});
+
+test('spec evidence batch contains exactly 53 source-checked evidence records', () => {
+  const sql = read('20261210003500_equipment_spec_verification_batch_001.sql');
+  const firstEvidenceBlock = sql.split(/\)\s*update public\.equipment_specs/i)[0];
+  const rows = firstEvidenceBlock.match(/\('[0-9a-f-]{36}'::uuid,'manufacturer-[^']+'/g) || [];
+  assert.equal(rows.length, 53);
+  assert.match(sql, /verified=true/);
+  assert.match(sql, /verification_status='source_checked'/);
+  assert.doesNotMatch(sql, /verification_status='manufacturer_verified'/);
+});
