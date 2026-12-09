@@ -1,5 +1,7 @@
 const CATEGORIES = new Set(['LX','SO','VIDEO','DJ','LED','CABLE','OTHER']);
 const FAMILY_HINT = /\b(familia|family|serie|series|gen[eé]ric[oa]|pendiente|por validar|por confirmar|modelo exacto|sku exacto|seg[uú]n variante|seg[uú]n modelo|configuraci[oó]n exacta)\b/i;
+const NON_SKU_BRAND = /gen[eé]ric[oa]|equivalente|cable el[eé]ctrico|cee\\s*\\/\\s*iec|cat\\s*\\/\\s*equivalente/i;
+const COMPONENT_HINT = /\\b(conector|adaptador|terminal|plug|jack|patch panel)\\b/i;
 
 export function getEquipmentRecordKind(item = {}) {
   const explicit = item.record_kind || item.recordKind;
