@@ -42,3 +42,8 @@ test('auditor detecta identificadores duplicados y categorías inválidas',()=>{
  assert.ok(audit.errors.some(x=>x.includes('id duplicado')));
  assert.ok(audit.errors.some(x=>x.includes('categoría')));
 });
+test('la taxonomía no confunde familias genéricas ni componentes con SKU de equipo',()=>{
+ assert.equal(getEquipmentRecordKind({brand:'Genérico',model:'HDMI'}),'family');
+ assert.equal(getEquipmentRecordKind({brand:'Belden / Canare / equivalente',model:'SDI 12G'}),'family');
+ assert.equal(getEquipmentRecordKind({brand:'Neutrik',model:'NC3MXX',type:'Conector XLR macho cable'}),'component');
+});
