@@ -1,27 +1,27 @@
 # SHOW OS TINYFISH · BY MUELLE — runtime foundation
 
-This folder is the first shared-contract and orchestration foundation for SHOW OS and Academy.
+Independent, self-hostable agent runtime for SHOW OS and Academy. No TinyFish dependency, proprietary task credits, or mandatory commercial LLM.
 
-## Current implementation
-- Dependency-free JavaScript task runtime in core/agent-core.mjs.
-- Explicit tool registration; no arbitrary command execution.
-- Permission checks, high/critical risk approval, cancellation and audit events.
-- Shared versioned contract and equipment compatibility schema.
-- Node built-in tests in core/agent-core.test.mjs.
+## Implemented in this development branch
+- Dependency-free JavaScript task runtime: typed tool registration, deny-by-default permissions, high/critical approval verification, AbortSignal cancellation, task state and audit events.
+- SQLite local persistence using Node 22's built-in `node:sqlite`; stores tasks and audit events, not credentials.
+- Versioned `showos-agent/v1` contract and audiovisual compatibility catalogue.
+- Isolated Playwright-compatible browser worker for public read-only research.
+- Authenticated loopback HTTP service: `GET /health`, `POST /v1/read`; exact allowed-origin and allowed-host configuration; each read creates a persistent task/audit record.
+- Automated Node tests and repository CI.
 
-## Not yet implemented
-Playwright browser workers, persistent task storage, remote pairing, Android Accessibility integration, OAuth vault, and physical-device adapters. Compatibility entries marked planned are not working device drivers.
+## Not implemented yet
+Secure remote pairing/device identity, browser service installation as a managed desktop/mobile daemon, end-to-end UI connection, credential vault/OAuth, Android Accessibility actions, iOS companion, production container/network-egress policy, and model/firmware-specific physical-equipment drivers. Protocol family names are not evidence of working device drivers.
 
-## Local test
-Run: node --test native-agent/core/agent-core.test.mjs
+## Local checks
+```sh
+node --test native-agent/core/agent-core.test.mjs
+node --test native-agent/storage/sqlite-store.test.mjs
+node --test native-agent/browser/browser-worker.test.mjs
+node --test native-agent/browser/browser-service.test.mjs
+```
 
-Never expose the local agent port publicly. Bind local services to loopback, use authenticated pairing, and require model/firmware-specific validation before enabling hardware writes.
+## Security baseline
+Never expose the local agent port publicly. Bind to loopback, use a unique 32+ character token, exact UI origin allowlist, explicit destination-host allowlist and network egress filtering. Run Chromium in a disposable sandbox with no host filesystem mounts or production secrets. Do not store passwords/API keys in task records or prompts. No arbitrary shell execution or bypass of MFA/CAPTCHA. Sensitive actions require a separately verified human approval.
 
-## Browser worker status
-
-The branch now contains an authenticated loopback HTTP service (`native-agent/browser/browser-service.mjs`) and a read-only Playwright-compatible worker. The service requires a 32+ character token and an explicit host allowlist, defaults to 127.0.0.1:8789, and only exposes GET /health and POST /v1/read. It does not expose clicks, form submissions, uploads, downloads, credentials or arbitrary scripts.
-
-The browser service dynamically loads Playwright at startup. Install `playwright` and Chromium in the isolated runtime before starting it. Run the browser worker tests with:
-`node --test native-agent/browser/browser-worker.test.mjs native-agent/browser/browser-service.test.mjs`
-
-DNS validation is defence-in-depth. Production must additionally isolate Chromium in a disposable container with network egress filtering; do not bind this service publicly.
+This branch is development-only; no production deployment has been performed.
