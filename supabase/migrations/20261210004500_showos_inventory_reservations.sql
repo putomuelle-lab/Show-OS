@@ -66,8 +66,8 @@ declare
   already_reserved integer;
 begin
   if auth.uid() is null then raise exception 'Authentication required' using errcode='42501'; end if;
-  if p_starts_at is null or p_ends_at is null or p_ends_at <= p_starts_at then
-    raise exception 'Reservation end must be after start' using errcode='22023';
+  if p_starts_at is null or p_ends_at is null or p_ends_at <= p_starts_at or p_ends_at <= now() then
+    raise exception 'Reservation end must be after start and in the future' using errcode='22023';
   end if;
   if p_quantity is null or p_quantity < 1 or p_quantity > 100000 then
     raise exception 'Reservation quantity must be between 1 and 100000' using errcode='22023';
@@ -178,7 +178,7 @@ begin
 
   select coalesce(sum(quantity),0)::integer into reserved_quantity
   from public.showos_inventory_reservations
-  where item_id=p_item_id and user_id=auth.uid() and status='reserved';
+  where item_id=p_item_id and user_id=auth.uid() and status='reserved' and ends_at>now();
   if next_quantity<reserved_quantity then
     raise exception 'Movement would consume stock reserved for an event' using errcode='23514';
   end if;
