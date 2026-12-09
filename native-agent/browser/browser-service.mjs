@@ -1,21 +1,40 @@
 import { createServer } from "node:http";
 import { timingSafeEqual } from "node:crypto";
 import { runReadOnlyBrowserTask } from "./browser-worker.mjs";
+import { createAgentRuntime } from "../core/agent-core.mjs";
+import { createSqliteAgentStore } from "../storage/sqlite-store.mjs";
 
 function safeEqual(a, b) {
   const left = Buffer.from(String(a)), right = Buffer.from(String(b));
   return left.length === right.length && timingSafeEqual(left, right);
 }
-export function createBrowserService({ browser, token, allowedHosts, maxBodyBytes = 8192 }) {
+
+export function createBrowserService({ browser, token, allowedHosts, maxBodyBytes = 8192, store = null, resolveHost } = {}) {
   if (!browser) throw new TypeError("browser instance required");
   if (!token || String(token).length < 32) throw new Error("SHOWOS_BROWSER_TOKEN must contain at least 32 characters");
   if (!Array.isArray(allowedHosts) || allowedHosts.length === 0) throw new Error("An explicit non-empty host allowlist is required");
+  const runtime = createAgentRuntime({
+    actor: "showos-local-browser",
+    role: "operator",
+    authorize: (_actor, _role, permission) => permission === "browser:read",
+    store
+  });
+  runtime.registerTool({
+    id: "browser.read",
+    version: "1.0.0",
+    permissions: ["browser:read"],
+    risk: "low",
+    execute: input => runReadOnlyBrowserTask({
+      browser, url: input.url, allowedHosts, resolveHost,
+      timeoutMs: input.timeoutMs, maxTextChars: 12000
+    })
+  });
   const server = createServer(async (req, res) => {
     res.setHeader("Content-Type", "application/json; charset=utf-8");
     res.setHeader("Cache-Control", "no-store");
     res.setHeader("X-Content-Type-Options", "nosniff");
     if (req.method === "GET" && req.url === "/health") {
-      res.writeHead(200); res.end(JSON.stringify({ ok: true, service: "showos-readonly-browser", mode: "read_only" })); return;
+      res.writeHead(200); res.end(JSON.stringify({ ok: true, service: "showos-readonly-browser", mode: "read_only", protocol: "showos-agent/v1" })); return;
     }
     if (req.method !== "POST" || req.url !== "/v1/read") {
       res.writeHead(404); res.end(JSON.stringify({ error: "Not found" })); return;
@@ -38,12 +57,16 @@ export function createBrowserService({ browser, token, allowedHosts, maxBodyByte
       if (!body || typeof body !== "object" || Array.isArray(body) || typeof body.url !== "string") {
         res.writeHead(400); res.end(JSON.stringify({ error: "Body must contain a URL string" })); return;
       }
-      const result = await runReadOnlyBrowserTask({
-        browser, url: body.url, allowedHosts,
-        timeoutMs: Number.isInteger(body.timeoutMs) ? body.timeoutMs : 15000,
-        maxTextChars: 12000
+      const task = runtime.createTask({
+        goal: "Read-only browser research: " + body.url.slice(0, 400),
+        toolId: "browser.read",
+        input: { url: body.url, timeoutMs: Number.isInteger(body.timeoutMs) ? body.timeoutMs : 15000 }
       });
-      res.writeHead(200); res.end(JSON.stringify(result));
+      const completed = await runtime.approveAndRun(task.id);
+      if (completed.status !== "succeeded") {
+        res.writeHead(502); res.end(JSON.stringify({ taskId: task.id, status: completed.status, error: completed.error || "Browser task failed" })); return;
+      }
+      res.writeHead(200); res.end(JSON.stringify({ taskId: task.id, status: completed.status, result: completed.result }));
     } catch (error) {
       const message = String(error?.message || error).slice(0, 300);
       const status = /URL|dominio|destino|credenciales|puerto|HTTP|DNS|IP|local|IPv/i.test(message) ? 400 : 502;
@@ -52,19 +75,22 @@ export function createBrowserService({ browser, token, allowedHosts, maxBodyByte
   });
   return server;
 }
+
 export async function startBrowserService() {
   const token = process.env.SHOWOS_BROWSER_TOKEN || "";
   const allowedHosts = String(process.env.SHOWOS_BROWSER_ALLOWED_HOSTS || "").split(",").map(x => x.trim()).filter(Boolean);
   if (!token || allowedHosts.length === 0) throw new Error("Set SHOWOS_BROWSER_TOKEN and SHOWOS_BROWSER_ALLOWED_HOSTS before startup");
   const { chromium } = await import("playwright");
   const browser = await chromium.launch({ headless: true });
-  const server = createBrowserService({ browser, token, allowedHosts });
+  const store = createSqliteAgentStore({ path: process.env.SHOWOS_AGENT_DB || "./data/showos-agent.sqlite" });
+  const server = createBrowserService({ browser, token, allowedHosts, store });
   const host = process.env.SHOWOS_BROWSER_HOST || "127.0.0.1";
   const port = Number(process.env.SHOWOS_BROWSER_PORT || 8789);
   server.listen(port, host, () => process.stdout.write("SHOW OS read-only browser listening on " + host + ":" + port + "\n"));
-  const shutdown = async () => { server.close(); await browser.close(); };
+  const shutdown = async () => { server.close(); await browser.close(); store.close(); };
   process.once("SIGINT", shutdown); process.once("SIGTERM", shutdown);
 }
+
 if (process.argv[1] && import.meta.url === new URL("file://" + process.argv[1]).href) {
   startBrowserService().catch(error => {
     process.stderr.write(String(error?.stack || error) + "\n");
