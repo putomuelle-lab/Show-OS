@@ -11,6 +11,10 @@ const label=(list,value)=>list.find(([key])=>key===value)?.[1]||value;
 export function InventoryModule({session}){
   const [items,setItems]=useState([]);
   const [movements,setMovements]=useState([]);
+  const [reservations,setReservations]=useState([]);
+  const [events,setEvents]=useState([]);
+  const [reservationForm,setReservationForm]=useState({item_id:'',event_id:'',starts_at:'',ends_at:'',quantity:'1',notes:''});
+  const [reservationBusy,setReservationBusy]=useState(false);
   const [movementForm,setMovementForm]=useState({item_id:'',movement_type:'in',quantity:'1',reason:''});
   const [movementBusy,setMovementBusy]=useState(false);
   const [products,setProducts]=useState([]);
@@ -27,10 +31,12 @@ export function InventoryModule({session}){
   const load=async()=>{
     if(!session?.user?.id)return;
     setLoading(true);setError('');
-    const [itemResult,productResult,movementResult]=await Promise.all([
+    const [itemResult,productResult,movementResult,reservationResult,eventResult]=await Promise.all([
       supabase.from('showos_inventory_items').select('id,user_id,equipment_product_id,item_name,brand,model,serial_number,asset_tag,quantity,item_condition,status,storage_location,notes,created_at,updated_at').eq('user_id',session.user.id).order('item_name'),
       supabase.from('equipment_products').select('id,brand,model,variant,category,equipment_type').order('brand').order('model').range(0,999),
-      supabase.from('showos_inventory_movements').select('id,item_id,movement_type,quantity_delta,quantity_before,quantity_after,reason,created_at').eq('user_id',session.user.id).order('created_at',{ascending:false}).limit(100)
+      supabase.from('showos_inventory_movements').select('id,item_id,movement_type,quantity_delta,quantity_before,quantity_after,reason,created_at').eq('user_id',session.user.id).order('created_at',{ascending:false}).limit(100),
+      supabase.from('showos_inventory_reservations').select('id,item_id,event_id,starts_at,ends_at,quantity,status,notes,created_at').eq('user_id',session.user.id).order('starts_at',{ascending:true}).limit(100),
+      supabase.from('showos_events').select('id,title,starts_at').eq('user_id',session.user.id).order('starts_at')
     ]);
     if(itemResult.error)setError('No se pudo cargar el inventario: '+itemResult.error.message);
     else setItems(itemResult.data||[]);
@@ -38,6 +44,10 @@ export function InventoryModule({session}){
     else setProducts(productResult.data||[]);
     if(movementResult.error)setError(current=>current||'No se pudo cargar el libro de movimientos: '+movementResult.error.message);
     else setMovements(movementResult.data||[]);
+    if(reservationResult.error)setError(current=>current||'No se pudieron cargar las reservas: '+reservationResult.error.message);
+    else setReservations(reservationResult.data||[]);
+    if(eventResult.error)setError(current=>current||'No se pudo cargar la agenda de eventos: '+eventResult.error.message);
+    else setEvents(eventResult.data||[]);
     setLoading(false);
   };
   useEffect(()=>{load();},[session?.user?.id]);
@@ -93,6 +103,33 @@ export function InventoryModule({session}){
     setNotice('Movimiento registrado. Stock actualizado de forma atómica.');
     await load();
   };
+
+  const createReservation=async event=>{
+    event.preventDefault();
+    const quantity=Number(reservationForm.quantity);
+    const starts=new Date(reservationForm.starts_at),ends=new Date(reservationForm.ends_at);
+    if(!reservationForm.item_id){setError('Selecciona el artículo que quieres reservar.');return;}
+    if(!Number.isInteger(quantity)||quantity<1||quantity>100000){setError('La cantidad reservada debe ser un entero positivo.');return;}
+    if(!reservationForm.starts_at||!reservationForm.ends_at||Number.isNaN(starts.getTime())||Number.isNaN(ends.getTime())||ends<=starts){setError('Indica un intervalo de reserva válido; el fin debe ser posterior al inicio.');return;}
+    setReservationBusy(true);setError('');setNotice('');
+    const {error:rpcError}=await supabase.rpc('showos_inventory_reserve',{
+      p_item_id:reservationForm.item_id,p_event_id:reservationForm.event_id||null,
+      p_starts_at:starts.toISOString(),p_ends_at:ends.toISOString(),
+      p_quantity:quantity,p_notes:reservationForm.notes.trim()||null
+    });
+    setReservationBusy(false);
+    if(rpcError){setError('No se pudo reservar el material: '+rpcError.message);return;}
+    setReservationForm({item_id:'',event_id:'',starts_at:'',ends_at:'',quantity:'1',notes:''});
+    setNotice('Reserva creada. El sistema ha comprobado el stock disponible para ese intervalo.');
+    await load();
+  };
+
+  const cancelReservation=async id=>{
+    if(!window.confirm('¿Cancelar esta reserva? El material volverá a estar disponible para ese intervalo.'))return;
+    const {error:rpcError}=await supabase.rpc('showos_inventory_cancel_reservation',{p_reservation_id:id});
+    if(rpcError){setError('No se pudo cancelar la reserva: '+rpcError.message);return;}
+    setNotice('Reserva cancelada.');await load();
+  };
   if(!session?.user?.id)return <section className="panel placeholder"><h2>Sesión no disponible</h2><p>Vuelve a iniciar sesión en SHOW OS.</p></section>;
 
   const totalUnits=items.reduce((sum,item)=>sum+item.quantity,0);
@@ -131,6 +168,24 @@ export function InventoryModule({session}){
       <div className="crm-foot">Movimientos recientes (máximo 100)</div>
       {!movements.length?<div className="crm-empty">Todavía no hay movimientos registrados.</div>:<div className="crm-table-wrap"><table className="crm-table"><thead><tr><th>FECHA</th><th>ARTÍCULO</th><th>TIPO</th><th>CAMBIO</th><th>ANTES → DESPUÉS</th><th>MOTIVO</th></tr></thead><tbody>
         {movements.map(move=>{const item=items.find(entry=>entry.id===move.item_id);return <tr key={move.id}><td>{new Date(move.created_at).toLocaleString('es-ES')}</td><td>{item?.item_name||'Artículo eliminado'}</td><td>{move.movement_type==='in'?'Entrada':move.movement_type==='out'?'Salida':'Ajuste'}</td><td>{move.quantity_delta>0?'+':''}{move.quantity_delta}</td><td>{move.quantity_before} → {move.quantity_after}</td><td>{move.reason}</td></tr>;})}
+      </tbody></table></div>}
+    </div>
+    <div className="panel crm-form">
+      <div className="panel-heading"><div><span className="eyebrow">PLANIFICACIÓN · DISPONIBILIDAD</span><h2>Reservas de material</h2></div></div>
+      <form onSubmit={createReservation}>
+        <div className="crm-fields">
+          <label>Artículo *<select required value={reservationForm.item_id} onChange={e=>setReservationForm({...reservationForm,item_id:e.target.value})}><option value="">Selecciona material</option>{items.filter(item=>!item.serial_number&&item.status!=='retired'&&item.status!=='maintenance').map(item=><option key={item.id} value={item.id}>{item.item_name} · Stock: {item.quantity}</option>)}</select></label>
+          <label>Evento relacionado<select value={reservationForm.event_id} onChange={e=>setReservationForm({...reservationForm,event_id:e.target.value})}><option value="">Sin evento asociado</option>{events.map(item=><option key={item.id} value={item.id}>{item.title}</option>)}</select></label>
+          <label>Inicio *<input type="datetime-local" required value={reservationForm.starts_at} onChange={e=>setReservationForm({...reservationForm,starts_at:e.target.value})}/></label>
+          <label>Fin *<input type="datetime-local" required value={reservationForm.ends_at} onChange={e=>setReservationForm({...reservationForm,ends_at:e.target.value})}/></label>
+          <label>Cantidad *<input type="number" min="1" max="100000" step="1" required value={reservationForm.quantity} onChange={e=>setReservationForm({...reservationForm,quantity:e.target.value})}/></label>
+          <label className="crm-wide">Notas<textarea rows={2} maxLength={1000} value={reservationForm.notes} onChange={e=>setReservationForm({...reservationForm,notes:e.target.value})} placeholder="Uso, destino, responsable…"/></label>
+        </div>
+        <div className="crm-form-actions"><button className="primary-btn" disabled={reservationBusy||!items.some(item=>!item.serial_number&&item.status!=='retired'&&item.status!=='maintenance')}>{reservationBusy?'Comprobando disponibilidad…':'Reservar material'}</button></div>
+      </form>
+      <div className="crm-foot">Reservas recientes (máximo 100) · El sistema evita solapamientos por encima del stock disponible.</div>
+      {!reservations.length?<div className="crm-empty">Todavía no hay reservas.</div>:<div className="crm-table-wrap"><table className="crm-table"><thead><tr><th>MATERIAL</th><th>EVENTO</th><th>INICIO</th><th>FIN</th><th>CANT.</th><th>ESTADO</th><th>ACCIÓN</th></tr></thead><tbody>
+        {reservations.map(res=>{const item=items.find(entry=>entry.id===res.item_id);const eventItem=events.find(entry=>entry.id===res.event_id);const ended=new Date(res.ends_at)<=new Date();return <tr key={res.id}><td>{item?.item_name||'Artículo'}</td><td>{eventItem?.title||'—'}</td><td>{new Date(res.starts_at).toLocaleString('es-ES')}</td><td>{new Date(res.ends_at).toLocaleString('es-ES')}</td><td>{res.quantity}</td><td><span className="crm-type">{res.status==='cancelled'?'Cancelada':ended?'Finalizada por fecha':'Reservada'}</span></td><td>{res.status==='reserved'&&<button className="crm-delete" onClick={()=>cancelReservation(res.id)}>Cancelar</button>}</td></tr>;})}
       </tbody></table></div>}
     </div>
     {formOpen&&<div className="panel crm-form">
