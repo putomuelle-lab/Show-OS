@@ -14,17 +14,18 @@ Apply these migrations in timestamp order. The operational modules depend on the
 8. `20261210002000_showos_finance.sql` — private internal income/expense ledger; it is not an invoicing or tax-filing system.
 9. `20261210003000_equipment_verification_batch_001.sql` — six official manufacturer sources and nine product provenance links.
 10. `20261210003500_equipment_spec_verification_batch_001.sql` — 53 source-checked spec rows (20 existing rows updated, 33 new rows added); no manufacturer certification.\n11. `20261210004000_showos_inventory_movements.sql` — immutable movement ledger and atomic stock update RPC. Serialised items remain excluded pending unit-level lifecycle support.
+12. `20261210004500_showos_inventory_reservations.sql` — event-linked reservations, overlap/stock checks, cancellation RPC and protection against moving reserved stock.
 
 ## Release procedure
 
 1. Take a verified Supabase backup and record the current migration state.
 2. Apply the migrations to a staging project first (Supabase CLI `supabase db push` after linking the staging project, or the reviewed SQL through the Supabase migration workflow).
-3. Confirm each user-owned table has RLS enabled and its documented authenticated policies; the stock movement ledger is deliberately read-only to direct clients.
+3. Confirm each user-owned table has RLS enabled and its documented authenticated policies; the stock movement and reservation ledgers are deliberately read-only to direct clients; controlled changes go through the audited RPCs.
 4. Test with two distinct authenticated users:
    - User A can create/read/update/delete their own records.
    - User B cannot read, update or delete User A's records even if a UUID is known.
    - Projects cannot reference a company or event owned by another user.
-   - Anonymous role cannot read or write these tables. Movement ledger entries can only be appended through the audited stock RPC, never edited or deleted by the client.
+   - Anonymous role cannot read or write these tables. Movement ledger entries can only be appended through the audited stock RPC, never edited or deleted by the client. Reservations are created/cancelled through RPCs that lock the inventory item and prevent overlapping overbooking.
 5. Verify constraints for dates, amounts, field lengths, unique company/project names/codes, staff status/skills, serial uniqueness, single-unit serialised assets, incident resolution state and generated finance totals.
 6. Run browser E2E tests before promoting to production.
 7. For production, take a fresh backup, apply the exact tested migration set, verify health and RLS again, and keep a rollback/restore plan.
