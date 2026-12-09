@@ -7,20 +7,20 @@ const input={width:'100%',boxSizing:'border-box',background:'#101315',color:'#f3
 const categories=['TODOS','LX','SO','VIDEO','DJ','LED','CABLE'];
 const defaults={SO:{w:1.2,d:0.8},LX:{w:0.6,d:0.6},LED:{w:0.5,d:0.5},VIDEO:{w:1,d:0.7},DJ:{w:0.5,d:0.5},CABLE:{w:1,d:0.15}};
 const fmt=n=>Number(n||0).toLocaleString('es-ES',{maximumFractionDigits:2});
-const mapProduct=row=>({id:row.id,brand:row.brand,model:row.model,category:row.category,type:row.equipment_type,origin:row.country_of_origin||'Origen no verificado',year:row.release_year,source:row.manufacturer_url,spec:row.description||row.product_family||row.verification_status});
+const mapProduct=(row,technical=null,technicalVerified=false)=>({id:row.id,brand:row.brand,model:row.model,category:row.category,type:row.equipment_type,origin:row.country_of_origin||'Origen no verificado',year:row.release_year,source:row.manufacturer_url,spec:row.description||row.product_family||row.verification_status,technical:technical&&Object.keys(technical).length?technical:null,technicalVerified});
 const technicalSummary=specs=>Object.entries(specs||{}).filter(([k,v])=>v!==null&&v!==undefined&&k!=='source_verified').map(([k,v])=>`${k.replaceAll('_',' ')}: ${Array.isArray(v)?v.join(' / '):v}`).join(' · ');
 export function ShowDesign3DPro({supabase}) {
  const [category,setCategory]=useState('TODOS'),[search,setSearch]=useState('');
  const [project,setProject]=useState({name:'Nuevo montaje',stageW:'12',stageD:'8',stageH:'1.2'});
  const [placed,setPlaced]=useState([]),[selected,setSelected]=useState(null);
  const [remoteCatalog,setRemoteCatalog]=useState([]),[remoteCount,setRemoteCount]=useState(null);
- const [loading,setLoading]=useState(false),[catalogError,setCatalogError]=useState('');
+ const [loading,setLoading]=useState(false),[catalogError,setCatalogError]=useState(''),[specError,setSpecError]=useState('');
  const [page,setPage]=useState(0);
  useEffect(()=>{
   if(!supabase){setRemoteCatalog([]);setRemoteCount(null);return;}
   let cancelled=false;
   const load=async()=>{
-   setLoading(true);setCatalogError('');
+   setLoading(true);setCatalogError('');setSpecError('');
    let query=supabase.from('equipment_products').select('id,brand,model,category,equipment_type,country_of_origin,release_year,manufacturer_url,description,product_family,verification_status',{count:'exact'});
    if(category!=='TODOS') query=query.eq('category',category);
    const term=search.trim().replace(/[(),.%]/g,' ').replace(/\s+/g,' ').trim();
@@ -28,7 +28,23 @@ export function ShowDesign3DPro({supabase}) {
    const {data,error,count}=await query.order('brand',{ascending:true}).order('model',{ascending:true}).range(page*50,page*50+49);
    if(cancelled)return;
    if(error){setCatalogError(error.message);setRemoteCatalog([]);setRemoteCount(null);}
-   else{setRemoteCatalog((data||[]).map(mapProduct));setRemoteCount(count??0);}
+   else{
+    const rows=data||[];const technicalByProduct={};
+    if(rows.length){
+     const {data:specRows,error:specLoadError}=await supabase.from('equipment_specs').select('product_id,spec_key,spec_value,verified').in('product_id',rows.map(row=>row.id));
+     if(cancelled)return;
+     if(specLoadError)setSpecError('No se pudieron cargar las especificaciones: '+specLoadError.message);
+     else for(const spec of specRows||[]){
+      const item=technicalByProduct[spec.product_id]||(technicalByProduct[spec.product_id]={values:{},verified:[]});
+      item.values[spec.spec_key]=spec.spec_value;item.verified.push(Boolean(spec.verified));
+     }
+    }
+    setRemoteCatalog(rows.map(row=>{
+     const tech=technicalByProduct[row.id];
+     return mapProduct(row,tech?.values||null,Boolean(tech?.verified.length)&&tech.verified.every(Boolean));
+    }));
+    setRemoteCount(count??0);
+   }
    setLoading(false);
   };
   load();
@@ -60,8 +76,9 @@ export function ShowDesign3DPro({supabase}) {
     <div style={{display:'flex',gap:6,flexWrap:'wrap',margin:'10px 0'}}>{categories.map(c=><button key={c} onClick={()=>setCategory(c)} style={{background:category===c?'#49391f':'#101416',border:'1px solid #41474d',borderRadius:7,color:'#eee',padding:'7px 10px'}}>{c}</button>)}</div>
     {supabase?<small style={{display:'block',color:'#9ba4ac',marginBottom:8}}>{loading?'Consultando catálogo…':catalogError?'No se pudo consultar la biblioteca remota':`${fmt(remoteCount)} referencias registradas · mostrando ${catalog.length} en esta página`}</small>:<small style={{display:'block',color:'#e2b96e',marginBottom:8}}>Vista local de demostración · conecta Supabase y aplica la migración para usar el catálogo remoto.</small>}
     {catalogError&&<p role="alert" style={{color:'#ff9b8e',fontSize:12}}>{catalogError}</p>}
+    {specError&&<p role="status" style={{color:'#e4b45e',fontSize:12}}>{specError}</p>}
     <div style={{maxHeight:520,overflowY:'auto',display:'grid',gap:8}}>{catalog.map(g=><article key={g.id} style={{background:'#101416',border:'1px solid #343a40',borderRadius:9,padding:10}}>
-     <div style={{display:'flex',justifyContent:'space-between',gap:8,alignItems:'start'}}><div><small style={{color:'#e4b45e'}}>{g.category} · {g.origin}</small><b style={{display:'block',margin:'3px 0'}}>{g.brand} {g.model}</b><small style={{color:'#aeb6bd'}}>{g.type} · {g.year||'Año por verificar'}</small><p style={{fontSize:11,color:'#8f99a1',margin:'5px 0'}}>{g.spec}</p>{g.technical&&<p style={{fontSize:10,color:'#b9c9b8',margin:'5px 0'}}><b>Datos técnicos verificados:</b> {technicalSummary(g.technical)}</p>}{g.source&&<a href={g.source} target="_blank" rel="noreferrer" style={{fontSize:11,color:'#9ec9ff'}}>Fabricante / ficha oficial ↗</a>}</div><button onClick={()=>add(g)} style={{background:'#d9a441',color:'#171717',border:0,borderRadius:7,padding:'8px 10px',fontWeight:800}}>Añadir</button></div>
+     <div style={{display:'flex',justifyContent:'space-between',gap:8,alignItems:'start'}}><div><small style={{color:'#e4b45e'}}>{g.category} · {g.origin}</small><b style={{display:'block',margin:'3px 0'}}>{g.brand} {g.model}</b><small style={{color:'#aeb6bd'}}>{g.type} · {g.year||'Año por verificar'}</small><p style={{fontSize:11,color:'#8f99a1',margin:'5px 0'}}>{g.spec}</p>{g.technical&&<p style={{fontSize:10,color:'#b9c9b8',margin:'5px 0'}}><b>{g.technicalVerified?'Datos técnicos verificados:':'Datos técnicos registrados (pendientes de validación):'}</b> {technicalSummary(g.technical)}</p>}{g.source&&<a href={g.source} target="_blank" rel="noreferrer" style={{fontSize:11,color:'#9ec9ff'}}>Fabricante / ficha oficial ↗</a>}</div><button onClick={()=>add(g)} style={{background:'#d9a441',color:'#171717',border:0,borderRadius:7,padding:'8px 10px',fontWeight:800}}>Añadir</button></div>
     </article>)}</div>
     {supabase&&remoteCount>50&&<div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginTop:10}}><button disabled={page===0||loading} onClick={()=>setPage(p=>Math.max(0,p-1))}>Anterior</button><small style={{color:'#aeb6bd'}}>Página {page+1} / {Math.max(1,Math.ceil(remoteCount/50))}</small><button disabled={(page+1)*50>=remoteCount||loading} onClick={()=>setPage(p=>p+1)}>Siguiente</button></div>}
    </section>
