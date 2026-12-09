@@ -12,6 +12,7 @@ Apply these migrations in timestamp order. The three operational modules depend 
 6. `20261210001000_showos_incidents.sql` — private incident register linked to the user's own events, projects, inventory and staff.
 7. `20261210001500_showos_logistics.sql` — private transport movements linked to the user's own events and projects.
 8. `20261210002000_showos_finance.sql` — private internal income/expense ledger; it is not an invoicing or tax-filing system.
+9. `20261210003000_equipment_verification_batch_001.sql` — nine official manufacturer evidence links; product-level `source_checked` only, no spec certification.
 
 ## Release procedure
 
