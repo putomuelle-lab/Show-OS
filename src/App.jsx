@@ -9,6 +9,7 @@ import { ProjectsModule } from './projects/ProjectsModule.jsx';
 import { StaffModule } from './staff/StaffModule.jsx';
 import { InventoryModule } from './inventory/InventoryModule.jsx';
 import { IncidentsModule } from './incidents/IncidentsModule.jsx';
+import { LogisticsModule } from './logistics/LogisticsModule.jsx';
 import {
   LayoutDashboard, Users, BriefcaseBusiness, CalendarDays,
   Package, Truck, ClipboardList, Wallet, Settings, Search,
@@ -193,7 +194,7 @@ function App() {
                 </button>;})}
               </div>
             </section>
-          </> : active === 'CRM · Clientes' ? <CRM/> : active === 'Catálogo de equipos' ? <EquipmentCatalog/> : active === 'Eventos' ? <EventsModule session={adminSession}/> : active === 'Empresas' ? <CompaniesModule session={adminSession}/> : active === 'Proyectos' ? <ProjectsModule session={adminSession}/> : active === 'Personal' ? <StaffModule session={adminSession}/> : active === 'Inventario' ? <InventoryModule session={adminSession}/> : active === 'Incidencias' ? <IncidentsModule session={adminSession}/> : active === 'Universal Agent' ? <UniversalAgentPanel/> : ['Truss Designer PRO','LED Wall Designer PRO','Projector Designer PRO'].includes(active) ? <AVDesignSuite key={active} initialTool={active === 'Truss Designer PRO' ? 'truss' : active === 'Projector Designer PRO' ? 'projector' : 'led'}/> : <section className="panel placeholder">
+          </> : active === 'CRM · Clientes' ? <CRM/> : active === 'Catálogo de equipos' ? <EquipmentCatalog/> : active === 'Eventos' ? <EventsModule session={adminSession}/> : active === 'Empresas' ? <CompaniesModule session={adminSession}/> : active === 'Proyectos' ? <ProjectsModule session={adminSession}/> : active === 'Personal' ? <StaffModule session={adminSession}/> : active === 'Inventario' ? <InventoryModule session={adminSession}/> : active === 'Incidencias' ? <IncidentsModule session={adminSession}/> : active === 'Logística' ? <LogisticsModule session={adminSession}/> : active === 'Universal Agent' ? <UniversalAgentPanel/> : ['Truss Designer PRO','LED Wall Designer PRO','Projector Designer PRO'].includes(active) ? <AVDesignSuite key={active} initialTool={active === 'Truss Designer PRO' ? 'truss' : active === 'Projector Designer PRO' ? 'projector' : 'led'}/> : <section className="panel placeholder">
             <div className="placeholder-icon"><ClipboardList size={27}/></div>
             <h2>Módulo {active}</h2>
             <p>La estructura de navegación está preparada. En la siguiente fase añadiremos formularios, registros, filtros, permisos y almacenamiento real.</p>
