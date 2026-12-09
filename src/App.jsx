@@ -225,43 +225,49 @@ function App() {
 function UniversalAgentPanel() {
   const panel = {background:'#191c1f',border:'1px solid #30353a',borderRadius:14,padding:20,marginBottom:16};
   const linkStyle = {display:'inline-block',padding:'11px 15px',background:'#d9a441',color:'#151515',fontWeight:700,borderRadius:8,textDecoration:'none',margin:'6px 8px 6px 0'};
-  const branch = 'feature/universal-agent-foundation-20261207';
+  const branch = 'feature/show-os-native-agent-20261209';
+  const protocols = [
+    ['LX · Iluminación','DMX512 · RDM · Art-Net · sACN · OSC · MIDI · GDTF/MVR'],
+    ['SO · Sonido','OSC · MIDI · AES70/OCA · SNMP · APIs oficiales de consolas/DSP'],
+    ['VÍDEO','REST/HTTP · PJLink · VISCA · NDI · TCP/serie documentado · APIs oficiales'],
+    ['INFRAESTRUCTURA','SNMP · SSH allowlist · Modbus/TCP · APIs oficiales']
+  ];
   return <section>
     <div className="panel" style={panel}>
-      <div className="eyebrow">SHOW OS UNIVERSAL AGENT · INSTALADOR AUTOMÁTICO</div>
-      <h2>Instala el agente de escritorio</h2>
-      <p>Prepara Windows o macOS con un instalador independiente. Descarga el instalador Windows, macOS o Android (Termux). Prepara las dependencias compatibles, genera un token local aleatorio y arranca el puente protegido.</p>
-      <div style={{margin:'14px 0'}}>
-        <a style={linkStyle} href="https://github.com/putomuelle-lab/Show-OS/blob/${branch}/install-universal-agent.ps1" target="_blank" rel="noopener noreferrer">Instalador Windows ↗</a>
-        <a style={linkStyle} href="https://github.com/putomuelle-lab/Show-OS/blob/${branch}/install-universal-agent.command" target="_blank" rel="noopener noreferrer">Instalador macOS ↗</a>
-        <a style={linkStyle} href="https://github.com/putomuelle-lab/Show-OS/blob/${branch}/install-universal-agent-android.sh" target="_blank" rel="noopener noreferrer">Instalador Android · Termux ↗</a>
-      </div>
+      <div className="eyebrow">SHOW OS TINYFISH · BY MUELLE</div>
+      <h2>Agente nativo del ecosistema SHOW OS</h2>
+      <p>Motor propio de tareas, registro de herramientas, permisos, aprobaciones verificadas, cancelación y auditoría. Sin dependencia obligatoria de TinyFish ni cuotas por tarea.</p>
       <div className="system-card">
-        <div className="system-card-top"><span>PUENTE LOCAL</span><span className="local-tag">127.0.0.1</span></div>
-        <b>SHOW OS Universal Agent</b>
-        <small>Puerto 8765 · token aleatorio guardado localmente con permisos restringidos · no se abre ningún puerto público.</small>
+        <div className="system-card-top"><span>ESTADO DEL MOTOR</span><span className="local-tag">BASE INTEGRADA</span></div>
+        <b>Native Agent Runtime · v1</b>
+        <small>Contrato compartido con Academy. Esta rama contiene el núcleo y pruebas; todavía no está conectado al panel de producción ni desplegado.</small>
       </div>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(170px,1fr))',gap:10,marginTop:14}}>
+        {['Registro de herramientas','Permisos deny-by-default','Aprobación de riesgo alto','Cancelación y auditoría'].map(label=><div className="system-card" key={label}><b>{label}</b><small>Incluido en el núcleo inicial</small></div>)}
+      </div>
+      <p style={{fontSize:12,color:'#e2b96e',marginTop:12}}>Pendiente para la beta: navegador Playwright aislado, almacenamiento persistente, emparejamiento remoto y puente Android con permisos nativos.</p>
     </div>
     <div className="panel" style={panel}>
-      <div className="eyebrow">CÓMO INSTALAR</div>
-      <ol>
-        <li>Descarga el instalador correspondiente desde los enlaces anteriores.</li>
-        <li>Windows: abre PowerShell y ejecuta el archivo descargado. Si hace falta, usa <code>Set-ExecutionPolicy -Scope Process Bypass</code>.</li>
-        <li>macOS: permite la ejecución con <code>chmod +x</code> y abre el archivo desde Terminal.</li>
-        <li>El instalador descarga solo el paquete de SHOW OS, instala dependencias y genera un token propio para este dispositivo.</li>
-      </ol>
-      <p style={{fontSize:12,color:'#b7bdc4'}}>Requiere conexión a Internet y Python 3.11+. En macOS quizá debas conceder Accesibilidad y Grabación de pantalla. Mantén abierta la terminal para que el agente siga activo.</p>
+      <div className="eyebrow">EQUIPMENT INTELLIGENCE · MATRIZ DE PROTOCOLOS</div>
+      <h2>Compatibilidad audiovisual</h2>
+      {protocols.map(([domain,items])=><div className="activity-item" key={domain}><span className="activity-icon blue-bg"><MonitorPlay size={16}/></span><div><b>{domain}</b><small>{items}</small></div></div>)}
+      <p style={{fontSize:12,color:'#b7bdc4'}}>Los protocolos son objetivos de integración, no una afirmación de que todos los modelos estén controlados. Cada driver debe verificarse por fabricante, modelo, firmware, interfaz y pruebas. Los no verificados quedan en modo asistente/simulación.</p>
+      <a href={`https://github.com/putomuelle-lab/Show-OS/tree/${branch}/native-agent`} target="_blank" rel="noopener noreferrer" style={{color:'#e4b45e'}}>Ver runtime y contrato técnico ↗</a>
     </div>
     <div className="panel" style={panel}>
-      <div className="eyebrow">SEGURIDAD Y ESTADO</div>
+      <div className="eyebrow">AGENTE DE ESCRITORIO · UNIVERSAL AGENT</div>
+      <h2>Instalación local</h2>
+      <p>El puente de escritorio existente es independiente del nuevo orquestador. Mantiene el acceso limitado a localhost y requiere token local.</p>
+      <div style={{margin:'14px 0'}}>
+        <a style={linkStyle} href="https://github.com/putomuelle-lab/Show-OS/tree/feature/universal-agent-foundation-20261207/universal-agent" target="_blank" rel="noopener noreferrer">Código del agente de escritorio ↗</a>
+        <a style={linkStyle} href={`https://github.com/putomuelle-lab/Show-OS/tree/${branch}/native-agent`} target="_blank" rel="noopener noreferrer">Runtime SHOW OS TINYFISH ↗</a>
+      </div>
       <ul>
-        <li>Escucha solo en localhost; no configures reenvío de puertos.</li>
-        <li>El token se genera localmente y no se envía a GitHub.</li>
-        <li>Las acciones de escritorio requieren aprobación explícita.</li>
-        <li>Sin ejecución arbitraria de comandos ni acceso silencioso a archivos.</li>
+        <li>No se abre ningún puerto público.</li>
+        <li>No se ejecutan comandos arbitrarios generados por el modelo.</li>
+        <li>No se eluden MFA, CAPTCHA ni controles de acceso.</li>
+        <li>Las acciones sensibles y los cambios en equipos de directo requieren aprobación humana.</li>
       </ul>
-      <p style={{fontSize:12,color:'#e2b96e'}}>La instalación local queda preparada. En Android, esta versión solo ofrece el servicio local autenticado; el control de pantalla/toques requiere una app complementaria nativa con Accessibility Service. El emparejamiento remoto sigue pendiente.</p>
-      <a href="https://github.com/putomuelle-lab/Show-OS/tree/${branch}/universal-agent" target="_blank" rel="noopener noreferrer" style={{color:'#e4b45e'}}>Ver código y manual ↗</a>
     </div>
   </section>;
 }
