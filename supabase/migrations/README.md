@@ -1,0 +1,30 @@
+# SHOW OS Supabase migrations
+
+Apply these migrations in timestamp order. The three operational modules depend on the authenticated Supabase user and enforce row-level isolation.
+
+## Order
+
+1. `20261209233000_showos_events.sql` — private event agenda.
+2. `20261209234000_showos_companies.sql` — private company directory.
+3. `20261209235000_showos_projects.sql` — projects linked to the user's own companies and events.
+
+## Release procedure
+
+1. Take a verified Supabase backup and record the current migration state.
+2. Apply the migrations to a staging project first (Supabase CLI `supabase db push` after linking the staging project, or the reviewed SQL through the Supabase migration workflow).
+3. Confirm each table has RLS enabled and only the four authenticated CRUD policies.
+4. Test with two distinct authenticated users:
+   - User A can create/read/update/delete their own records.
+   - User B cannot read, update or delete User A's records even if a UUID is known.
+   - Projects cannot reference a company or event owned by another user.
+   - Anonymous role cannot read or write these tables.
+5. Verify constraints for dates, amounts, field lengths and unique company/project names/codes.
+6. Run browser E2E tests before promoting to production.
+7. For production, take a fresh backup, apply the exact tested migration set, verify health and RLS again, and keep a rollback/restore plan.
+
+## Important
+
+- These migrations have been committed to the SHOW OS feature branch only. They have **not** been applied to the connected production Supabase project.
+- Do not use a service-role key in the browser. The app uses the authenticated user's session and the public anon key with RLS.
+- Project reference ownership is checked server-side by a narrowly scoped `SECURITY DEFINER` trigger with an empty search path and schema-qualified table references.
+- The frontend is not a security boundary; all authorization is enforced in PostgreSQL RLS and database constraints.
