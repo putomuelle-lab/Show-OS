@@ -12,7 +12,8 @@ export function createPairingManager({ store, now = () => Date.now(), codeTtlMs 
     issueCode() {
       const code = randomBytes(24).toString("base64url");
       const createdAt = now();
-      store.issuePairingCode({ codeHash: hash(code), createdAt, expiresAt: createdAt + codeTtlMs });\n      store.appendAudit?.({ type: "device.pairing_code_issued", at: new Date(createdAt).toISOString() });
+      store.issuePairingCode({ codeHash: hash(code), createdAt, expiresAt: createdAt + codeTtlMs });
+      store.appendAudit?.({ type: "device.pairing_code_issued", at: new Date(createdAt).toISOString() });
       return { code, expiresAt: new Date(createdAt + codeTtlMs).toISOString() };
     },
     exchange({ code, deviceName }) {
@@ -25,7 +26,8 @@ export function createPairingManager({ store, now = () => Date.now(), codeTtlMs 
         id: randomUUID(), name: cleanName(deviceName), tokenHash: hash(token),
         scopes: ["browser:read"], createdAt: timestamp, expiresAt: timestamp + deviceTtlMs
       };
-      store.saveDevice(device);\n      store.appendAudit?.({ type: "device.paired", deviceId: device.id, deviceName: device.name, scopes: device.scopes, at: new Date(timestamp).toISOString() });
+      store.saveDevice(device);
+      store.appendAudit?.({ type: "device.paired", deviceId: device.id, deviceName: device.name, scopes: device.scopes, at: new Date(timestamp).toISOString() });
       return { deviceId: device.id, deviceName: device.name, token, scopes: device.scopes, expiresAt: new Date(device.expiresAt).toISOString() };
     },
     authenticate(token) {
@@ -43,7 +45,9 @@ export function createPairingManager({ store, now = () => Date.now(), codeTtlMs 
     },
     revoke(id) {
       if (typeof id !== "string" || !/^[0-9a-f-]{36}$/i.test(id)) return false;
-      const revoked = store.revokeDevice({ id, revokedAt: now() });\n      if (revoked) store.appendAudit?.({ type: "device.revoked", deviceId: id, at: new Date(now()).toISOString() });\n      return revoked;
+      const revoked = store.revokeDevice({ id, revokedAt: now() });
+      if (revoked) store.appendAudit?.({ type: "device.revoked", deviceId: id, at: new Date(now()).toISOString() });
+      return revoked;
     }
   });
 }
