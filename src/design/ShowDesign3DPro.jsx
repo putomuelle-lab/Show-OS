@@ -5,13 +5,14 @@ import {getEquipmentRecordKind} from './equipmentCatalogQuality.js';
 const panel={background:'#191c1f',border:'1px solid #30353a',borderRadius:14,padding:16};
 const field={display:'grid',gap:5,fontSize:12,color:'#bfc5cb'};
 const input={width:'100%',boxSizing:'border-box',background:'#101315',color:'#f3f4f5',border:'1px solid #3b4248',borderRadius:8,padding:'9px 10px'};
-const categories=['TODOS','LX','SO','VIDEO','DJ','LED','CABLE'];
+const categories=['TODOS','LX','SO','VIDEO','DJ','LED','CABLE','OTHER'];
 const defaults={SO:{w:1.2,d:0.8,h:1},LX:{w:0.6,d:0.6,h:0.5},LED:{w:0.5,d:0.5,h:0.2},VIDEO:{w:1,d:0.7,h:0.5},DJ:{w:0.5,d:0.5,h:0.5},CABLE:{w:1,d:0.15,h:0.1}};
 const fmt=n=>Number(n||0).toLocaleString('es-ES',{maximumFractionDigits:2});
 const mapProduct=(row,technical=null,technicalVerified=false)=>({id:row.id,brand:row.brand,model:row.model,category:row.category,recordKind:row.record_kind||'model',verificationStatus:row.verification_status||'unverified',type:row.equipment_type,origin:row.country_of_origin||'Origen no verificado',year:row.release_year,source:row.manufacturer_url,spec:row.description||row.product_family||row.verification_status,technical:technical&&Object.keys(technical).length?technical:null,technicalVerified});
 const technicalSummary=specs=>Object.entries(specs||{}).filter(([k,v])=>v!==null&&v!==undefined&&k!=='source_verified').map(([k,v])=>`${k.replaceAll('_',' ')}: ${Array.isArray(v)?v.join(' / '):v}`).join(' · ');
 export function ShowDesign3DPro({supabase}) {
  const [category,setCategory]=useState('TODOS'),[search,setSearch]=useState('');
+ const [recordKind,setRecordKind]=useState('TODOS'),[verification,setVerification]=useState('TODOS');
  const [project,setProject]=useState({name:'Nuevo montaje',stageW:'12',stageD:'8',stageH:'1.2'});
  const [placed,setPlaced]=useState([]),[selected,setSelected]=useState(null),[view,setView]=useState('2D');
  const [remoteCatalog,setRemoteCatalog]=useState([]),[remoteCount,setRemoteCount]=useState(null);
@@ -24,6 +25,8 @@ export function ShowDesign3DPro({supabase}) {
    setLoading(true);setCatalogError('');setSpecError('');
    let query=supabase.from('equipment_products').select('id,brand,model,category,record_kind,equipment_type,country_of_origin,release_year,manufacturer_url,description,product_family,verification_status',{count:'exact'});
    if(category!=='TODOS') query=query.eq('category',category);
+   if(recordKind!=='TODOS') query=query.eq('record_kind',recordKind);
+   if(verification!=='TODOS') query=query.eq('verification_status',verification);
    const term=search.trim().replace(/[(),.%]/g,' ').replace(/\s+/g,' ').trim();
    if(term) query=query.or(`brand.ilike.%${term}%,model.ilike.%${term}%,equipment_type.ilike.%${term}%,product_family.ilike.%${term}%`);
    const {data,error,count}=await query.order('brand',{ascending:true}).order('model',{ascending:true}).range(page*50,page*50+49);
@@ -50,11 +53,11 @@ export function ShowDesign3DPro({supabase}) {
   };
   load();
   return()=>{cancelled=true;};
- },[supabase,category,search,page]);
- useEffect(()=>{setPage(0);},[category,search]);
+ },[supabase,category,recordKind,verification,search,page]);
+ useEffect(()=>{setPage(0);},[category,recordKind,verification,search]);
  const catalog=useMemo(()=>{
   if(supabase)return remoteCatalog;
-  return equipmentCatalog.filter(x=>(category==='TODOS'||x.category===category)&&[x.brand,x.model,x.type,x.origin].join(' ').toLowerCase().includes(search.toLowerCase())).map(x=>({...x,recordKind:getEquipmentRecordKind(x),verificationStatus:'unverified'}));
+  return equipmentCatalog.filter(x=>(category==='TODOS'||x.category===category)&&(recordKind==='TODOS'||getEquipmentRecordKind(x)===recordKind)&&(verification==='TODOS'||verification==='unverified')&&[x.brand,x.model,x.type,x.origin].join(' ').toLowerCase().includes(search.toLowerCase())).map(x=>({...x,recordKind:getEquipmentRecordKind(x),verificationStatus:'unverified'}));
  },[supabase,remoteCatalog,category,search]);
  const add=gear=>{const d=defaults[gear.category]||{w:1,d:1};const item={uid:Date.now()+Math.random(),catalogId:gear.id,category:gear.category,label:gear.brand+' '+gear.model,x:Math.max(0,(Number(project.stageW)-d.w)/2),y:Math.max(0,(Number(project.stageD)-d.d)/2),w:d.w,d:d.d,h:d.h,qty:1,angle:0};setPlaced(old=>[...old,item]);setSelected(item.uid);};
  const edit=(key,value)=>setPlaced(old=>old.map(x=>x.uid===selected?{...x,[key]:value}:x));
@@ -75,6 +78,10 @@ export function ShowDesign3DPro({supabase}) {
    <section style={panel}><h3 style={{marginTop:0}}>Biblioteca de equipos</h3>
     <input style={input} placeholder="Buscar marca, modelo, tipo…" value={search} onChange={e=>setSearch(e.target.value)}/>
     <div style={{display:'flex',gap:6,flexWrap:'wrap',margin:'10px 0'}}>{categories.map(c=><button key={c} onClick={()=>setCategory(c)} style={{background:category===c?'#49391f':'#101416',border:'1px solid #41474d',borderRadius:7,color:'#eee',padding:'7px 10px'}}>{c}</button>)}</div>
+    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(150px,1fr))',gap:8,marginBottom:10}}>
+     <label style={field}>Tipo de registro<select style={input} value={recordKind} onChange={e=>setRecordKind(e.target.value)}><option value="TODOS">Todos</option><option value="model">Modelos</option><option value="variant">Variantes</option><option value="family">Familias técnicas</option><option value="accessory">Accesorios</option><option value="component">Componentes</option></select></label>
+     <label style={field}>Verificación<select style={input} value={verification} onChange={e=>setVerification(e.target.value)}><option value="TODOS">Todos los estados</option><option value="unverified">Pendiente</option><option value="source_checked">Fuente revisada</option><option value="manufacturer_verified">Fabricante verificado</option><option value="community_verified">Comunidad verificada</option><option value="disputed">En disputa</option></select></label>
+    </div>
     {supabase?<small style={{display:'block',color:'#9ba4ac',marginBottom:8}}>{loading?'Consultando catálogo…':catalogError?'No se pudo consultar la biblioteca remota':`${fmt(remoteCount)} referencias registradas · mostrando ${catalog.length} en esta página`}</small>:<small style={{display:'block',color:'#e2b96e',marginBottom:8}}>Vista local de demostración · conecta Supabase y aplica la migración para usar el catálogo remoto.</small>}
     {catalogError&&<p role="alert" style={{color:'#ff9b8e',fontSize:12}}>{catalogError}</p>}
     {specError&&<p role="status" style={{color:'#e4b45e',fontSize:12}}>{specError}</p>}
