@@ -2,7 +2,7 @@
 
 Status: **prepared for staging; not applied to the connected Supabase project**.
 
-This batch adds official manufacturer references for nine existing catalogue products. It changes product-level status only to `source_checked`; it does not mark individual specification rows as verified and does not claim manufacturer certification or firmware compatibility.
+This batch adds official manufacturer references for nine existing catalogue products. Migration `20261210003000` changes product-level status only to `source_checked`. Follow-on migration `20261210003500` checks 53 individual specification rows against the same official evidence (20 existing rows updated, 33 added). Neither migration claims manufacturer certification or universal firmware compatibility.
 
 ## Evidence register
 
@@ -18,7 +18,7 @@ This batch adds official manufacturer references for nine existing catalogue pro
 | Allen & Heath DX168 | https://www.allen-heath.com/hardware/everything-i-o/dx168/ | 16 mic preamps, 8 balanced XLR line outputs and 96kHz DX expansion. Compatibility is limited to supported DX systems and firmware. |
 | Avolites Tiger Touch II | https://www.avolites.com/product/tiger-touch-ii/ | Official product page and datasheet cover playback controls, 15.6-inch touchscreen, integrated UPS, MIDI/timecode and DMX/Art-Net/sACN. Confirm console hardware revision and Titan version before relying on universe limits. |
 
-## What the migration does
+## What the product evidence migration does
 
 - Registers six manufacturer-primary evidence sources with link-only reuse policy.
 - Adds one product-source provenance record per product.
@@ -26,7 +26,13 @@ This batch adds official manufacturer references for nine existing catalogue pro
 - Sets product status to `source_checked` only when the current status is `unverified`.
 - Stores evidence URL, review note and review timestamp.
 - Does not copy manufacturer manuals, images, product descriptions or proprietary datasets.
-- Does not alter `equipment_specs`; every existing specification row retains its own verification status.
+
+## What the specification evidence migration does
+
+- Updates 20 existing specification rows that match the official product documentation.
+- Adds 33 additional specification rows for exact model-specific values not previously structured.
+- Marks only these 53 rows `verified=true` with `verification_status='source_checked'`, evidence URL and review timestamp.
+- Leaves all other specification rows `unverified`; it does not set `manufacturer_verified`.
 
 ## Release gate
 
@@ -37,4 +43,4 @@ This batch adds official manufacturer references for nine existing catalogue pro
 5. Check every evidence URL and model/variant match.
 6. Only then consider promoting the migration to production with backup and rollback.
 
-The live database snapshot inspected before this batch contained 190 products, 61 manufacturers, 290 specification rows and 190 provenance links; all 190 products were then `unverified`. After this batch is applied, the expected product-level split is nine `source_checked` and 181 still `unverified`, with zero manufacturer-verified products.
+The live database snapshot inspected before this batch contained 190 products, 61 manufacturers, 290 specification rows and 190 provenance links; all 190 products were then `unverified`. After both migrations are applied, the expected product-level split is nine `source_checked` and 181 still `unverified`, with zero manufacturer-verified products. The spec table is expected to contain 323 rows: 53 `source_checked` and 270 still `unverified`.
