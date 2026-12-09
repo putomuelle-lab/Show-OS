@@ -8,7 +8,10 @@
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0",
     "test": "node --test",
-    "catalog:audit": "node scripts/import-showos-curated-seed.mjs"
+    "catalog:audit": "node scripts/import-showos-curated-seed.mjs",
+    "catalog:seed:dry-run": "node scripts/import-showos-curated-seed.mjs",
+    "catalog:ofl:dry-run": "node scripts/import-open-fixture-library.mjs",
+    "catalog:gdtf:dry-run": "node scripts/import-gdtf-catalog.mjs"
   },
   "dependencies": {
     "@vitejs/plugin-react": "^5.0.0",
