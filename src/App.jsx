@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from './lib/supabase.js';
 import { AVDesignSuite } from './design/AVDesignSuite.jsx';
+import { contactsToCsv } from './crm/contacts-csv.js';
 import {
   LayoutDashboard, Users, BriefcaseBusiness, CalendarDays,
   Package, Truck, ClipboardList, Wallet, Settings, Search,
@@ -344,6 +345,7 @@ function CRM() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [search, setSearch] = useState('');
+  const [filterType, setFilterType] = useState('Todos');
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState({name:'',company:'',email:'',phone:'',type:'Cliente',notes:''});
 
@@ -434,8 +436,21 @@ function CRM() {
     document.getElementById('crm-form')?.scrollIntoView({behavior:'smooth'});
   };
   const filtered = clients.filter(c =>
-    [c.name,c.company,c.email,c.phone,c.type].join(' ').toLowerCase().includes(search.toLowerCase())
+    [c.name,c.company,c.email,c.phone,c.type].join(' ').toLowerCase().includes(search.trim().toLowerCase())
+    && (filterType === 'Todos' || c.type === filterType)
   );
+  const exportContacts = () => {
+    if (!filtered.length) return;
+    const blob = new Blob([contactsToCsv(filtered)], {type:'text/csv;charset=utf-8'});
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = 'show-os-contactos-' + new Date().toISOString().slice(0,10) + '.csv';
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
 
   if (!supabase) return <section className="panel placeholder"><h2>Falta configurar Supabase</h2><p>Configura VITE_SUPABASE_URL y VITE_SUPABASE_ANON_KEY en el entorno de compilación. No introduzcas aquí claves secretas.</p></section>;
   if (!authReady) return <section className="panel placeholder"><h2>Conectando con SHOW OS</h2><p>Comprobando la sesión segura…</p></section>;
@@ -467,9 +482,16 @@ function CRM() {
     <div className="panel crm-panel">
       <div className="crm-toolbar">
         <div><span className="eyebrow">GESTIÓN COMERCIAL · NUBE</span><h2>Directorio de clientes</h2></div>
-        <button className="primary-btn" onClick={()=>{reset();document.getElementById('crm-form')?.scrollIntoView({behavior:'smooth'});}}>＋ Nuevo contacto</button>
+        <div className="crm-toolbar-actions">
+          <button type="button" className="crm-cancel" onClick={exportContacts} disabled={!filtered.length}>Exportar CSV ({filtered.length})</button>
+          <button className="primary-btn" onClick={()=>{reset();document.getElementById('crm-form')?.scrollIntoView({behavior:'smooth'});}}>＋ Nuevo contacto</button>
+        </div>
       </div>
-      <div className="crm-search"><Search size={17}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar por nombre, empresa, correo o teléfono..."/></div>
+      <div className="crm-search"><Search size={17}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar por nombre, empresa, correo o teléfono..."/>
+        <select aria-label="Filtrar por tipo" value={filterType} onChange={e=>setFilterType(e.target.value)}>
+          <option>Todos</option><option>Cliente</option><option>Proveedor</option><option>Colaborador</option><option>Prospecto</option>
+        </select>
+      </div>
       <div className="crm-table-wrap"><table className="crm-table">
         <thead><tr><th>CONTACTO</th><th>EMPRESA</th><th>TIPO</th><th>EMAIL</th><th>TELÉFONO</th><th>ACCIONES</th></tr></thead>
         <tbody>
