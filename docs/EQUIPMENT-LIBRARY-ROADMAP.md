@@ -43,7 +43,7 @@ Build a searchable library of **1,000,000+ distinct equipment models/variants** 
 - Cable starter catalogue now includes manufacturer-referenced models from Canare (L-4E6S, L-4E6, L-2T2S, L-5CFB, L-4CFB), Belden (1694A, 1505A, 1855A) and Cordial (CPM FM 234). Technical facts are limited to what the linked manufacturer pages/datasheets publish; cable lengths, connectors, fire rating, electrical capacity and max transmission distances must be recorded per exact variant before operational calculations.
 - No million-record data load has happened. The current 181 entries are a curated starter catalogue, not 181 fully verified exact manufacturer SKUs; notably, many of the 124 cable-category entries are technical families/placeholders awaiting exact manufacturer and variant validation.
 - SHOW DESIGN 3D PRO now reads the remote product page and retrieves structured specifications from `equipment_specs`; local demonstration fallback remains available when Supabase is not configured.
-- CI branch filters include feature branches; GitHub Actions run #72 passed all 7 tests and the Vite production build.
+- CI branch filters include feature branches; GitHub Actions run #73 passed all 7 tests and the Vite production build.
 - Open Fixture Library adapter, manufacturer/distributor agreements, video/DJ source feeds, moderation, and further normalization are follow-up work.
 
 
@@ -78,4 +78,4 @@ Se amplía el catálogo con stageboxes Dante (Yamaha Tio1608-D2, Rio3224-D3 y Al
 - Supabase warning remains: `pg_trgm` is installed in `public`; move it to a dedicated extensions schema after confirming dependencies. Leaked-password protection is disabled in Auth (pre-existing setting).
 - No production frontend deployment, PR merge, or external feed activation has occurred.
 
-- GitHub Actions run #72: `npm test` (7/7) and `npm run build` completed successfully.
+- GitHub Actions run #73: `npm test` (7/7) and `npm run build` completed successfully.
