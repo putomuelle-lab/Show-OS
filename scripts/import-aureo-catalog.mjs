@@ -130,7 +130,7 @@ async function main(){
    const found=await supa(query);const idByKey=new Map(found.map(x=>[x.canonical_key,x.id]));
    const batchKeys=new Set(keys);
    const duplicateLinks=duplicates.filter(x=>batchKeys.has(canonicalKey(x.product.brand,x.product.model))).map(x=>({product_id:idByKey.get(canonicalKey(x.product.brand,x.product.model)),source_id:source.id,source_record_id:x.product.source_record_id,source_url:x.product.source_url,source_license:x.product.source_license,source_payload:x.product.source_payload}));
-   if(duplicateLinks.length)await supa('equipment_product_sources?on_conflict=product_id,source_id,source_record_id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(duplicateLinks)});
+   if(duplicateLinks.length)await supa('equipment_product_sources?on_conflict=source_id,source_record_id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(duplicateLinks)});
    const specs=[];
    for(const item of batch){
     const productId=idByKey.get(canonicalKey(item.product.brand,item.product.model));
