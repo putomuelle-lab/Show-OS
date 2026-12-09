@@ -135,7 +135,7 @@ function App() {
         </nav>
 
         <div className="sidebar-bottom">
-          <div className="system-status"><span className="status-dot"/> Sistema de interfaz activo</div>
+          <div className="system-status"><span className="status-dot"/> Rama de desarrollo · No desplegada</div>
           <div className="profile">
             <div className="avatar">M</div>
             <div><b>Administrador</b><small>SHOW OS · Local</small></div>
@@ -177,10 +177,10 @@ function App() {
 
               <div className="panel activity-panel">
                 <div className="panel-heading"><div><span className="eyebrow">ESTADO DEL SISTEMA</span><h2>Actividad</h2></div><Activity size={19} className="muted"/></div>
-                <div className="activity-item"><span className="activity-icon green-bg"><CircleCheck size={16}/></span><div><b>Interfaz iniciada</b><small>Entorno local de desarrollo</small></div><Clock3 size={14}/></div>
-                <div className="activity-item"><span className="activity-icon orange-bg"><ClipboardList size={16}/></span><div><b>Módulos preparados</b><small>Navegación inicial disponible</small></div><Clock3 size={14}/></div>
-                <div className="activity-item"><span className="activity-icon blue-bg"><Settings size={16}/></span><div><b>Conexiones pendientes</b><small>Base de datos y autenticación</small></div><Clock3 size={14}/></div>
-                <div className="system-card"><div className="system-card-top"><span>ENTORNO</span><span className="local-tag">LOCAL</span></div><b>SHOW OS Foundation</b><small>Primera versión · Sin datos reales</small></div>
+                <div className="activity-item"><span className="activity-icon green-bg"><CircleCheck size={16}/></span><div><b>Sesión administradora</b><small>Autenticación activa</small></div><Clock3 size={14}/></div>
+                <div className="activity-item"><span className="activity-icon orange-bg"><ClipboardList size={16}/></span><div><b>Módulos de operaciones</b><small>CRM, agenda, empresas, proyectos, personal e inventario</small></div><Clock3 size={14}/></div>
+                <div className="activity-item"><span className="activity-icon blue-bg"><Settings size={16}/></span><div><b>Validación de datos</b><small>Migraciones nuevas pendientes de staging y RLS multiusuario</small></div><Clock3 size={14}/></div>
+                <div className="system-card"><div className="system-card-top"><span>ESTADO DE RELEASE</span><span className="local-tag">DESARROLLO</span></div><b>SHOW OS · Foundation</b><small>Funciones en desarrollo · Sin despliegue de producción</small></div>
               </div>
             </section>
 
