@@ -87,7 +87,8 @@ async function main(){
  if(!license.startsWith('CC0 1.0 Universal'))throw Error('La licencia de datos ya no coincide con CC0 1.0; importación bloqueada.');
  const hardwareFiles=(tree.tree||[]).filter(x=>x.type==='blob'&&x.path.startsWith('data/hardware/')&&x.path.endsWith('.yaml'));
  const manufacturerFiles=(tree.tree||[]).filter(x=>x.type==='blob'&&x.path.startsWith('data/manufacturers/')&&x.path.endsWith('.yaml'));
- const selectedFiles=full?hardwareFiles:hardwareFiles.slice(0,sampleLimit);
+ const sampleCount=Math.min(sampleLimit,hardwareFiles.length);
+ const selectedFiles=full?hardwareFiles:Array.from({length:sampleCount},(_,i)=>hardwareFiles[Math.floor(i*(hardwareFiles.length-1)/Math.max(1,sampleCount-1))]);
  const parsed=await pool(selectedFiles,12,async file=>{
   const text=await fetchText('https://raw.githubusercontent.com/'+repo+'/'+tree.sha+'/'+file.path);
   if(text.length>100000)throw Error('YAML demasiado grande: '+file.path);
@@ -107,7 +108,7 @@ async function main(){
  const unique=new Map(),duplicates=[];
  for(const item of mapped){
   const key=canonicalKey(item.product.brand,item.product.model);
-  if(unique.has(key)){duplicates.push(item.product.source_record_id);continue;}
+  if(unique.has(key)){duplicates.push(item);continue;}
   unique.set(key,item);
  }
  const records=[...unique.values()];
@@ -127,6 +128,9 @@ async function main(){
    const keys=[...new Set(batch.map(x=>canonicalKey(x.product.brand,x.product.model)))];
    const query='equipment_products?canonical_key=in.('+keys.map(encodeURIComponent).join(',')+')&select=id,canonical_key';
    const found=await supa(query);const idByKey=new Map(found.map(x=>[x.canonical_key,x.id]));
+   const batchKeys=new Set(keys);
+   const duplicateLinks=duplicates.filter(x=>batchKeys.has(canonicalKey(x.product.brand,x.product.model))).map(x=>({product_id:idByKey.get(canonicalKey(x.product.brand,x.product.model)),source_id:source.id,source_record_id:x.product.source_record_id,source_url:x.product.source_url,source_license:x.product.source_license,source_payload:x.product.source_payload}));
+   if(duplicateLinks.length)await supa('equipment_product_sources?on_conflict=product_id,source_id,source_record_id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(duplicateLinks)});
    const specs=[];
    for(const item of batch){
     const productId=idByKey.get(canonicalKey(item.product.brand,item.product.model));
