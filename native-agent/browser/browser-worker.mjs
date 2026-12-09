@@ -45,7 +45,7 @@ export async function validateBrowserTarget(rawUrl, { allowedHosts = [], resolve
     if (isIP(record.address) === 6) {
       const address = record.address.toLowerCase();
       if (!address.startsWith("2") && !address.startsWith("3")) throw new Error("Destino IPv6 no global bloqueado");
-      if (address.startsWith("2001:db8:")) throw new Error("Destino IPv6 reservado bloqueado");
+      if (address.startsWith("2001:") && (address.startsWith("2001:db8:") || address.startsWith("2001:0:"))) throw new Error("Destino IPv6 reservado bloqueado");
     }
   }
   return url;
