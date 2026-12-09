@@ -54,11 +54,17 @@ async function main(){
  const src=await api('equipment_sources?source_key=eq.'+encodeURIComponent(sourceKey)+'&select=id,enabled,reuse_policy');
  if(!src.length||!src[0].enabled||!['open','attribution','licensed'].includes(src[0].reuse_policy))throw Error('Fuente no autorizada: debe estar habilitada y tener licencia open, attribution o licensed.');
  const run=(await api('equipment_import_runs',{method:'POST',body:JSON.stringify({source_id:src[0].id,status:'running'})}))[0];
- let imported=0;
+ let processed=0,inserted=0,updated=0;
  try{
-  for(const item of valid){await api('rpc/equipment_catalog_upsert',{method:'POST',body:JSON.stringify({p:item})});imported++;if(imported%100===0)console.log('Importados: '+imported+'/'+valid.length);await sleep(Math.max(0,+process.env.BATCH_DELAY_MS||35));}
-  await api('equipment_import_runs?id=eq.'+run.id,{method:'PATCH',body:JSON.stringify({status:'completed',records_seen:rows.length,records_inserted:imported,records_updated:0,records_skipped:errors.length,finished_at:new Date().toISOString()})});
-  console.log(JSON.stringify({status:'completed',runId:run.id,seen:rows.length,submitted:imported},null,2));
- }catch(e){await api('equipment_import_runs?id=eq.'+run.id,{method:'PATCH',body:JSON.stringify({status:imported?'partial':'failed',records_seen:rows.length,records_inserted:imported,records_skipped:errors.length,error_message:String(e.message).slice(0,1000),finished_at:new Date().toISOString()})}).catch(()=>{});throw e;}
+  for(let i=0;i<valid.length;i+=250){
+   const batch=valid.slice(i,i+250);
+   const result=await api('rpc/equipment_catalog_upsert_batch',{method:'POST',body:JSON.stringify({p_records:batch})});
+   processed+=Number(result.processed||0);inserted+=Number(result.inserted||0);updated+=Number(result.updated||0);
+   console.log('Lote '+(Math.floor(i/250)+1)+': '+processed+'/'+valid.length);
+   await sleep(Math.max(0,+process.env.BATCH_DELAY_MS||100));
+  }
+  await api('equipment_import_runs?id=eq.'+run.id,{method:'PATCH',body:JSON.stringify({status:'completed',records_seen:rows.length,records_inserted:inserted,records_updated:updated,records_skipped:errors.length,finished_at:new Date().toISOString()})});
+  console.log(JSON.stringify({status:'completed',runId:run.id,seen:rows.length,processed,inserted,updated,skipped:errors.length},null,2));
+ }catch(e){await api('equipment_import_runs?id=eq.'+run.id,{method:'PATCH',body:JSON.stringify({status:processed?'partial':'failed',records_seen:rows.length,records_inserted:inserted,records_updated:updated,records_skipped:errors.length,error_message:String(e.message).slice(0,1000),finished_at:new Date().toISOString()})}).catch(()=>{});throw e;}
 }
 main().catch(e=>{console.error(e.message);process.exit(1);});
