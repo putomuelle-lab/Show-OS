@@ -12,6 +12,7 @@ const serviceKey=process.env.SUPABASE_SERVICE_ROLE_KEY;
 const pageSize=Math.min(100,Math.max(1,Number(process.env.PAGE_SIZE||100)));
 const maxPages=Math.min(200,Math.max(1,Number(process.env.MAX_PAGES||200)));
 const sourceKey='gdtf-lights';
+let approvedSourceLicense='GDTF Lights — dry-run only; no redistribution permission assumed';
 const allowed=new Set(['open','attribution','licensed']);
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 
@@ -40,7 +41,7 @@ function normalize(raw){
   product_family:String(pick(raw,['family','series'])||'')||null,
   manufacturer_url:manufacturerUrl,
   source_key:sourceKey,source_record_id:id,source_url:sourceUrl,
-  source_license:'GDTF Lights reuse terms approved for this source configuration',
+  source_license:approvedSourceLicense,
   source_payload:{sourceId:id,name:model,manufacturer:brand,type:pick(raw,['type','category','kind'])||null}
  };
 }
@@ -64,8 +65,10 @@ async function main(){
  let source=null,run=null;
  if(apply){
   if(!supabaseUrl||!serviceKey)throw Error('Faltan SUPABASE_URL o SUPABASE_SERVICE_ROLE_KEY.');
-  source=(await supa('equipment_sources?source_key=eq.'+sourceKey+'&select=id,enabled,reuse_policy'))[0];
+  source=(await supa('equipment_sources?source_key=eq.'+sourceKey+'&select=id,enabled,reuse_policy,license_name,license_url'))[0];
   if(!source||!source.enabled||!allowed.has(source.reuse_policy))throw Error('GDTF Lights está deshabilitado o no tiene licencia/reutilización aprobada. No se puede importar.');
+  if(!source.license_name||!source.license_url)throw Error('GDTF Lights requiere licencia y URL de términos registradas antes de importar.');
+  approvedSourceLicense=source.license_name+' · '+source.license_url;
  }
  const all=new Map();let seen=0,skipped=0,offset=0;
  for(let page=0;page<maxPages;page++){
