@@ -18,7 +18,7 @@ const serviceKey=process.env.SUPABASE_SERVICE_ROLE_KEY;
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 
 async function fetchText(url,attempt=0){
- const response=await fetch(url,{headers:{Accept:'application/vnd.github+json','User-Agent':'SHOW-OS-Equipment-Library'}});
+ const response=await fetch(url,{headers:{Accept:'application/vnd.github+json','User-Agent':'SHOW-OS-Equipment-Library',...(process.env.GITHUB_TOKEN?{Authorization:'Bearer '+process.env.GITHUB_TOKEN}:{})}});
  if((response.status===429||response.status>=500)&&attempt<5){await delay(Math.min(15000,1000*2**attempt));return fetchText(url,attempt+1);}
  if(!response.ok)throw Error('HTTP '+response.status+' en '+url);
  return response.text();
