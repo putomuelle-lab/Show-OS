@@ -21,6 +21,11 @@ jobs:
       - run: npm test
       - run: bash -n scripts/configure-catalog-secrets.sh
       - run: node --check scripts/audit-equipment-catalog.mjs
+      - run: node --check scripts/import-open-fixture-library.mjs
+      - run: node --check scripts/import-aureo-catalog.mjs
+      - run: node --check scripts/import-gdtf-catalog.mjs
+      - run: node --check scripts/import-mouser-search.mjs
+      - run: node --check scripts/import-equipment-csv.mjs
       - run: npm run catalog:seed:dry-run
       - run: npm run catalog:ofl:dry-run
       - run: npm run catalog:aureo:dry-run
