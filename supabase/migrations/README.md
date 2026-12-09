@@ -19,12 +19,12 @@ Apply these migrations in timestamp order. The operational modules depend on the
 
 1. Take a verified Supabase backup and record the current migration state.
 2. Apply the migrations to a staging project first (Supabase CLI `supabase db push` after linking the staging project, or the reviewed SQL through the Supabase migration workflow).
-3. Confirm each table has RLS enabled and only the four authenticated CRUD policies.
+3. Confirm each user-owned table has RLS enabled and its documented authenticated policies; the stock movement ledger is deliberately read-only to direct clients.
 4. Test with two distinct authenticated users:
    - User A can create/read/update/delete their own records.
    - User B cannot read, update or delete User A's records even if a UUID is known.
    - Projects cannot reference a company or event owned by another user.
-   - Anonymous role cannot read or write these tables.
+   - Anonymous role cannot read or write these tables. Movement ledger entries can only be appended through the audited stock RPC, never edited or deleted by the client.
 5. Verify constraints for dates, amounts, field lengths, unique company/project names/codes, staff status/skills, serial uniqueness, single-unit serialised assets, incident resolution state and generated finance totals.
 6. Run browser E2E tests before promoting to production.
 7. For production, take a fresh backup, apply the exact tested migration set, verify health and RLS again, and keep a rollback/restore plan.
