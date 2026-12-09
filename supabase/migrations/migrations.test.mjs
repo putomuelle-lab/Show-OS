@@ -8,6 +8,7 @@ const migrations = {
   companies: read('20261209234000_showos_companies.sql'),
   projects: read('20261209235000_showos_projects.sql'),
   staff: read('20261209235500_showos_staff.sql'),
+  staffAssignments: read('20261210005000_showos_staff_assignments.sql'),
   inventory: read('20261210000500_showos_inventory.sql'),
   inventoryMovements: read('20261210004000_showos_inventory_movements.sql'),
   inventoryReservations: read('20261210004500_showos_inventory_reservations.sql'),
@@ -103,6 +104,19 @@ test('inventory reservations prevent overlapping overbooking and protect reserve
   assert.match(sql, /already_reserved \+ p_quantity > item_row\.quantity/);
   assert.match(sql, /next_quantity<reserved_quantity/);
   assert.match(sql, /p_ends_at <= now\(\)/);
+  assert.match(sql, /for update/i);
+  assert.match(sql, /security definer[\s\S]*set search_path = ''/i);
+});
+
+
+test('staff assignments enforce tenant ownership and prevent overlapping shifts', () => {
+  const sql = migrations.staffAssignments;
+  assert.match(sql, /showos_staff_assignments enable row level security/i);
+  assert.match(sql, /revoke insert,update,delete on public\.showos_staff_assignments from authenticated/i);
+  assert.match(sql, /showos_staff_assign/);
+  assert.match(sql, /showos_staff_cancel_assignment/);
+  assert.match(sql, /tstzrange\(starts_at,ends_at/);
+  assert.match(sql, /Professional already has an overlapping assignment/);
   assert.match(sql, /for update/i);
   assert.match(sql, /security definer[\s\S]*set search_path = ''/i);
 });
