@@ -9,21 +9,18 @@ function safeEqual(a, b) {
   return left.length === right.length && timingSafeEqual(left, right);
 }
 
-export function createBrowserService({ browser, token, allowedHosts, maxBodyBytes = 8192, store = null, resolveHost } = {}) {
+export function createBrowserService({ browser, token, allowedHosts, allowedOrigins = [], maxBodyBytes = 8192, store = null, resolveHost } = {}) {
   if (!browser) throw new TypeError("browser instance required");
   if (!token || String(token).length < 32) throw new Error("SHOWOS_BROWSER_TOKEN must contain at least 32 characters");
   if (!Array.isArray(allowedHosts) || allowedHosts.length === 0) throw new Error("An explicit non-empty host allowlist is required");
+  if (!Array.isArray(allowedOrigins)) throw new TypeError("allowedOrigins must be an array");
   const runtime = createAgentRuntime({
-    actor: "showos-local-browser",
-    role: "operator",
+    actor: "showos-local-browser", role: "operator",
     authorize: (_actor, _role, permission) => permission === "browser:read",
     store
   });
   runtime.registerTool({
-    id: "browser.read",
-    version: "1.0.0",
-    permissions: ["browser:read"],
-    risk: "low",
+    id: "browser.read", version: "1.0.0", permissions: ["browser:read"], risk: "low",
     execute: input => runReadOnlyBrowserTask({
       browser, url: input.url, allowedHosts, resolveHost,
       timeoutMs: input.timeoutMs, maxTextChars: 12000
@@ -33,6 +30,22 @@ export function createBrowserService({ browser, token, allowedHosts, maxBodyByte
     res.setHeader("Content-Type", "application/json; charset=utf-8");
     res.setHeader("Cache-Control", "no-store");
     res.setHeader("X-Content-Type-Options", "nosniff");
+    const origin = req.headers.origin || "";
+    if (origin) {
+      if (!allowedOrigins.includes(origin)) {
+        res.writeHead(403); res.end(JSON.stringify({ error: "Origin not allowlisted" })); return;
+      }
+      res.setHeader("Access-Control-Allow-Origin", origin);
+      res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+      res.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type");
+      res.setHeader("Access-Control-Allow-Private-Network", "true");
+      res.setHeader("Access-Control-Max-Age", "600");
+      res.setHeader("Vary", "Origin");
+    }
+    if (req.method === "OPTIONS" && req.url === "/v1/read") {
+      if (!origin) { res.writeHead(403); res.end(JSON.stringify({ error: "Explicit allowlisted Origin required" })); return; }
+      res.writeHead(204); res.end(); return;
+    }
     if (req.method === "GET" && req.url === "/health") {
       res.writeHead(200); res.end(JSON.stringify({ ok: true, service: "showos-readonly-browser", mode: "read_only", protocol: "showos-agent/v1" })); return;
     }
@@ -79,11 +92,12 @@ export function createBrowserService({ browser, token, allowedHosts, maxBodyByte
 export async function startBrowserService() {
   const token = process.env.SHOWOS_BROWSER_TOKEN || "";
   const allowedHosts = String(process.env.SHOWOS_BROWSER_ALLOWED_HOSTS || "").split(",").map(x => x.trim()).filter(Boolean);
+  const allowedOrigins = String(process.env.SHOWOS_BROWSER_ALLOWED_ORIGINS || "").split(",").map(x => x.trim()).filter(Boolean);
   if (!token || allowedHosts.length === 0) throw new Error("Set SHOWOS_BROWSER_TOKEN and SHOWOS_BROWSER_ALLOWED_HOSTS before startup");
   const { chromium } = await import("playwright");
   const browser = await chromium.launch({ headless: true });
   const store = createSqliteAgentStore({ path: process.env.SHOWOS_AGENT_DB || "./data/showos-agent.sqlite" });
-  const server = createBrowserService({ browser, token, allowedHosts, store });
+  const server = createBrowserService({ browser, token, allowedHosts, allowedOrigins, store });
   const host = process.env.SHOWOS_BROWSER_HOST || "127.0.0.1";
   const port = Number(process.env.SHOWOS_BROWSER_PORT || 8789);
   server.listen(port, host, () => process.stdout.write("SHOW OS read-only browser listening on " + host + ":" + port + "\n"));
