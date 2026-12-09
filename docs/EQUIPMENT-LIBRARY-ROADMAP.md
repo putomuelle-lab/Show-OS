@@ -52,3 +52,12 @@ Se incorporan referencias de racks y distribución eléctrica profesional (DAS A
 ### Stageboxes, patch de audio e intercom
 
 Se amplía el catálogo con stageboxes Dante (Yamaha Tio1608-D2, Rio3224-D3 y Allen & Heath DT168), expansores DX (DX168), stageboxes AES50 (Behringer S32 y Midas DL32), la stagebox pasiva multiformato Neutrik NA-4I4O-AES72, racks de patch Digi Rack Box de Pinanson y equipos de intercom Riedel Artist-1024 y StageLink NSA-003A/004A/006A/007A. Las fichas separan audio digital por protocolo, E/S analógicas, interfaces pasivas y matrices/intercom. Las referencias de configuración a medida y revisiones pendientes no se tratan como SKU cerrados.
+
+
+## Bulk ingestion pipeline (implementation)
+- `scripts/import-equipment-csv.mjs` accepts supplier/manufacturer CSV exports using canonical headers, validates required identity fields, categories, years and HTTP(S) URLs, and rejects duplicate source IDs within a file.
+- It runs in **dry-run** mode by default. Writes require `APPLY_IMPORT=true`, Supabase credentials, an applied catalog migration, and an enabled source row whose reuse policy is `open`, `attribution` or `licensed`. `review_required` and `link_only` sources are blocked.
+- Every accepted row is upserted through `equipment_catalog_upsert`; each import gets an audit row in `equipment_import_runs`. Importing the same source ID again is idempotent at the source-record layer.
+- CSV feed permission, allowed storage fields, attribution, image/document handling and retention must be reviewed per supplier before enabling the source. Never upload an unrestricted scrape or a supplier's full catalog merely because it can be downloaded.
+- Candidate scale source: Mouser Search API advertises more than 8 million electronic-component listings, up to 50 results per call, 30 calls/minute and 1,000 calls/day. This is a potential component/connector/electronics source, not 8 million SHOW OS stage-production equipment items. It requires a Mouser account, API approval/key and review of its API terms; no key is stored in this repository. API integration is not yet activated.
+- AV-iQ offers product-data API/flat-file services for integrators and resellers under commercial access arrangements; it is a candidate for pro-AV products after obtaining a data agreement. Open Fixture Library is a much smaller fixture-profile dataset and is licensed MIT with attribution; count profiles separately from physical product SKUs.
