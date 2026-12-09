@@ -9,7 +9,7 @@ function safeEqual(a, b) {
   const left = Buffer.from(String(a)), right = Buffer.from(String(b));
   return left.length === right.length && timingSafeEqual(left, right);
 }
-function bearer(req) { return (req.headers.authorization || "").replace(/^Bearer\\s+/i, ""); }
+function bearer(req) { return (req.headers.authorization || "").replace(/^Bearer\s+/i, ""); }
 
 export function createBrowserService({ browser, token, allowedHosts, allowedOrigins = [], maxBodyBytes = 8192, store = null, resolveHost } = {}) {
   if (!browser) throw new TypeError("browser instance required");
