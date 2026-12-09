@@ -36,12 +36,6 @@ const modules = [
   { name: 'Configuración', icon: Settings, group: 'SISTEMA' }
 ];
 
-const events = [
-  { title: 'Congreso corporativo', client: 'Cliente de demostración', date: '12 DIC 2026', status: 'En preparación', color: 'orange' },
-  { title: 'Producción audiovisual', client: 'Cliente de demostración', date: '15 DIC 2026', status: 'Confirmado', color: 'green' },
-  { title: 'Montaje pantalla LED', client: 'Cliente de demostración', date: '18 DIC 2026', status: 'Pendiente', color: 'blue' }
-];
-
 function App() {
   const [active, setActive] = useState('Dashboard');
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -176,26 +170,10 @@ function App() {
           </section>
 
           {active === 'Dashboard' ? <>
-            <section className="metrics">
-              <Metric icon={CalendarDays} label="Eventos activos" value="08" detail="Cartera de demostración" trend="+2 este mes"/>
-              <Metric icon={BriefcaseBusiness} label="Proyectos" value="12" detail="Datos de ejemplo" trend="En seguimiento"/>
-              <Metric icon={Users} label="Personal" value="24" detail="Capacidad de equipo" trend="Plantilla demo"/>
-              <Metric icon={CircleAlert} label="Incidencias" value="02" detail="Pendientes de revisión" trend="Requieren atención" warning/>
-            </section>
+            <DashboardMetrics session={adminSession}/>
 
             <section className="dashboard-grid">
-              <div className="panel events-panel">
-                <div className="panel-heading"><div><span className="eyebrow">AGENDA OPERATIVA</span><h2>Próximos eventos</h2></div><button className="text-btn" onClick={() => setActive('Eventos')}>Ver todos <ArrowUpRight size={15}/></button></div>
-                <div className="event-list">
-                  {events.map((event,i) => <div className="event-row" key={event.title}>
-                    <div className="event-date"><b>{event.date.split(' ')[0]}</b><small>{event.date.split(' ')[1]}</small></div>
-                    <div className="event-info"><b>{event.title}</b><small>{event.client}</small></div>
-                    <span className={`pill ${event.color}`}>{event.status}</span>
-                    <ChevronRight size={16} className="event-arrow"/>
-                  </div>)}
-                </div>
-                <div className="demo-note">Contenido de muestra · No representa operaciones reales</div>
-              </div>
+              <DashboardUpcomingEvents session={adminSession} onViewAll={() => setActive('Eventos')}/>
 
               <div className="panel activity-panel">
                 <div className="panel-heading"><div><span className="eyebrow">ESTADO DEL SISTEMA</span><h2>Actividad</h2></div><Activity size={19} className="muted"/></div>
@@ -521,6 +499,76 @@ function CRM() {
       <div className="crm-form-actions"><button type="button" className="crm-cancel" onClick={reset}>Cancelar</button><button className="primary-btn" type="submit">{editing ? 'Guardar cambios' : 'Crear contacto'}</button></div>
     </form>
   </section>;
+}
+
+
+function DashboardMetrics({session}) {
+  const [stats,setStats]=useState(null);
+  useEffect(()=>{
+    let cancelled=false;
+    const load=async()=>{
+      if(!supabase||!session?.user?.id){setStats(null);return;}
+      const tables=[
+        ['events','showos_events',null],
+        ['projects','showos_projects',null],
+        ['staff','showos_staff',null],
+        ['inventory','showos_inventory_items',null]
+      ];
+      const results=await Promise.all(tables.map(async([key,table])=>{
+        const {count,error}=await supabase.from(table).select('id',{count:'exact',head:true}).eq('user_id',session.user.id);
+        return [key,{count:error?null:count,error:!!error}];
+      }));
+      if(!cancelled)setStats(Object.fromEntries(results));
+    };
+    load();
+    return()=>{cancelled=true;};
+  },[session?.user?.id]);
+  const value=key=>stats?.[key]?.count==null?'—':String(stats[key].count).padStart(2,'0');
+  const detail=key=>!stats?'Consultando Supabase':stats[key]?.error?'Migración pendiente o error':'Registros reales';
+  return <section className="metrics">
+    <Metric icon={CalendarDays} label="Eventos" value={value('events')} detail={detail('events')} trend="Agenda operativa"/>
+    <Metric icon={BriefcaseBusiness} label="Proyectos" value={value('projects')} detail={detail('projects')} trend="Seguimiento"/>
+    <Metric icon={Users} label="Personal" value={value('staff')} detail={detail('staff')} trend="Equipo técnico"/>
+    <Metric icon={Package} label="Referencias de inventario" value={value('inventory')} detail={detail('inventory')} trend="Control de material"/>
+  </section>;
+}
+
+function DashboardUpcomingEvents({session,onViewAll}) {
+  const [items,setItems]=useState([]);
+  const [loading,setLoading]=useState(true);
+  const [failed,setFailed]=useState(false);
+  useEffect(()=>{
+    let cancelled=false;
+    const load=async()=>{
+      if(!supabase||!session?.user?.id){setLoading(false);setFailed(true);return;}
+      const {data,error}=await supabase.from('showos_events')
+        .select('id,title,client_name,starts_at,status')
+        .eq('user_id',session.user.id).gte('starts_at',new Date().toISOString())
+        .order('starts_at',{ascending:true}).limit(12);
+      if(cancelled)return;
+      setFailed(!!error);
+      setItems((data||[]).filter(item=>!['cancelled','completed'].includes(item.status)).slice(0,3));
+      setLoading(false);
+    };
+    load();
+    return()=>{cancelled=true;};
+  },[session?.user?.id]);
+  const statusText={draft:'Borrador',confirmed:'Confirmado',in_progress:'En producción'};
+  return <div className="panel events-panel">
+    <div className="panel-heading"><div><span className="eyebrow">AGENDA OPERATIVA</span><h2>Próximos eventos</h2></div><button className="text-btn" onClick={onViewAll}>Ver todos <ArrowUpRight size={15}/></button></div>
+    <div className="event-list">
+      {loading?<div className="crm-empty">Consultando agenda…</div>:failed?<div className="crm-empty">Agenda no disponible. Comprueba la migración de Eventos y la conexión.</div>:!items.length?<div className="crm-empty">No hay próximos eventos activos.</div>:items.map(item=>{
+        const date=new Date(item.starts_at);
+        const color=item.status==='confirmed'?'green':item.status==='in_progress'?'blue':'orange';
+        return <div className="event-row" key={item.id}>
+          <div className="event-date"><b>{date.toLocaleDateString('es-ES',{day:'2-digit'})}</b><small>{date.toLocaleDateString('es-ES',{month:'short'}).replace('.','').toUpperCase()}</small></div>
+          <div className="event-info"><b>{item.title}</b><small>{item.client_name||'Cliente sin asignar'} · {date.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}</small></div>
+          <span className={`pill ${color}`}>{statusText[item.status]||item.status}</span><ChevronRight size={16} className="event-arrow"/>
+        </div>;
+      })}
+    </div>
+    <div className="demo-note">Datos consultados desde Supabase · Visibilidad restringida al usuario conectado</div>
+  </div>;
 }
 
 function Metric({icon:Icon,label,value,detail,trend,warning}) {
