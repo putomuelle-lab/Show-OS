@@ -13,6 +13,9 @@ test('normaliza un artículo de inventario',()=>{
 test('valida cantidades y serialización unitaria',()=>{
   assert.match(buildInventoryPayload({item_name:'Panel',quantity:'1.5'}).error,/entero/);
   assert.match(buildInventoryPayload({item_name:'Panel',quantity:0}).error,/entero/);
+  const depleted=buildInventoryPayload({id:'item-1',item_name:'Panel',quantity:0});
+  assert.equal(depleted.error,undefined);
+  assert.equal(depleted.payload.quantity,0);
   assert.match(buildInventoryPayload({item_name:'Panel',quantity:2,serial_number:'SN-1'}).error,/unidad individual/);
 });
 
