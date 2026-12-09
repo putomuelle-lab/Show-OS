@@ -61,3 +61,12 @@ Se amplía el catálogo con stageboxes Dante (Yamaha Tio1608-D2, Rio3224-D3 y Al
 - CSV feed permission, allowed storage fields, attribution, image/document handling and retention must be reviewed per supplier before enabling the source. Never upload an unrestricted scrape or a supplier's full catalog merely because it can be downloaded.
 - Candidate scale source: Mouser Search API advertises more than 8 million electronic-component listings, up to 50 results per call, 30 calls/minute and 1,000 calls/day. This is a potential component/connector/electronics source, not 8 million SHOW OS stage-production equipment items. It requires a Mouser account, API approval/key and review of its API terms; no key is stored in this repository. API integration is not yet activated.
 - AV-iQ offers product-data API/flat-file services for integrators and resellers under commercial access arrangements; it is a candidate for pro-AV products after obtaining a data agreement. Open Fixture Library is a much smaller fixture-profile dataset and is licensed MIT with attribution; count profiles separately from physical product SKUs.
+
+
+## Production database checkpoint — 2026-12-09
+- Applied Supabase migration `equipment_catalog_v1` to project `Show os` (`lxcfpuwmfheyauluotsv`, region `eu-central-1`).
+- Verified migration history and all seven equipment tables with RLS enabled: manufacturers, sources, products, product_sources, specs, profiles and import_runs.
+- Registered four source rows. Mouser and generic licensed CSV remain disabled with `review_required`; no provider key or data-feed permission has been supplied.
+- Transactional smoke test invoked `equipment_catalog_upsert` and rolled back the fixture; production product count remains **0**, source count 4, import runs 0.
+- Supabase issue scan reported a warning that `pg_trgm` is installed in `public`; follow-up hardening should move it to a dedicated extensions schema after confirming dependencies. Leaked-password protection is also disabled (pre-existing Auth setting).
+- This schema deployment does not constitute a product import. The 181-item curated UI seed remains separate from the empty production catalog table.
