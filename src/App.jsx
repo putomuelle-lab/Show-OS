@@ -3,6 +3,7 @@ import { supabase } from './lib/supabase.js';
 import { AVDesignSuite } from './design/AVDesignSuite.jsx';
 import { contactsToCsv } from './crm/contacts-csv.js';
 import { EquipmentCatalog } from './equipment/EquipmentCatalog.jsx';
+import { EventsModule } from './events/EventsModule.jsx';
 import {
   LayoutDashboard, Users, BriefcaseBusiness, CalendarDays,
   Package, Truck, ClipboardList, Wallet, Settings, Search,
@@ -209,7 +210,7 @@ function App() {
                 </button>;})}
               </div>
             </section>
-          </> : active === 'CRM · Clientes' ? <CRM/> : active === 'Catálogo de equipos' ? <EquipmentCatalog/> : active === 'Universal Agent' ? <UniversalAgentPanel/> : ['Truss Designer PRO','LED Wall Designer PRO','Projector Designer PRO'].includes(active) ? <AVDesignSuite key={active} initialTool={active === 'Truss Designer PRO' ? 'truss' : active === 'Projector Designer PRO' ? 'projector' : 'led'}/> : <section className="panel placeholder">
+          </> : active === 'CRM · Clientes' ? <CRM/> : active === 'Catálogo de equipos' ? <EquipmentCatalog/> : active === 'Eventos' ? <EventsModule/> : active === 'Universal Agent' ? <UniversalAgentPanel/> : ['Truss Designer PRO','LED Wall Designer PRO','Projector Designer PRO'].includes(active) ? <AVDesignSuite key={active} initialTool={active === 'Truss Designer PRO' ? 'truss' : active === 'Projector Designer PRO' ? 'projector' : 'led'}/> : <section className="panel placeholder">
             <div className="placeholder-icon"><ClipboardList size={27}/></div>
             <h2>Módulo {active}</h2>
             <p>La estructura de navegación está preparada. En la siguiente fase añadiremos formularios, registros, filtros, permisos y almacenamiento real.</p>
