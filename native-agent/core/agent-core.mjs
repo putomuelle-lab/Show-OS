@@ -2,7 +2,7 @@
  * SHOW OS TINYFISH · BY MUELLE — dependency-free safe orchestration core.
  * No shell execution, network access, credential storage, or implicit approvals.
  */
-export function createAgentRuntime({ actor, role = "operator", authorize = () => false, clock = () => new Date().toISOString() } = {}) {
+export function createAgentRuntime({ actor, role = "operator", authorize = () => false, verifyApproval = () => false, clock = () => new Date().toISOString() } = {}) {
   if (!actor) throw new TypeError("actor is required");
   const tools = new Map(), tasks = new Map(), audit = [];
   const record = event => audit.push(Object.freeze({ at: clock(), actor, ...event }));
@@ -26,11 +26,10 @@ export function createAgentRuntime({ actor, role = "operator", authorize = () =>
     if (task.status !== "pending_approval") throw new Error("Task is not awaiting approval");
     const tool = tools.get(task.toolId);
     if (!tool) throw new Error("Tool is not registered");
-    const granted = new Set(approval.permissions ?? []);
     const required = new Set([...tool.permissions, ...task.permissions]);
-    const missing = [...required].filter(p => !granted.has(p) && !authorize(actor, role, p));
-    if (["high", "critical"].includes(tool.risk) && (approval.confirmed !== true || !approval.approver)) throw new Error("Explicit human approval required");
+    const missing = [...required].filter(p => !authorize(actor, role, p));
     if (missing.length) throw new Error("Missing permissions: " + missing.join(", "));
+    if (["high", "critical"].includes(tool.risk) && !verifyApproval(approval, structuredClone(task), tool)) throw new Error("Verified human approval required");
     task.status = "running"; record({ type: "task.started", taskId, toolId: tool.id, risk: tool.risk });
     try {
       const result = await tool.execute(structuredClone(task.input), { actor, role, taskId });
