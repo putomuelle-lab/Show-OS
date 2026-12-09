@@ -72,3 +72,10 @@ footer{padding:17px 3px;color:#777;font:600 9px 'Space Grotesk';letter-spacing:1
 .crm-auth:has(.crm-alert){gap:10px}
 
 .ecosystem-link{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 10px 0;padding:10px 11px;border:1px solid #3a3027;border-radius:7px;color:#ffad66;text-decoration:none;font-size:10px;letter-spacing:.2px;transition:.2s}.ecosystem-link:hover{border-color:var(--orange);background:#292019;color:#ffd0a6}.ecosystem-link span{font-size:14px}
+
+
+/* CRM export and equipment catalogue controls */
+.crm-toolbar-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.crm-toolbar-actions button,.crm-cancel{display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer}
+.crm-toolbar-actions button:disabled,.crm-cancel:disabled{opacity:.45;cursor:not-allowed}
+.crm-search select{max-width:180px;min-width:110px;height:30px;background:#17191d;color:#eee;border:1px solid #3a3b40;border-radius:5px;padding:0 7px;font-size:10px}
