@@ -1,0 +1,61 @@
+name: SHOW OS · Importación Aureo CC0
+
+on:
+  push:
+    branches: [feature/equipment-library-million-20261209]
+    paths:
+      - "scripts/import-aureo-catalog.mjs"
+      - "package.json"
+      - ".github/workflows/import-aureo-catalog.yml"
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: "Escribir registros en Supabase"
+        type: boolean
+        required: true
+        default: false
+      full:
+        description: "Procesar el conjunto completo de hardware (no solo la muestra)"
+        type: boolean
+        required: true
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm install
+      - name: Dry-run de muestra CC0
+        run: npm run catalog:aureo:dry-run
+
+  import:
+    needs: validate
+    if: github.event_name == 'workflow_dispatch' && inputs.apply == true && inputs.full == true
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL || secrets.VITE_SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      AUREO_FULL_IMPORT: "true"
+      APPLY_IMPORT: "true"
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm install
+      - name: Comprobar credenciales protegidas
+        shell: bash
+        run: |
+          test -n "$SUPABASE_URL" || { echo "::error::Falta SUPABASE_URL o VITE_SUPABASE_URL en GitHub Secrets"; exit 1; }
+          test -n "$SUPABASE_SERVICE_ROLE_KEY" || { echo "::error::Falta SUPABASE_SERVICE_ROLE_KEY en GitHub Secrets"; exit 1; }
+      - name: Importar hardware CC0 de Aureo
+        run: node scripts/import-aureo-catalog.mjs
