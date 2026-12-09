@@ -10,6 +10,9 @@ const label=(list,value)=>list.find(([key])=>key===value)?.[1]||value;
 
 export function InventoryModule({session}){
   const [items,setItems]=useState([]);
+  const [movements,setMovements]=useState([]);
+  const [movementForm,setMovementForm]=useState({item_id:'',movement_type:'in',quantity:'1',reason:''});
+  const [movementBusy,setMovementBusy]=useState(false);
   const [products,setProducts]=useState([]);
   const [loading,setLoading]=useState(false);
   const [saving,setSaving]=useState(false);
@@ -24,14 +27,17 @@ export function InventoryModule({session}){
   const load=async()=>{
     if(!session?.user?.id)return;
     setLoading(true);setError('');
-    const [itemResult,productResult]=await Promise.all([
+    const [itemResult,productResult,movementResult]=await Promise.all([
       supabase.from('showos_inventory_items').select('id,user_id,equipment_product_id,item_name,brand,model,serial_number,asset_tag,quantity,item_condition,status,storage_location,notes,created_at,updated_at').eq('user_id',session.user.id).order('item_name'),
-      supabase.from('equipment_products').select('id,brand,model,variant,category,equipment_type').order('brand').order('model').range(0,999)
+      supabase.from('equipment_products').select('id,brand,model,variant,category,equipment_type').order('brand').order('model').range(0,999),
+      supabase.from('showos_inventory_movements').select('id,item_id,movement_type,quantity_delta,quantity_before,quantity_after,reason,created_at').eq('user_id',session.user.id).order('created_at',{ascending:false}).limit(100)
     ]);
     if(itemResult.error)setError('No se pudo cargar el inventario: '+itemResult.error.message);
     else setItems(itemResult.data||[]);
     if(productResult.error)setError(current=>current||'No se pudo cargar el catálogo de equipos: '+productResult.error.message);
     else setProducts(productResult.data||[]);
+    if(movementResult.error)setError(current=>current||'No se pudo cargar el libro de movimientos: '+movementResult.error.message);
+    else setMovements(movementResult.data||[]);
     setLoading(false);
   };
   useEffect(()=>{load();},[session?.user?.id]);
@@ -67,6 +73,25 @@ export function InventoryModule({session}){
     if(deleteError)setError('No se pudo eliminar: '+deleteError.message);
     else{setItems(current=>current.filter(item=>item.id!==id));setNotice('Artículo eliminado.');}
   };
+
+  const recordMovement=async event=>{
+    event.preventDefault();
+    if(!movementForm.item_id){setError('Selecciona el artículo para registrar el movimiento.');return;}
+    const quantity=Number(movementForm.quantity);
+    if(!Number.isInteger(quantity)||quantity===0||Math.abs(quantity)>100000){setError('La cantidad debe ser un entero distinto de cero y no superar 100000.');return;}
+    if(movementForm.movement_type!=='adjustment'&&quantity<1){setError('Las entradas y salidas deben tener cantidad positiva.');return;}
+    if(movementForm.reason.trim().length<3){setError('Indica el motivo del movimiento (mínimo 3 caracteres).');return;}
+    setMovementBusy(true);setError('');setNotice('');
+    const {data,error:rpcError}=await supabase.rpc('showos_inventory_record_movement',{
+      p_item_id:movementForm.item_id,p_movement_type:movementForm.movement_type,
+      p_quantity:quantity,p_reason:movementForm.reason.trim()
+    });
+    setMovementBusy(false);
+    if(rpcError){setError('No se pudo registrar el movimiento: '+rpcError.message);return;}
+    setMovementForm(current=>({...current,quantity:'1',reason:''}));
+    setNotice('Movimiento registrado. Stock actualizado de forma atómica.');
+    await load();
+  };
   if(!session?.user?.id)return <section className="panel placeholder"><h2>Sesión no disponible</h2><p>Vuelve a iniciar sesión en SHOW OS.</p></section>;
 
   const totalUnits=items.reduce((sum,item)=>sum+item.quantity,0);
@@ -89,7 +114,23 @@ export function InventoryModule({session}){
         <div className="crm-table-wrap"><table className="crm-table"><thead><tr><th>EQUIPO</th><th>ETIQUETA / SERIE</th><th>CANT.</th><th>CONSERVACIÓN</th><th>ESTADO</th><th>UBICACIÓN</th><th>ACCIONES</th></tr></thead>
           <tbody>{filtered.map(item=><tr key={item.id}><td><b>{item.item_name}</b><div className="event-duration">{item.brand||''} {item.model||''}</div></td><td>{item.asset_tag||'—'}<div className="event-duration">{item.serial_number||''}</div></td><td>{item.quantity}</td><td>{label(CONDITIONS,item.item_condition)}</td><td><span className="crm-type">{label(STATUSES,item.status)}</span></td><td>{item.storage_location||'—'}</td><td><div className="crm-actions"><button onClick={()=>editItem(item)}><Pencil size={13}/> Editar</button><button className="crm-delete" onClick={()=>remove(item.id)}><Trash2 size={13}/> Eliminar</button></div></td></tr>)}</tbody>
         </table></div>}
-      <div className="crm-foot">{filtered.length} referencia(s) · {totalUnits} unidades totales. No incluye aún libro de movimientos ni reservas por evento.</div>
+      <div className="crm-foot">{filtered.length} referencia(s) · {totalUnits} unidades totales. Libro de movimientos inmutable disponible para artículos no serializados; reservas por evento pendientes.</div>
+    </div>
+    <div className="panel crm-form">
+      <div className="panel-heading"><div><span className="eyebrow">TRAZABILIDAD · STOCK</span><h2>Registrar movimiento</h2></div></div>
+      <form onSubmit={recordMovement}>
+        <div className="crm-fields">
+          <label>Artículo *<select required value={movementForm.item_id} onChange={e=>setMovementForm({...movementForm,item_id:e.target.value})}><option value="">Selecciona material</option>{items.filter(item=>!item.serial_number&&item.status!=='retired').map(item=><option key={item.id} value={item.id}>{item.item_name} · Stock: {item.quantity}</option>)}</select></label>
+          <label>Tipo<select value={movementForm.movement_type} onChange={e=>setMovementForm({...movementForm,movement_type:e.target.value})}><option value="in">Entrada</option><option value="out">Salida</option><option value="adjustment">Ajuste (+/-)</option></select></label>
+          <label>Cantidad (ajuste: signo +/-)<input type="number" required min={movementForm.movement_type==='adjustment'?-100000:1} max="100000" step="1" value={movementForm.quantity} onChange={e=>setMovementForm({...movementForm,quantity:e.target.value})}/></label>
+          <label className="crm-wide">Motivo obligatorio<textarea required minLength={3} maxLength={500} rows={2} value={movementForm.reason} onChange={e=>setMovementForm({...movementForm,reason:e.target.value})} placeholder="Recepción de material, salida a producción, ajuste de inventario…"/></label>
+        </div>
+        <div className="crm-form-actions"><button className="primary-btn" disabled={movementBusy||!items.some(item=>!item.serial_number&&item.status!=='retired')}>{movementBusy?'Registrando…':'Registrar movimiento'}</button></div>
+      </form>
+      <div className="crm-foot">Movimientos recientes (máximo 100)</div>
+      {!movements.length?<div className="crm-empty">Todavía no hay movimientos registrados.</div>:<div className="crm-table-wrap"><table className="crm-table"><thead><tr><th>FECHA</th><th>ARTÍCULO</th><th>TIPO</th><th>CAMBIO</th><th>ANTES → DESPUÉS</th><th>MOTIVO</th></tr></thead><tbody>
+        {movements.map(move=>{const item=items.find(entry=>entry.id===move.item_id);return <tr key={move.id}><td>{new Date(move.created_at).toLocaleString('es-ES')}</td><td>{item?.item_name||'Artículo eliminado'}</td><td>{move.movement_type==='in'?'Entrada':move.movement_type==='out'?'Salida':'Ajuste'}</td><td>{move.quantity_delta>0?'+':''}{move.quantity_delta}</td><td>{move.quantity_before} → {move.quantity_after}</td><td>{move.reason}</td></tr>;})}
+      </tbody></table></div>}
     </div>
     {formOpen&&<div className="panel crm-form">
       <div className="panel-heading"><div><span className="eyebrow">FICHA DE MATERIAL</span><h2>{editing?'Editar material':'Nuevo artículo'}</h2></div><button className="crm-cancel" type="button" onClick={()=>setFormOpen(false)} aria-label="Cerrar formulario"><X size={16}/></button></div>
