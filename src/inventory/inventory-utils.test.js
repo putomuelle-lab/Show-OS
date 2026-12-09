@@ -24,6 +24,10 @@ test('valida estado y conservación',()=>{
   assert.match(buildInventoryPayload({item_name:'Panel',item_condition:'broken'}).error,/conservación/);
 });
 
+test('rechaza un activo serializado creado directamente como reservado',()=>{
+  assert.match(buildInventoryPayload({item_name:'Proyector',serial_number:'SN-123',quantity:1,status:'reserved'}).error,/ciclo de vida auditado/);
+});
+
 test('acepta campos opcionales vacíos',()=>{
   const result=buildInventoryPayload({item_name:'Cable SDI'});
   assert.equal(result.payload.brand,null);
