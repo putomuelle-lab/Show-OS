@@ -58,3 +58,22 @@ test("browser service rejects weak token and empty allowlist", () => {
   assert.throws(() => createBrowserService({ browser: fakeBrowser(), token: "short", allowedHosts: ["docs.example.org"] }), /32 characters/);
   assert.throws(() => createBrowserService({ browser: fakeBrowser(), token, allowedHosts: [] }), /allowlist/);
 });
+
+test("browser UI CORS is restricted to configured exact origins", async t => {
+  const server = createBrowserService({
+    browser: fakeBrowser(), token, allowedHosts: ["docs.example.org"],
+    allowedOrigins: ["https://academy.example"], resolveHost: publicLookup
+  });
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const base = "http://127.0.0.1:" + server.address().port;
+  const allowed = await fetch(base + "/v1/read", {
+    method: "OPTIONS", headers: { Origin: "https://academy.example", "Access-Control-Request-Method": "POST" }
+  });
+  assert.equal(allowed.status, 204);
+  assert.equal(allowed.headers.get("access-control-allow-origin"), "https://academy.example");
+  const denied = await fetch(base + "/v1/read", {
+    method: "OPTIONS", headers: { Origin: "https://evil.example", "Access-Control-Request-Method": "POST" }
+  });
+  assert.equal(denied.status, 403);
+});
