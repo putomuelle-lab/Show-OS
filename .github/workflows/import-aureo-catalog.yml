@@ -40,11 +40,10 @@ jobs:
 
   import:
     needs: validate
-    env:
-      GITHUB_TOKEN: ${{ github.token }}
     if: github.event_name == 'workflow_dispatch' && inputs.apply == true && inputs.full == true
     runs-on: ubuntu-latest
     env:
+      GITHUB_TOKEN: ${{ github.token }}
       SUPABASE_URL: ${{ secrets.SUPABASE_URL || secrets.VITE_SUPABASE_URL }}
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
       AUREO_FULL_IMPORT: "true"
