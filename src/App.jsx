@@ -157,7 +157,7 @@ function App() {
           <button className="mobile-menu" onClick={() => setMobileOpen(true)}><Menu/></button>
           <div className="breadcrumb">SHOW OS <span>/</span> <b>{active}</b></div>
           <div className="top-actions">
-            <span className="date-label">SÁBADO, 5 DICIEMBRE 2026</span>
+            <span className="date-label">{new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).toLocaleUpperCase('es-ES')}</span>
             <button className="icon-btn" aria-label="Notificaciones"><Bell size={18}/><i/></button>
             <div className="top-avatar">M</div>
           </div>
@@ -170,7 +170,7 @@ function App() {
               <h1>{active === 'Dashboard' ? 'Panel de control' : active}</h1>
               <p>{active === 'Dashboard' ? 'Visión general de la actividad y operaciones.' : `Área de trabajo de ${active}.`}</p>
             </div>
-            <button className="primary-btn" onClick={() => alert('El módulo de creación se conectará en la siguiente fase.')}><Plus size={17}/> Nueva operación</button>
+            <button className="primary-btn" onClick={() => setActive('Eventos')}><CalendarDays size={17}/> Abrir agenda</button>
           </section>
 
           {active === 'Dashboard' ? <>
@@ -205,7 +205,7 @@ function App() {
             </section>
 
             <section className="panel modules-panel">
-              <div className="panel-heading"><div><span className="eyebrow">ECOSISTEMA SHOW OS</span><h2>Áreas de gestión</h2></div><span className="module-total">15 MÓDULOS</span></div>
+              <div className="panel-heading"><div><span className="eyebrow">ECOSISTEMA SHOW OS</span><h2>Áreas de gestión</h2></div><span className="module-total">{modules.length - 1} MÓDULOS</span></div>
               <div className="module-grid">
                 {modules.slice(1).map(item => {const Icon=item.icon;return <button className="module-card" key={item.name} onClick={() => setActive(item.name)}>
                   <span className="module-icon"><Icon size={19}/></span><b>{item.name}</b><ArrowUpRight size={15} className="module-arrow"/>
