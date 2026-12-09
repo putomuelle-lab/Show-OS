@@ -38,7 +38,7 @@ function mapFixture(path,raw,rawText,commit){
  const slug=path.split('/')[1]||'unknown';
  const brand=String(raw.manufacturer||raw.manufacturerName||humanize(slug)).trim();
  const model=String(raw.name||raw.shortName||'').trim();
- if(!brand||!model)throw Error('Fixture sin identidad: '+path);
+ if(!brand||!model)return null;
  const rawUrl='https://raw.githubusercontent.com/'+repo+'/'+commit+'/'+path;
  const sourceUrl='https://github.com/'+repo+'/blob/'+commit+'/'+path;
  const categoryText=(raw.categories||[]).join(' ').toLowerCase();
@@ -70,20 +70,22 @@ async function main(){
  const license=await fetchText('https://raw.githubusercontent.com/'+repo+'/'+tree.sha+'/LICENSE');
  if(!license.startsWith('MIT License'))throw Error('La licencia upstream no coincide con MIT; importación bloqueada.');
  if(tree.truncated)throw Error('El árbol GitHub está truncado; no se puede certificar el inventario completo.');
- const files=(tree.tree||[]).filter(x=>x.type==='blob'&&x.path.startsWith('fixtures/')&&x.path.endsWith('.json'));
+ const files=(tree.tree||[]).filter(x=>x.type==='blob'&&x.path.startsWith('fixtures/')&&x.path.split('/').length>=3&&x.path.endsWith('.json'));
  if(!files.length)throw Error('No se encontraron fixtures JSON.');
- const fetched=await pool(files,8,async file=>{
+ const fetchedRaw=await pool(files,8,async file=>{
   const rawUrl='https://raw.githubusercontent.com/'+repo+'/'+tree.sha+'/'+file.path;
   const rawText=await fetchText(rawUrl);
   const raw=JSON.parse(rawText);
   return mapFixture(file.path,raw,rawText,tree.sha);
  });
+ const fetched=fetchedRaw.filter(Boolean);
+ const skipped=fetchedRaw.length-fetched.length;
  const products=fetched.map(x=>x.product);
  const profiles=fetched.map(x=>x.profile);
  const uniqueKeys=new Set(products.map(x=>canonicalKey(x.brand,x.model)));
  const duplicatePaths=products.length-new Set(products.map(x=>x.source_record_id)).size;
  const duplicateIdentities=products.length-uniqueKeys.size;
- const summary={mode:apply?'APPLY':'DRY_RUN',source:sourceKey,license:'MIT',commit:tree.sha,fixtureFiles:files.length,validProducts:products.length,uniqueSourcePaths:new Set(products.map(x=>x.source_record_id)).size,uniqueIdentities:uniqueKeys.size,duplicateSourcePaths:duplicatePaths,duplicateIdentities,sample:products.slice(0,8).map(x=>({brand:x.brand,model:x.model,source_record_id:x.source_record_id})),profileType:'DMX'};
+ const summary={mode:apply?'APPLY':'DRY_RUN',source:sourceKey,license:'MIT',commit:tree.sha,fixtureFiles:files.length,validProducts:products.length,skipped,uniqueSourcePaths:new Set(products.map(x=>x.source_record_id)).size,uniqueIdentities:uniqueKeys.size,duplicateSourcePaths:duplicatePaths,duplicateIdentities,sample:products.slice(0,8).map(x=>({brand:x.brand,model:x.model,source_record_id:x.source_record_id})),profileType:'DMX'};
  console.log(JSON.stringify(summary,null,2));
  if(duplicatePaths)throw Error('Hay source_record_id duplicados.');
  if(!apply){console.log('Simulación completada; no se ha escrito en Supabase.');return;}
