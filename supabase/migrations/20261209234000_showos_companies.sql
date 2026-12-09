@@ -6,12 +6,12 @@ create table if not exists public.showos_companies (
   name text not null check (char_length(btrim(name)) between 2 and 180),
   company_type text not null default 'client'
     check (company_type in ('client','supplier','partner','other')),
-  tax_id text,
-  email text,
-  phone text,
-  website text,
-  address text,
-  notes text,
+  tax_id text check (tax_id is null or char_length(tax_id) <= 32),
+  email text check (email is null or char_length(email) <= 254),
+  phone text check (phone is null or char_length(phone) <= 40),
+  website text check (website is null or char_length(website) <= 500),
+  address text check (address is null or char_length(address) <= 300),
+  notes text check (notes is null or char_length(notes) <= 5000),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
