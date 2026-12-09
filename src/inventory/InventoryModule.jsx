@@ -68,6 +68,7 @@ export function InventoryModule({session}){
     setNotice(editing?'Artículo actualizado.':'Artículo añadido al inventario.');setFormOpen(false);setForm(EMPTY);setEditing(null);
   };
   const remove=async id=>{
+    if(movements.some(move=>move.item_id===id)){setError('Este artículo tiene movimientos históricos. No se puede borrar sin perder trazabilidad; cambia su estado a Retirado.');return;}
     if(!window.confirm('¿Eliminar este artículo del inventario?'))return;
     const {error:deleteError}=await supabase.from('showos_inventory_items').delete().eq('id',id).eq('user_id',session.user.id);
     if(deleteError)setError('No se pudo eliminar: '+deleteError.message);
