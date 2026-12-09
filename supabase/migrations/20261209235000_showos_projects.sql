@@ -100,3 +100,36 @@ create trigger showos_projects_tenant_refs
   before insert or update of user_id, company_id, event_id
   on public.showos_projects
   for each row execute function public.showos_projects_validate_tenant_refs();
+
+
+-- Defense in depth: explicitly reject cross-tenant references before FK evaluation.
+create or replace function public.showos_projects_validate_tenant_refs()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if new.company_id is not null and not exists (
+    select 1 from public.showos_companies
+    where id = new.company_id and user_id = new.user_id
+  ) then
+    raise exception 'Company reference must belong to the same user'
+      using errcode = '23503';
+  end if;
+  if new.event_id is not null and not exists (
+    select 1 from public.showos_events
+    where id = new.event_id and user_id = new.user_id
+  ) then
+    raise exception 'Event reference must belong to the same user'
+      using errcode = '23503';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists showos_projects_validate_tenant_refs on public.showos_projects;
+create trigger showos_projects_validate_tenant_refs
+  before insert or update of company_id, event_id, user_id
+  on public.showos_projects
+  for each row execute function public.showos_projects_validate_tenant_refs();
