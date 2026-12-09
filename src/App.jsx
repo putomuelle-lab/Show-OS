@@ -240,12 +240,12 @@ function UniversalAgentPanel() {
       <div className="system-card">
         <div className="system-card-top"><span>ESTADO DEL MOTOR</span><span className="local-tag">BASE INTEGRADA</span></div>
         <b>Native Agent Runtime · v1</b>
-        <small>Contrato compartido con Academy. Esta rama contiene el núcleo y pruebas; todavía no está conectado al panel de producción ni desplegado.</small>
+        <small>Contrato compartido con Academy. Esta rama contiene el núcleo y pruebas; integración de interfaz en producción y despliegue aún pendientes.</small>
       </div>
       <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(170px,1fr))',gap:10,marginTop:14}}>
         {['Registro de herramientas','Permisos deny-by-default','Aprobación de riesgo alto','Cancelación y auditoría'].map(label=><div className="system-card" key={label}><b>{label}</b><small>Incluido en el núcleo inicial</small></div>)}
       </div>
-      <p style={{fontSize:12,color:'#e2b96e',marginTop:12}}>Pendiente para la beta: navegador Playwright aislado, almacenamiento persistente, emparejamiento remoto y puente Android con permisos nativos.</p>
+      <p style={{fontSize:12,color:'#e2b96e',marginTop:12}}>Navegador Playwright de solo lectura ya incorporado en esta rama; requiere instalar Playwright/Chromium en un runtime aislado. Pendiente para la beta: almacenamiento persistente, emparejamiento remoto y puente Android con permisos nativos.</p>
     </div>
     <div className="panel" style={panel}>
       <div className="eyebrow">EQUIPMENT INTELLIGENCE · MATRIZ DE PROTOCOLOS</div>
