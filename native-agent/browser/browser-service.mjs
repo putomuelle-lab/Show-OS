@@ -84,10 +84,12 @@ export function createBrowserService({ browser, token, allowedHosts, allowedOrig
       if (!masterAuthorized || !pairing) { res.writeHead(401); res.end(JSON.stringify({ error: "Unauthorized" })); return; }
       res.writeHead(200); res.end(JSON.stringify({ devices: pairing.list() })); return;
     }
-    const revokeMatch = req.method === "DELETE" && req.url.match(/^\\/v1\\/devices\\/([0-9a-f-]{36})$/i);
+    const revokePrefix = "/v1/devices/";
+    const revokeId = req.url.startsWith(revokePrefix) ? req.url.slice(revokePrefix.length) : "";
+    const revokeMatch = req.method === "DELETE" && /^[0-9a-f-]{36}$/i.test(revokeId) ? revokeId : null;
     if (revokeMatch) {
       if (!masterAuthorized || !pairing) { res.writeHead(401); res.end(JSON.stringify({ error: "Unauthorized" })); return; }
-      const revoked = pairing.revoke(revokeMatch[1]);
+      const revoked = pairing.revoke(revokeMatch);
       res.writeHead(revoked ? 200 : 404); res.end(JSON.stringify({ revoked })); return;
     }
     if (req.method !== "POST" || req.url !== "/v1/read") {
