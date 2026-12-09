@@ -77,3 +77,66 @@ test("browser UI CORS is restricted to configured exact origins", async t => {
   });
   assert.equal(denied.status, 403);
 });
+
+import { DatabaseSync } from "node:sqlite";
+import { createSqliteAgentStore } from "../storage/sqlite-store.mjs";
+
+test("one-time pairing issues a scoped token, authorizes reads and supports revocation", async t => {
+  const db = new DatabaseSync(":memory:");
+  const store = createSqliteAgentStore({ database: db, path: ":memory:" });
+  const server = createBrowserService({
+    browser: fakeBrowser(), token, allowedHosts: ["docs.example.org"],
+    allowedOrigins: ["https://showos.example"], resolveHost: publicLookup, store
+  });
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => { store.close(); return new Promise(resolve => server.close(resolve)); });
+  const base = "http://127.0.0.1:" + server.address().port;
+  const issuedResponse = await fetch(base + "/v1/pairing/code", {
+    method: "POST", headers: { authorization: "Bearer " + token }
+  });
+  assert.equal(issuedResponse.status, 201);
+  const issued = await issuedResponse.json();
+  assert.equal(issued.singleUse, true);
+  const exchangeResponse = await fetch(base + "/v1/pairing/exchange", {
+    method: "POST",
+    headers: { origin: "https://showos.example", "content-type": "application/json" },
+    body: JSON.stringify({ code: issued.code, deviceName: "SHOW OS web panel" })
+  });
+  assert.equal(exchangeResponse.status, 201);
+  const paired = await exchangeResponse.json();
+  assert.deepEqual(paired.scopes, ["browser:read"]);
+  const readResponse = await fetch(base + "/v1/read", {
+    method: "POST",
+    headers: { authorization: "Bearer " + paired.token, "content-type": "application/json" },
+    body: JSON.stringify({ url: "https://docs.example.org/manual" })
+  });
+  assert.equal(readResponse.status, 200);
+  const listResponse = await fetch(base + "/v1/devices", { headers: { authorization: "Bearer " + token } });
+  assert.equal((await listResponse.json()).devices.length, 1);
+  const revokedResponse = await fetch(base + "/v1/devices/" + paired.deviceId, {
+    method: "DELETE", headers: { authorization: "Bearer " + token }
+  });
+  assert.equal(revokedResponse.status, 200);
+  const deniedRead = await fetch(base + "/v1/read", {
+    method: "POST",
+    headers: { authorization: "Bearer " + paired.token, "content-type": "application/json" },
+    body: JSON.stringify({ url: "https://docs.example.org/manual" })
+  });
+  assert.equal(deniedRead.status, 401);
+});
+
+test("pairing exchange requires an explicitly allowlisted browser origin", async t => {
+  const db = new DatabaseSync(":memory:");
+  const store = createSqliteAgentStore({ database: db, path: ":memory:" });
+  const server = createBrowserService({
+    browser: fakeBrowser(), token, allowedHosts: ["docs.example.org"],
+    allowedOrigins: ["https://showos.example"], store
+  });
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => { store.close(); return new Promise(resolve => server.close(resolve)); });
+  const response = await fetch("http://127.0.0.1:" + server.address().port + "/v1/pairing/exchange", {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ code: "this-is-a-long-but-invalid-pairing-code" })
+  });
+  assert.equal(response.status, 403);
+});
