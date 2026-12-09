@@ -18,6 +18,7 @@ test('familias técnicas no se contabilizan como modelos/SKU exactos',()=>{
  assert.equal(families.length,106);
  assert.equal(components.length,15);
  assert.equal(models.length,69);
+ assert.ok(models.every(x=>x.source),'cada modelo/variante debe tener una fuente enlazada');
  assert.ok(families.some(x=>x.category==='CABLE'));
  assert.ok(families.some(x=>x.category==='LX'||x.category==='LED'));
  assert.ok(equipmentCatalog.some(x=>x.category==='VIDEO'));
