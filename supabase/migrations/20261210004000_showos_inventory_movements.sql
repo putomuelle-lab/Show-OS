@@ -58,7 +58,7 @@ begin
   if auth.uid() is null then
     raise exception 'Authentication required' using errcode = '42501';
   end if;
-  if p_movement_type not in ('in','out','adjustment') then
+  if p_movement_type is null or p_movement_type not in ('in','out','adjustment') then
     raise exception 'Invalid movement type' using errcode = '22023';
   end if;
   if p_quantity is null or p_quantity = 0 then
