@@ -27,7 +27,7 @@ export function ShowDesign3DPro({supabase}) {
    if(category!=='TODOS') query=query.eq('category',category);
    if(recordKind!=='TODOS') query=query.eq('record_kind',recordKind);
    if(verification!=='TODOS') query=query.eq('verification_status',verification);
-   const term=search.trim().replace(/[(),.%]/g,' ').replace(/\s+/g,' ').trim();
+   const term=search.trim().replace(/[^\p{L}\p{N}\s_-]/gu,' ').replace(/\s+/g,' ').trim().slice(0,80);
    if(term) query=query.or(`brand.ilike.%${term}%,model.ilike.%${term}%,equipment_type.ilike.%${term}%,product_family.ilike.%${term}%`);
    const {data,error,count}=await query.order('brand',{ascending:true}).order('model',{ascending:true}).range(page*50,page*50+49);
    if(cancelled)return;
@@ -58,7 +58,7 @@ export function ShowDesign3DPro({supabase}) {
  const catalog=useMemo(()=>{
   if(supabase)return remoteCatalog;
   return equipmentCatalog.filter(x=>(category==='TODOS'||x.category===category)&&(recordKind==='TODOS'||getEquipmentRecordKind(x)===recordKind)&&(verification==='TODOS'||verification==='unverified')&&[x.brand,x.model,x.type,x.origin].join(' ').toLowerCase().includes(search.toLowerCase())).map(x=>({...x,recordKind:getEquipmentRecordKind(x),verificationStatus:'unverified'}));
- },[supabase,remoteCatalog,category,search]);
+ },[supabase,remoteCatalog,category,recordKind,verification,search]);
  const add=gear=>{const d=defaults[gear.category]||{w:1,d:1};const item={uid:Date.now()+Math.random(),catalogId:gear.id,category:gear.category,label:gear.brand+' '+gear.model,x:Math.max(0,(Number(project.stageW)-d.w)/2),y:Math.max(0,(Number(project.stageD)-d.d)/2),w:d.w,d:d.d,h:d.h,qty:1,angle:0};setPlaced(old=>[...old,item]);setSelected(item.uid);};
  const edit=(key,value)=>setPlaced(old=>old.map(x=>x.uid===selected?{...x,[key]:value}:x));
  const current=placed.find(x=>x.uid===selected);
