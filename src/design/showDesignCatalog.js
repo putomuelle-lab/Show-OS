@@ -32,7 +32,6 @@ export const equipmentCatalog = [
  {id:'infiled-er',brand:'INFiLED',model:'ER Series',category:'LED',type:'Cabinet',year:null,origin:'China',source:'https://www.infiled.com/',spec:'Serie rental; variante por pitch'},
  {id:'desay-rental',brand:'Desay',model:'Rental LED series',category:'LED',type:'Cabinet',year:null,origin:'China',source:'https://www.desayopto.com/',spec:'Familia rental; modelo/pitch por confirmar'},
  {id:'yes-tech-mg',brand:'YES TECH',model:'MG Series',category:'LED',type:'Cabinet',year:null,origin:'China',source:'https://www.yes-led.com/',spec:'Familia rental; modelo/pitch por confirmar'},
-,
  {id:'cable-power-h07',brand:'Cable eléctrico',model:'H07RN-F (familia)',category:'CABLE',type:'Alimentación flexible',year:null,origin:'Familia técnica · fabricante/modelo por validar',source:'',spec:'Cable flexible de goma para alimentación; sección, tensión y longitud según referencia.'},
  {id:'cable-power-cee',brand:'CEE / IEC 60309',model:'Conectores y latiguillos CEE',category:'CABLE',type:'Alimentación industrial',year:null,origin:'Familia técnica · fabricante/modelo por validar',source:'',spec:'Conectores y prolongadores monofásicos/trifásicos; polos, amperaje y sección por variante.'},
  {id:'cable-power-true1',brand:'Neutrik',model:'powerCON TRUE1 (familia)',category:'CABLE',type:'Alimentación con bloqueo',year:null,origin:'Familia técnica · fabricante/modelo por validar',source:'',spec:'Latiguillos y extensiones compatibles; verificar versión, corriente y conectores.'},
