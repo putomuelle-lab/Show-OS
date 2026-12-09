@@ -1,5 +1,5 @@
 import React,{useEffect,useMemo,useState} from 'react';
-import {BriefcaseBusiness,Search,RefreshCw,Plus,Pencil,Trash2,X,CalendarDays,Building2} from 'lucide-react';
+import {Search,RefreshCw,Plus,Pencil,Trash2,X,CalendarDays,Building2} from 'lucide-react';
 import {supabase} from '../lib/supabase.js';
 import {buildProjectPayload} from './project-utils.js';
 
