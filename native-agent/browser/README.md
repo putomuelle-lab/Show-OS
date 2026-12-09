@@ -39,3 +39,8 @@ POST `/v1/read` with `Authorization: Bearer <token>` and JSON `{"url":"https://d
 
 ## Security
 This service is read-only. It does not expose clicks, form submissions, uploads, downloads, credentials, or arbitrary script execution. The default bind is loopback. Do not bind it to a public interface. Run Chromium in a disposable container with no host filesystem mounts or production secrets and with network egress restricted to the approved public destinations. Application DNS checks are defence-in-depth; network-level egress controls are mandatory for production use.
+
+
+## Task persistence
+
+Authenticated browser reads are now executed through the shared native-agent runtime and recorded as tasks/audit events. The standalone service creates a local SQLite store at `./data/showos-agent.sqlite` by default (override with `SHOWOS_AGENT_DB`). Credentials are not stored in the task database. The service response returns the task ID and bounded read-only result.
