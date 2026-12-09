@@ -3,9 +3,9 @@ name: SHOW OS - Validación
 on:
   workflow_dispatch:
   push:
-    branches: [main, "setup/**", "feature/av-design-pro-suite-20261207"]
+    branches: [main, "setup/**", "feature/**"]
   pull_request:
-    branches: [main]
+    branches: [main, "feature/**"]
 
 jobs:
   build:
