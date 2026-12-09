@@ -23,7 +23,7 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
 const headers=()=>({apikey:serviceKey,Authorization:'Bearer '+serviceKey,'Content-Type':'application/json',Prefer:'return=representation'});
 
 async function fetchText(target,attempt=0){
- const response=await fetch(target,{headers:{Accept:'application/vnd.github+json','User-Agent':'SHOW-OS-Equipment-Library'}});
+ const response=await fetch(target,{headers:{Accept:'application/vnd.github+json','User-Agent':'SHOW-OS-Equipment-Library',...(process.env.GITHUB_TOKEN?{Authorization:'Bearer '+process.env.GITHUB_TOKEN}:{})}});
  if((response.status===429||response.status>=500)&&attempt<6){await delay(Math.min(20000,750*2**attempt));return fetchText(target,attempt+1);}
  if(!response.ok)throw Error('HTTP '+response.status+' en '+target);
  return response.text();
