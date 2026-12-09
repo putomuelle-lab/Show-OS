@@ -1,0 +1,6 @@
+One-time authorization record for the pinned Open Fixture Library snapshot.
+
+Scope: import 666 MIT-licensed fixture identities and DMX profile links/checksums only.
+Upstream commit: 68c0d30dc01adf4897a7a7bfbffbb5547d5af974
+No image mirroring, no unrelated repository assets, no GDTF Lights or commercial feeds.
+The importer remains idempotent and records an audited import run in Supabase.
