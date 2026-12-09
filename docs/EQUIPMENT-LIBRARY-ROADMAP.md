@@ -38,7 +38,7 @@ Build a searchable library of **1,000,000+ distinct equipment models/variants** 
 
 ## Current implementation status
 - Database migration `equipment_catalog_v1` is applied to the live Supabase project; all seven equipment tables have RLS enabled.
-- The 181-record curated starter catalogue is imported into Supabase with 181 provenance links and 248 structured technical specification values. The import is recorded as a completed audited run.
+- The 190-record curated starter catalogue is imported into Supabase with 190 provenance links and 290 structured technical specification values. The import is recorded as a completed audited run.
 - GDTF source is disabled by default pending reuse review.
 - Cable starter catalogue now includes manufacturer-referenced models from Canare (L-4E6S, L-4E6, L-2T2S, L-5CFB, L-4CFB), Belden (1694A, 1505A, 1855A) and Cordial (CPM FM 234). Technical facts are limited to what the linked manufacturer pages/datasheets publish; cable lengths, connectors, fire rating, electrical capacity and max transmission distances must be recorded per exact variant before operational calculations.
 - No million-record data load has happened. The current 181 entries are a curated starter catalogue, not 181 fully verified exact manufacturer SKUs; notably, many of the 124 cable-category entries are technical families/placeholders awaiting exact manufacturer and variant validation.
@@ -72,10 +72,21 @@ Se amplía el catálogo con stageboxes Dante (Yamaha Tio1608-D2, Rio3224-D3 y Al
 - Registered four source rows. Mouser and generic licensed CSV remain disabled with `review_required`; no provider key or data-feed permission has been supplied.
 - Transactional smoke test invoked `equipment_catalog_upsert` and rolled back the fixture; production product count remains **0**, source count 4, import runs 0.
 - Supabase issue scan reported a warning that `pg_trgm` is installed in `public`; follow-up hardening should move it to a dedicated extensions schema after confirming dependencies. Leaked-password protection is also disabled (pre-existing Auth setting).
-- Seed import verified: **181 products**, **181 source links**, **248 technical specification values** (248 marked verified in the source dataset), **181 unique canonical keys**, one completed import run; 0 skipped.
-- Category totals: CABLE 124, SO 26, LED 11, LX 10, OTHER 10. CABLE includes generalized families, not all exact commercial SKUs; do not treat the raw record count as a count of fully validated equipment variants.
+- Seed import verified: **190 products**, **190 source links**, **290 technical specification values**, **190 unique canonical keys**, one completed import run; 0 skipped. The 39 generic or family-level entries are explicitly classified as `family`; 151 entries are models/variants. No technical value is currently marked verified (`verified=false`) pending per-field review.
+- Category totals: CABLE 124, SO 26, LED 11, LX 10, OTHER 10, VIDEO 5, DJ 4. CABLE includes generalized families, not all exact commercial SKUs; do not treat the raw record count as a count of fully validated equipment variants.
 - SHOW DESIGN 3D PRO fetches technical fields from `equipment_specs` for the currently displayed page. The importer for external feeds is still dry-run by default; GDTF Lights, Mouser and licensed CSV feed ingestion remain disabled pending rights review/permissions.
 - Supabase warning remains: `pg_trgm` is installed in `public`; move it to a dedicated extensions schema after confirming dependencies. Leaked-password protection is disabled in Auth (pre-existing setting).
 - No production frontend deployment, PR merge, or external feed activation has occurred.
 
 - GitHub Actions runs #74/#75: `npm test` (7/7) and `npm run build` completed successfully.
+
+
+## Catalog hardening and fixture profiles — 2026-12-09
+- Migration v2 hardens the upsert function: it rejects disabled or review-required sources, enforces the link-only source restrictions, validates HTTP(S) links and payload size, detects canonical-key collisions, and moves `pg_trgm` to the `extensions` schema.
+- Migration v3 adds `record_kind` (`model`, `variant`, `family`, `accessory`, `component`) and a transactional batch RPC capped at 250 records. CSV, Mouser, GDTF and curated seed importers use bounded batches and auditable run counters.
+- Migration v4 records the MIT attribution terms for Open Fixture Library (OFL), enables its source with `attribution`, and adds source identity to profile records. Migration v5 adds the unique index required for idempotent profile upserts.
+- The OFL dry-run completed successfully against immutable upstream commit `68c0d30dc01adf4897a7a7bfbffbb5547d5af974`: **666 fixture JSON files**, 666 unique source paths, 666 unique product identities, 0 skipped, 0 duplicate identities. Each import creates an LX product identity and a linked DMX profile URL + SHA-256 checksum; the source JSON remains hosted by OFL and is not mirrored.
+- `scripts/import-open-fixture-library.mjs` is dry-run by default. The dedicated GitHub Actions workflow validates it and imports only when protected Supabase URL and service-role secrets exist. It never uses a client-side secret.
+- The official OFL repository carries the MIT License; preserve its copyright and license notice. Source: https://github.com/OpenLightingProject/open-fixture-library/blob/master/LICENSE.
+- The curated seed is still a starter set, not the million-record target. The OFL set is a lighting-control fixture/profile dataset, not 666 unrelated AV product SKUs.
+- Current production profile count remains zero until the gated import workflow confirms its run. A successful dry-run is not a completed import.
