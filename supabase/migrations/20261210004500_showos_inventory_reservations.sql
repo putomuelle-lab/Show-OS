@@ -8,7 +8,7 @@ create table if not exists public.showos_inventory_reservations (
   starts_at timestamptz not null,
   ends_at timestamptz not null,
   quantity integer not null check (quantity between 1 and 100000),
-  status text not null default 'reserved' check (status in ('reserved','cancelled')),
+  status text not null default 'reserved' check (status in ('reserved','cancelled','fulfilled')),
   notes text check (notes is null or char_length(notes) <= 1000),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
@@ -121,6 +121,7 @@ begin
   where id=p_reservation_id and user_id=auth.uid() for update;
   if not found then raise exception 'Reservation not found for this user' using errcode='P0002'; end if;
   if reservation_row.status='cancelled' then return reservation_row; end if;
+  if reservation_row.status='fulfilled' then raise exception 'A fulfilled reservation cannot be cancelled' using errcode='22023'; end if;
   update public.showos_inventory_reservations set status='cancelled'
   where id=reservation_row.id and user_id=auth.uid()
   returning * into reservation_row;
@@ -196,3 +197,60 @@ $$;
 revoke all on function public.showos_inventory_record_movement(uuid,text,integer,text) from public;
 revoke all on function public.showos_inventory_record_movement(uuid,text,integer,text) from anon;
 grant execute on function public.showos_inventory_record_movement(uuid,text,integer,text) to authenticated;
+
+
+create or replace function public.showos_inventory_fulfill_reservation(p_reservation_id uuid)
+returns public.showos_inventory_reservations
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  reservation_row public.showos_inventory_reservations%rowtype;
+  item_row public.showos_inventory_items%rowtype;
+  next_quantity integer;
+  other_reserved integer;
+begin
+  if auth.uid() is null then raise exception 'Authentication required' using errcode='42501'; end if;
+  select * into reservation_row from public.showos_inventory_reservations
+  where id=p_reservation_id and user_id=auth.uid() for update;
+  if not found then raise exception 'Reservation not found for this user' using errcode='P0002'; end if;
+  if reservation_row.status<>'reserved' then raise exception 'Only active reservations can be fulfilled' using errcode='22023'; end if;
+  if reservation_row.starts_at>now() or reservation_row.ends_at<=now() then
+    raise exception 'Reservation can only be fulfilled during its scheduled time window' using errcode='22023';
+  end if;
+
+  select * into item_row from public.showos_inventory_items
+  where id=reservation_row.item_id and user_id=auth.uid() for update;
+  if not found then raise exception 'Inventory item not found for this user' using errcode='P0002'; end if;
+  if item_row.serial_number is not null then raise exception 'Serialised items require unit-level fulfilment tracking' using errcode='22023'; end if;
+  if item_row.status='retired' or item_row.status='maintenance' then raise exception 'Item is not available for dispatch' using errcode='22023'; end if;
+
+  next_quantity:=item_row.quantity-reservation_row.quantity;
+  if next_quantity<0 then raise exception 'Insufficient physical stock to fulfil this reservation' using errcode='23514'; end if;
+  select coalesce(sum(quantity),0)::integer into other_reserved
+  from public.showos_inventory_reservations
+  where item_id=reservation_row.item_id and user_id=auth.uid()
+    and status='reserved' and id<>reservation_row.id and ends_at>now();
+  if next_quantity<other_reserved then
+    raise exception 'Dispatch would consume units reserved for another event' using errcode='23514';
+  end if;
+
+  update public.showos_inventory_items set quantity=next_quantity
+  where id=item_row.id and user_id=auth.uid();
+  insert into public.showos_inventory_movements(
+    user_id,item_id,movement_type,quantity_delta,quantity_before,quantity_after,reason
+  ) values(
+    auth.uid(),item_row.id,'out',-reservation_row.quantity,item_row.quantity,next_quantity,
+    'Salida por reserva '||left(reservation_row.id::text,8)
+  );
+  update public.showos_inventory_reservations set status='fulfilled'
+  where id=reservation_row.id and user_id=auth.uid()
+  returning * into reservation_row;
+  return reservation_row;
+end;
+$$;
+
+revoke all on function public.showos_inventory_fulfill_reservation(uuid) from public;
+revoke all on function public.showos_inventory_fulfill_reservation(uuid) from anon;
+grant execute on function public.showos_inventory_fulfill_reservation(uuid) to authenticated;
