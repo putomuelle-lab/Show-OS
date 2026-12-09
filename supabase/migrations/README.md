@@ -10,6 +10,7 @@ Apply these migrations in timestamp order. The three operational modules depend 
 4. `20261209235500_showos_staff.sql` — private crew directory with skills and certifications.
 5. `20261210000500_showos_inventory.sql` — private stock register linked to the public equipment catalogue.
 6. `20261210001000_showos_incidents.sql` — private incident register linked to the user's own events, projects, inventory and staff.
+7. `20261210001500_showos_logistics.sql` — private transport movements linked to the user's own events and projects.
 
 ## Release procedure
 
