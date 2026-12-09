@@ -67,6 +67,7 @@ async function main(){
  const all=new Map();let calls=0;
  try{
   for(const term of terms){
+   if(calls)await wait(delay);
    const first=await search(term,1);calls++;
    const pages=Math.min(5,Math.ceil(first.total/50));
    for(const p of first.parts){const x=mapPart(p);if(x)all.set(x.source_record_id,x);}
@@ -76,10 +77,15 @@ async function main(){
   const records=[...all.values()];
   console.log(JSON.stringify({mode:apply?'APPLY':'DRY_RUN',terms,calls,uniqueMouserPartNumbers:records.length,sample:records.slice(0,10).map(({source_payload,...x})=>x)},null,2));
   if(!apply){console.log('Simulación terminada: no se ha escrito en Supabase.');return;}
-  let count=0;
-  for(const record of records){await supa('rpc/equipment_catalog_upsert',{method:'POST',body:JSON.stringify({p:record})});count++;if(count%100===0)console.log('Enviados '+count+'/'+records.length);}
-  await supa('equipment_import_runs?id=eq.'+run.id,{method:'PATCH',body:JSON.stringify({status:'completed',records_seen:records.length,records_inserted:count,records_updated:0,records_skipped:0,finished_at:new Date().toISOString()})});
-  console.log('Importación finalizada: '+count+' referencias fuente.');
+  let processed=0,inserted=0,updated=0;
+  for(let i=0;i<records.length;i+=250){
+   const batch=records.slice(i,i+250);
+   const result=await supa('rpc/equipment_catalog_upsert_batch',{method:'POST',body:JSON.stringify({p_records:batch})});
+   processed+=Number(result.processed||0);inserted+=Number(result.inserted||0);updated+=Number(result.updated||0);
+   console.log('Lote '+(Math.floor(i/250)+1)+': '+processed+'/'+records.length);
+  }
+  await supa('equipment_import_runs?id=eq.'+run.id,{method:'PATCH',body:JSON.stringify({status:'completed',records_seen:records.length,records_inserted:inserted,records_updated:updated,records_skipped:0,finished_at:new Date().toISOString()})});
+  console.log(JSON.stringify({status:'completed',runId:run.id,processed,inserted,updated},null,2));
  }catch(e){
   if(apply&&run)await supa('equipment_import_runs?id=eq.'+run.id,{method:'PATCH',body:JSON.stringify({status:'partial',error_message:String(e.message).slice(0,900),finished_at:new Date().toISOString()})}).catch(()=>{});
   throw e;
