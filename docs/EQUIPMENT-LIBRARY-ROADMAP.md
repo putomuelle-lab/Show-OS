@@ -42,3 +42,8 @@ Build a searchable library of **1,000,000+ distinct equipment models/variants** 
 - Cable starter catalogue now includes manufacturer-referenced models from Canare (L-4E6S, L-4E6, L-2T2S, L-5CFB, L-4CFB), Belden (1694A, 1505A, 1855A) and Cordial (CPM FM 234). Technical facts are limited to what the linked manufacturer pages/datasheets publish; cable lengths, connectors, fire rating, electrical capacity and max transmission distances must be recorded per exact variant before operational calculations.
 - No million-record data load has happened. Current UI starter data remains a curated seed catalogue; family entries are not counted as verified exact SKUs.
 - Open Fixture Library adapter, manufacturer/distributor agreements, video/DJ source feeds, moderation, and production search UI are follow-up work.
+
+
+### Distribución eléctrica y fibra touring
+
+Se incorporan referencias de racks y distribución eléctrica profesional (DAS Audio RACK-EVENT-230 y familias Contrik Power Bars, Power Strips, Power Turtles, Power Container y Power Rack Xtreme), además de sistemas Neutrik opticalCON DUO, QUAD ADVANCED, LITE, breakout, paneles, limpieza y POWERSPLIT. También se añade la caja rack MTP de 12 fibras a seis opticalCON DUO. Las familias sin SKU único quedan identificadas como familias o con SKU pendiente; no se atribuyen amperajes, protecciones ni conectividades no publicados para cada variante.
