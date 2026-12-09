@@ -7,7 +7,8 @@
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0",
-    "test": "node --test"
+    "test": "node --test",
+    "catalog:audit": "node scripts/import-showos-curated-seed.mjs"
   },
   "dependencies": {
     "@vitejs/plugin-react": "^5.0.0",
