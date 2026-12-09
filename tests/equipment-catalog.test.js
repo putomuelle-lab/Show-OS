@@ -15,9 +15,9 @@ test('familias técnicas no se contabilizan como modelos/SKU exactos',()=>{
  const families=equipmentCatalog.filter(x=>getEquipmentRecordKind(x)==='family');
  const components=equipmentCatalog.filter(x=>getEquipmentRecordKind(x)==='component');
  const models=equipmentCatalog.filter(x=>['model','variant'].includes(getEquipmentRecordKind(x)));
- assert.equal(families.length,105);
+ assert.equal(families.length,106);
  assert.equal(components.length,15);
- assert.equal(models.length,70);
+ assert.equal(models.length,69);
  assert.ok(families.some(x=>x.category==='CABLE'));
  assert.ok(families.some(x=>x.category==='LX'||x.category==='LED'));
  assert.ok(equipmentCatalog.some(x=>x.category==='VIDEO'));
@@ -49,5 +49,6 @@ test('auditor detecta identificadores duplicados y categorías inválidas',()=>{
 test('la taxonomía no confunde familias genéricas ni componentes con SKU de equipo',()=>{
  assert.equal(getEquipmentRecordKind({brand:'Genérico',model:'HDMI'}),'family');
  assert.equal(getEquipmentRecordKind({brand:'Belden / Canare / equivalente',model:'SDI 12G'}),'family');
+ assert.equal(getEquipmentRecordKind({brand:'Neutrik',model:'speakON NL2/NL4/NL8'}),'family');
  assert.equal(getEquipmentRecordKind({brand:'Neutrik',model:'NC3MXX',type:'Conector XLR macho cable'}),'component');
 });
