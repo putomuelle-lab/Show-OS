@@ -61,12 +61,18 @@ function mapHardware(path,raw,manufacturerNames,commit){
  const productUrl=safeUrl(raw.url);
  const sourceUrl='https://github.com/'+repo+'/blob/'+commit+'/'+path;
  const rawUrl='https://raw.githubusercontent.com/'+repo+'/'+commit+'/'+path;
+ const compactIo=(raw.io||[]).slice(0,80).map(port=>({name:port.name||null,signalFlow:port.signalFlow||null,category:port.category||null,type:port.type||null,connection:port.connection||null,maxConnections:port.maxConnections??null,position:port.position||null}));
  const payload={
   upstream_id:raw.id||null,manufacturer_slug:manufacturerSlug,primary_category:raw.primaryCategory||null,
-  categories:raw.categories||[],description:raw.description||null,details:raw.details||null,
-  specs:raw.specs||null,io:raw.io||[],prices:raw.prices||[],release_date:raw.releaseDate||null,
+  categories:(raw.categories||[]).slice(0,30),description:String(raw.description||'').slice(0,1500),
+  details:String(raw.details||'').slice(0,3500),specs:String(raw.specs||'').slice(0,5000),
+  io:compactIo,prices:(raw.prices||[]).slice(0,8),release_date:raw.releaseDate||null,
   identifiers:raw.identifiers||null,source_file:path,source_commit:commit
  };
+ if(Buffer.byteLength(JSON.stringify(payload))>15000){
+  payload.details=payload.details.slice(0,1200);payload.specs=payload.specs.slice(0,2200);payload.io=payload.io.slice(0,30);
+ }
+ if(Buffer.byteLength(JSON.stringify(payload))>16384)throw Error('source_payload supera 16 KiB: '+path);
  const sourceSpecs=[];
  if(typeof raw.specs==='string'&&raw.specs.trim())sourceSpecs.push({spec_key:'aureo_specs_text',spec_value:raw.specs.trim()});
  if(Array.isArray(raw.io)&&raw.io.length)sourceSpecs.push({spec_key:'aureo_io',spec_value:raw.io});
