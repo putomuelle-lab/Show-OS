@@ -7,7 +7,13 @@
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0",
-    "test": "node --test"
+    "test": "node --test",
+    "catalog:audit": "node scripts/import-showos-curated-seed.mjs",
+    "catalog:seed:dry-run": "node scripts/import-showos-curated-seed.mjs",
+    "catalog:ofl:dry-run": "node scripts/import-open-fixture-library.mjs",
+    "catalog:gdtf:dry-run": "node scripts/import-gdtf-catalog.mjs",
+    "catalog:aureo:dry-run": "AUREO_SAMPLE_LIMIT=250 node scripts/import-aureo-catalog.mjs",
+    "catalog:db-audit": "node scripts/audit-equipment-catalog.mjs"
   },
   "dependencies": {
     "@vitejs/plugin-react": "^5.0.0",
@@ -15,7 +21,8 @@
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "lucide-react": "^0.468.0",
-    "@supabase/supabase-js": "^2.89.0"
+    "@supabase/supabase-js": "^2.89.0",
+    "yaml": "^2.8.1"
   },
   "devDependencies": {}
 }

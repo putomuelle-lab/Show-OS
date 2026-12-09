@@ -3,13 +3,15 @@ name: SHOW OS - Validación
 on:
   workflow_dispatch:
   push:
-    branches: [main, "setup/**", "feature/av-design-pro-suite-20261207"]
+    branches: [main, "setup/**", "feature/**"]
   pull_request:
-    branches: [main]
+    branches: [main, "feature/**"]
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v7
@@ -17,4 +19,14 @@ jobs:
           node-version: 24
       - run: npm install
       - run: npm test
+      - run: bash -n scripts/configure-catalog-secrets.sh
+      - run: node --check scripts/audit-equipment-catalog.mjs
+      - run: node --check scripts/import-open-fixture-library.mjs
+      - run: node --check scripts/import-aureo-catalog.mjs
+      - run: node --check scripts/import-gdtf-catalog.mjs
+      - run: node --check scripts/import-mouser-search.mjs
+      - run: node --check scripts/import-equipment-csv.mjs
+      - run: npm run catalog:seed:dry-run
+      - run: npm run catalog:ofl:dry-run
+      - run: npm run catalog:aureo:dry-run
       - run: npm run build
