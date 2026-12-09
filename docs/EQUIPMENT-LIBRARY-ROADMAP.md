@@ -102,3 +102,6 @@ Se amplía el catálogo con stageboxes Dante (Yamaha Tio1608-D2, Rio3224-D3 y Al
 
 ### One-time secret setup
 The repository connection cannot create GitHub Actions secrets. On the user's Termux device, run `bash scripts/configure-catalog-secrets.sh` after authenticating GitHub CLI with repository Actions/Secrets permission. The script prompts for the Supabase project URL and service-role key with hidden input, pipes each directly to `gh secret set`, and unsets shell variables. Never paste the service-role key into chat, commit it, or add it to frontend environment variables.
+
+### Migration reproducibility check
+All 13 equipment-related migration files are named with the exact versions recorded by Supabase. A comparison of the repository migration directory against `supabase_migrations.schema_migrations` returned **0 missing files and 0 unapplied files**. This prevents a fresh environment from replaying duplicate migrations under different version numbers.
