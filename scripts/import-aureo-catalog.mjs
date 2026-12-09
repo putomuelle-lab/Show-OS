@@ -47,7 +47,7 @@ function mapCategory(raw){
  const tags=new Set([raw.primaryCategory,...(raw.categories||[])].filter(Boolean).map(x=>String(x).toLowerCase()));
  if(tags.has('cable'))return 'CABLE';
  if([...tags].some(x=>['dj','dj-controller','dj-mixer','turntable','dj-software'].includes(x)))return 'DJ';
- const sound=new Set(['speaker','subwoofer','microphone','mixer','console','amplifier','power-amp','speaker-management','audio-interface','studio-monitor','monitor','headphones','in-ear-monitors','iem','headphone-amp','di-box','preamp','outboard','portable-recorder','field-recorder','mic-stand','headset','rack-mount','power-conditioner','patch-bay','summning-mixer','summning-mixer']);
+ const sound=new Set(['speaker','subwoofer','microphone','mixer','console','amplifier','power-amp','speaker-management','audio-interface','studio-monitor','monitor','headphones','in-ear-monitors','iem','headphone-amp','di-box','preamp','outboard','portable-recorder','field-recorder','mic-stand','headset','rack-mount','power-conditioner','patch-bay','summing-mixer']);
  if([...tags].some(x=>sound.has(x)))return 'SO';
  return null;
 }
