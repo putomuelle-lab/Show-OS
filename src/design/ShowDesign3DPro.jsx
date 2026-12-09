@@ -4,8 +4,8 @@ import {equipmentCatalog} from './showDesignCatalog.js';
 const panel={background:'#191c1f',border:'1px solid #30353a',borderRadius:14,padding:16};
 const field={display:'grid',gap:5,fontSize:12,color:'#bfc5cb'};
 const input={width:'100%',boxSizing:'border-box',background:'#101315',color:'#f3f4f5',border:'1px solid #3b4248',borderRadius:8,padding:'9px 10px'};
-const categories=['TODOS','LX','SO','VIDEO','DJ','LED'];
-const defaults={SO:{w:1.2,d:0.8},LX:{w:0.6,d:0.6},LED:{w:0.5,d:0.5},VIDEO:{w:1,d:0.7},DJ:{w:0.5,d:0.5}};
+const categories=['TODOS','LX','SO','VIDEO','DJ','LED','CABLE'];
+const defaults={SO:{w:1.2,d:0.8},LX:{w:0.6,d:0.6},LED:{w:0.5,d:0.5},VIDEO:{w:1,d:0.7},DJ:{w:0.5,d:0.5},CABLE:{w:1,d:0.15}};
 const fmt=n=>Number(n||0).toLocaleString('es-ES',{maximumFractionDigits:2});
 const mapProduct=row=>({id:row.id,brand:row.brand,model:row.model,category:row.category,type:row.equipment_type,origin:row.country_of_origin||'Origen no verificado',year:row.release_year,source:row.manufacturer_url,spec:row.description||row.product_family||row.verification_status});
 export function ShowDesign3DPro({supabase}) {
@@ -41,7 +41,7 @@ export function ShowDesign3DPro({supabase}) {
  const add=gear=>{const d=defaults[gear.category]||{w:1,d:1};const item={uid:Date.now()+Math.random(),catalogId:gear.id,category:gear.category,label:gear.brand+' '+gear.model,x:Math.max(0,(Number(project.stageW)-d.w)/2),y:Math.max(0,(Number(project.stageD)-d.d)/2),w:d.w,d:d.d,qty:1,angle:0};setPlaced(old=>[...old,item]);setSelected(item.uid);};
  const edit=(key,value)=>setPlaced(old=>old.map(x=>x.uid===selected?{...x,[key]:value}:x));
  const current=placed.find(x=>x.uid===selected);
- const totals=useMemo(()=>({SO:placed.filter(x=>x.category==='SO').reduce((a,x)=>a+Number(x.qty),0),LX:placed.filter(x=>x.category==='LX').reduce((a,x)=>a+Number(x.qty),0),VIDEO:placed.filter(x=>x.category==='VIDEO').reduce((a,x)=>a+Number(x.qty),0),DJ:placed.filter(x=>x.category==='DJ').reduce((a,x)=>a+Number(x.qty),0),LED:placed.filter(x=>x.category==='LED').reduce((a,x)=>a+Number(x.qty),0)}),[placed]);
+ const totals=useMemo(()=>({SO:placed.filter(x=>x.category==='SO').reduce((a,x)=>a+Number(x.qty),0),LX:placed.filter(x=>x.category==='LX').reduce((a,x)=>a+Number(x.qty),0),VIDEO:placed.filter(x=>x.category==='VIDEO').reduce((a,x)=>a+Number(x.qty),0),DJ:placed.filter(x=>x.category==='DJ').reduce((a,x)=>a+Number(x.qty),0),CABLE:placed.filter(x=>x.category==='CABLE').reduce((a,x)=>a+Number(x.qty),0),LED:placed.filter(x=>x.category==='LED').reduce((a,x)=>a+Number(x.qty),0)}),[placed]);
  const scale=Math.min(34,620/Math.max(1,Number(project.stageW)),360/Math.max(1,Number(project.stageD)));
  const within=x=>x.x>=0&&x.y>=0&&Number(x.x)+Number(x.w)<=Number(project.stageW)&&Number(x.y)+Number(x.d)<=Number(project.stageD);
  return <section style={{display:'grid',gap:14}}>
@@ -64,7 +64,7 @@ export function ShowDesign3DPro({supabase}) {
     </article>)}</div>
     {supabase&&remoteCount>50&&<div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginTop:10}}><button disabled={page===0||loading} onClick={()=>setPage(p=>Math.max(0,p-1))}>Anterior</button><small style={{color:'#aeb6bd'}}>Página {page+1} / {Math.max(1,Math.ceil(remoteCount/50))}</small><button disabled={(page+1)*50>=remoteCount||loading} onClick={()=>setPage(p=>p+1)}>Siguiente</button></div>}
    </section>
-   <section style={panel}><h3 style={{marginTop:0}}>Plano de implantación · vista superior</h3><div style={{display:'flex',gap:12,flexWrap:'wrap',fontSize:11,color:'#aeb6bd',marginBottom:8}}><span>SO: {totals.SO}</span><span>LX: {totals.LX}</span><span>Vídeo: {totals.VIDEO+totals.LED}</span><span>DJ: {totals.DJ}</span><span>Total: {placed.reduce((a,x)=>a+Number(x.qty),0)}</span></div>
+   <section style={panel}><h3 style={{marginTop:0}}>Plano de implantación · vista superior</h3><div style={{display:'flex',gap:12,flexWrap:'wrap',fontSize:11,color:'#aeb6bd',marginBottom:8}}><span>SO: {totals.SO}</span><span>LX: {totals.LX}</span><span>Vídeo: {totals.VIDEO+totals.LED}</span><span>DJ: {totals.DJ}</span><span>Cables: {totals.CABLE}</span><span>Total: {placed.reduce((a,x)=>a+Number(x.qty),0)}</span></div>
     <div style={{background:'#0c1012',border:'1px solid #454d54',borderRadius:8,padding:8,overflow:'auto'}}><div style={{position:'relative',width:Number(project.stageW)*scale,height:Number(project.stageD)*scale,minWidth:180,backgroundImage:'linear-gradient(#293137 1px,transparent 1px),linear-gradient(90deg,#293137 1px,transparent 1px)',backgroundSize:(scale)+'px '+(scale)+'px',border:'1px solid #66717a',boxSizing:'content-box'}}>
      <div style={{position:'absolute',top:3,left:5,fontSize:10,color:'#aeb6bd'}}>FONDO / ESCENARIO</div>
      {placed.map(x=><button key={x.uid} onClick={()=>setSelected(x.uid)} title={x.label} style={{position:'absolute',left:Number(x.x)*scale,top:Number(x.y)*scale,width:Math.max(15,Number(x.w)*scale),height:Math.max(15,Number(x.d)*scale),background:x.category==='SO'?'#286b89':x.category==='LX'?'#9b6b27':x.category==='DJ'?'#277b60':'#5e4d9d',border:selected===x.uid?'2px solid white':'1px solid #d5dbe0',borderRadius:4,color:'white',fontSize:9,overflow:'hidden',padding:2,transform:'rotate('+x.angle+'deg)'}}>{x.category} · {x.qty}</button>)}
