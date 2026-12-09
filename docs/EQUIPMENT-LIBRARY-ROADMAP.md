@@ -47,3 +47,8 @@ Build a searchable library of **1,000,000+ distinct equipment models/variants** 
 ### Distribución eléctrica y fibra touring
 
 Se incorporan referencias de racks y distribución eléctrica profesional (DAS Audio RACK-EVENT-230 y familias Contrik Power Bars, Power Strips, Power Turtles, Power Container y Power Rack Xtreme), además de sistemas Neutrik opticalCON DUO, QUAD ADVANCED, LITE, breakout, paneles, limpieza y POWERSPLIT. También se añade la caja rack MTP de 12 fibras a seis opticalCON DUO. Las familias sin SKU único quedan identificadas como familias o con SKU pendiente; no se atribuyen amperajes, protecciones ni conectividades no publicados para cada variante.
+
+
+### Stageboxes, patch de audio e intercom
+
+Se amplía el catálogo con stageboxes Dante (Yamaha Tio1608-D2, Rio3224-D3 y Allen & Heath DT168), expansores DX (DX168), stageboxes AES50 (Behringer S32 y Midas DL32), la stagebox pasiva multiformato Neutrik NA-4I4O-AES72, racks de patch Digi Rack Box de Pinanson y equipos de intercom Riedel Artist-1024 y StageLink NSA-003A/004A/006A/007A. Las fichas separan audio digital por protocolo, E/S analógicas, interfaces pasivas y matrices/intercom. Las referencias de configuración a medida y revisiones pendientes no se tratan como SKU cerrados.
