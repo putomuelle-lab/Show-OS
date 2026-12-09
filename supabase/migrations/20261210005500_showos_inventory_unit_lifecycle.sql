@@ -38,7 +38,7 @@ begin
     end if;
     return new;
   end if;
-  if old.serial_number is not null and new.status is distinct from old.status
+  if (old.serial_number is not null or new.serial_number is not null) and new.status is distinct from old.status
      and current_setting('showos.allow_unit_status_transition',true) is distinct from 'on' then
     raise exception 'Serialised asset status must be changed through the audited lifecycle RPC'
       using errcode='42501';
