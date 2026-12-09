@@ -1,12 +1,15 @@
 -- SHOW OS · Projects and delivery tracking
 -- Depends on showos_events and showos_companies migrations.
+create unique index if not exists showos_companies_id_user_unique on public.showos_companies (id, user_id);
+create unique index if not exists showos_events_id_user_unique on public.showos_events (id, user_id);
+
 create table if not exists public.showos_projects (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
   name text not null check (char_length(btrim(name)) between 2 and 180),
   project_code text check (project_code is null or char_length(btrim(project_code)) between 1 and 60),
-  company_id uuid references public.showos_companies(id) on delete set null,
-  event_id uuid references public.showos_events(id) on delete set null,
+  company_id uuid,
+  event_id uuid,
   status text not null default 'planning'
     check (status in ('planning','active','on_hold','completed','cancelled')),
   priority text not null default 'normal'
@@ -17,7 +20,9 @@ create table if not exists public.showos_projects (
   notes text check (notes is null or char_length(notes) <= 5000),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  constraint showos_projects_due_after_start check (due_at is null or starts_at is null or due_at >= starts_at)
+  constraint showos_projects_due_after_start check (due_at is null or starts_at is null or due_at >= starts_at),
+  constraint showos_projects_company_owner_fk foreign key (company_id, user_id) references public.showos_companies(id, user_id),
+  constraint showos_projects_event_owner_fk foreign key (event_id, user_id) references public.showos_events(id, user_id)
 );
 
 create unique index if not exists showos_projects_user_code_unique
