@@ -90,10 +90,24 @@ begin
     select 1 from public.showos_events where id=p_event_id and user_id=auth.uid()
   ) then raise exception 'Event must belong to the same user' using errcode='23503'; end if;
 
-  select coalesce(sum(quantity),0)::integer into already_reserved
-  from public.showos_inventory_reservations
-  where item_id=p_item_id and user_id=auth.uid() and status='reserved'
-    and tstzrange(starts_at,ends_at,'[)') && tstzrange(p_starts_at,p_ends_at,'[)');
+  -- Evaluate peak concurrent occupancy, not the sum of every reservation
+  -- that touches any part of the requested interval.
+  select coalesce(max(coalesce(occupied.units,0)),0)::integer into already_reserved
+  from (
+    select p_starts_at as point
+    union
+    select starts_at
+    from public.showos_inventory_reservations
+    where item_id=p_item_id and user_id=auth.uid() and status='reserved'
+      and starts_at > p_starts_at and starts_at < p_ends_at
+      and ends_at > p_starts_at
+  ) points
+  left join lateral (
+    select sum(r.quantity)::integer as units
+    from public.showos_inventory_reservations r
+    where r.item_id=p_item_id and r.user_id=auth.uid() and r.status='reserved'
+      and r.starts_at <= points.point and r.ends_at > points.point
+  ) occupied on true;
 
   if already_reserved + p_quantity > item_row.quantity then
     raise exception 'Reservation exceeds available stock for this time window' using errcode='23514';
