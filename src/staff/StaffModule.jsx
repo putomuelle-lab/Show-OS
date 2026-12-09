@@ -14,6 +14,7 @@ export function StaffModule({session}){
   const [assignments,setAssignments]=useState([]);
   const [assignmentForm,setAssignmentForm]=useState({staff_id:'',event_id:'',starts_at:'',ends_at:'',assigned_role:'',notes:''});
   const [assignmentBusy,setAssignmentBusy]=useState(false);
+  const [weekOffset,setWeekOffset]=useState(0);
   const [loading,setLoading]=useState(false);
   const [saving,setSaving]=useState(false);
   const [error,setError]=useState('');
@@ -38,6 +39,21 @@ export function StaffModule({session}){
     setLoading(false);
   };
   useEffect(()=>{load();},[session?.user?.id]);
+
+  const weekDays=useMemo(()=>{
+    const monday=new Date();
+    monday.setHours(0,0,0,0);
+    monday.setDate(monday.getDate()-((monday.getDay()+6)%7)+(weekOffset*7));
+    return Array.from({length:7},(_,index)=>{
+      const date=new Date(monday);date.setDate(monday.getDate()+index);
+      const next=new Date(date);next.setDate(date.getDate()+1);
+      const items=assignments.filter(item=>item.status==='assigned'&&new Date(item.starts_at)<next&&new Date(item.ends_at)>date)
+        .sort((a,b)=>new Date(a.starts_at)-new Date(b.starts_at));
+      return {date,items};
+    });
+  },[assignments,weekOffset]);
+  const weekLabel=weekDays.length?weekDays[0].date.toLocaleDateString('es-ES',{day:'2-digit',month:'short'})+' — '+weekDays[6].date.toLocaleDateString('es-ES',{day:'2-digit',month:'short',year:'numeric'}):'';
+  const timeLabel=value=>new Date(value).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
 
   const filtered=useMemo(()=>staff.filter(item=>{
     const term=[item.full_name,item.professional_role,item.email,item.phone,...(item.skills||[]),...(item.certifications||[])].filter(Boolean).join(' ').toLocaleLowerCase();
@@ -133,6 +149,26 @@ export function StaffModule({session}){
         <label className="crm-wide">Notas<textarea rows={2} maxLength={1000} value={assignmentForm.notes} onChange={e=>setAssignmentForm({...assignmentForm,notes:e.target.value})}/></label>
       </div><div className="crm-form-actions"><button className="primary-btn" disabled={assignmentBusy||!staff.some(item=>item.status!=='unavailable')||!events.length}>{assignmentBusy?'Comprobando disponibilidad…':'Crear asignación'}</button></div></form>
       <div className="crm-foot">Turnos recientes (máximo 150) · Un profesional no puede tener dos asignaciones activas solapadas.</div>
+      <div className="staff-week-heading">
+        <div><span className="eyebrow">CUADRANTE SEMANAL</span><h3>{weekLabel}</h3></div>
+        <div className="crm-toolbar-actions"><button type="button" className="crm-cancel" onClick={()=>setWeekOffset(value=>value-1)}>← Anterior</button><button type="button" className="crm-cancel" onClick={()=>setWeekOffset(0)}>Esta semana</button><button type="button" className="crm-cancel" onClick={()=>setWeekOffset(value=>value+1)}>Siguiente →</button></div>
+      </div>
+      <div className="staff-week-grid">
+        {weekDays.map(day=><section className="staff-week-day" key={day.date.toISOString()}>
+          <h4>{day.date.toLocaleDateString('es-ES',{weekday:'short',day:'2-digit',month:'short'})}</h4>
+          {!day.items.length?<p className="event-duration">Sin turnos</p>:day.items.map(item=>{
+            const member=staff.find(x=>x.id===item.staff_id);
+            const eventItem=events.find(x=>x.id===item.event_id);
+            return <article className="staff-shift" key={item.id}>
+              <b>{member?.full_name||'Profesional'}</b>
+              <span>{eventItem?.title||'Evento'}</span>
+              <small>{timeLabel(item.starts_at)}–{timeLabel(item.ends_at)}</small>
+              <small>{item.assigned_role}</small>
+            </article>;
+          })}
+        </section>)}
+      </div>
+
       {!assignments.length?<div className="crm-empty">Todavía no hay asignaciones.</div>:<div className="crm-table-wrap"><table className="crm-table"><thead><tr><th>PROFESIONAL</th><th>EVENTO</th><th>FUNCIÓN</th><th>INICIO</th><th>FIN</th><th>ESTADO</th><th>ACCIÓN</th></tr></thead><tbody>
         {assignments.map(item=>{const member=staff.find(x=>x.id===item.staff_id);const eventItem=events.find(x=>x.id===item.event_id);const ended=new Date(item.ends_at)<=new Date();return <tr key={item.id}><td>{member?.full_name||'Profesional'}</td><td>{eventItem?.title||'—'}</td><td>{item.assigned_role}</td><td>{new Date(item.starts_at).toLocaleString('es-ES')}</td><td>{new Date(item.ends_at).toLocaleString('es-ES')}</td><td><span className="crm-type">{item.status==='cancelled'?'Cancelada':ended?'Finalizada por fecha':'Asignado'}</span></td><td>{item.status==='assigned'&&<button className="crm-delete" onClick={()=>cancelAssignment(item.id)}>Cancelar</button>}</td></tr>;})}
       </tbody></table></div>}
