@@ -34,13 +34,13 @@ function humanize(slug){
 function canonicalKey(brand,model){
  return (brand+'|'+model+'||').toLowerCase().replace(/[^a-z0-9|]/g,'');
 }
-function mapFixture(path,raw,commit){
+function mapFixture(path,raw,rawText,commit){
  const slug=path.split('/')[1]||'unknown';
  const brand=String(raw.manufacturer||raw.manufacturerName||humanize(slug)).trim();
  const model=String(raw.name||raw.shortName||'').trim();
  if(!brand||!model)throw Error('Fixture sin identidad: '+path);
- const rawUrl='https://raw.githubusercontent.com/'+repo+'/'+ref+'/'+path;
- const sourceUrl='https://github.com/'+repo+'/blob/'+ref+'/'+path;
+ const rawUrl='https://raw.githubusercontent.com/'+repo+'/'+commit+'/'+path;
+ const sourceUrl='https://github.com/'+repo+'/blob/'+commit+'/'+path;
  const categoryText=(raw.categories||[]).join(' ').toLowerCase();
  const type=/laser/.test(categoryText)?'Láser':/strobe/.test(categoryText)?'Estrobo':'Fixture de iluminación';
  return {
@@ -53,7 +53,7 @@ function mapFixture(path,raw,commit){
   },
   profile:{
    path,brand,model,profile_type:'DMX',profile_name:model,profile_version:commit,
-   download_url:rawUrl,checksum_sha256:createHash('sha256').update(JSON.stringify(raw)).digest('hex'),
+   download_url:rawUrl,checksum_sha256:createHash('sha256').update(rawText).digest('hex'),
    license_name:'MIT License · Open Fixture Library',
    canonical_key:canonicalKey(brand,model)
   }
@@ -66,15 +66,17 @@ async function supa(path,options={}){
  return body?JSON.parse(body):null;
 }
 async function main(){
- const license=await fetchText('https://raw.githubusercontent.com/'+repo+'/'+ref+'/LICENSE');
- if(!license.startsWith('MIT License'))throw Error('La licencia upstream no coincide con MIT; importación bloqueada.');
  const tree=await fetchJson('https://api.github.com/repos/'+repo+'/git/trees/'+ref+'?recursive=1');
+ const license=await fetchText('https://raw.githubusercontent.com/'+repo+'/'+tree.sha+'/LICENSE');
+ if(!license.startsWith('MIT License'))throw Error('La licencia upstream no coincide con MIT; importación bloqueada.');
  if(tree.truncated)throw Error('El árbol GitHub está truncado; no se puede certificar el inventario completo.');
  const files=(tree.tree||[]).filter(x=>x.type==='blob'&&x.path.startsWith('fixtures/')&&x.path.endsWith('.json'));
  if(!files.length)throw Error('No se encontraron fixtures JSON.');
  const fetched=await pool(files,8,async file=>{
-  const raw=await fetchJson('https://raw.githubusercontent.com/'+repo+'/'+ref+'/'+file.path);
-  return mapFixture(file.path,raw,tree.sha);
+  const rawUrl='https://raw.githubusercontent.com/'+repo+'/'+tree.sha+'/'+file.path;
+  const rawText=await fetchText(rawUrl);
+  const raw=JSON.parse(rawText);
+  return mapFixture(file.path,raw,rawText,tree.sha);
  });
  const products=fetched.map(x=>x.product);
  const profiles=fetched.map(x=>x.profile);
