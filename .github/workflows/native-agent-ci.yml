@@ -5,6 +5,7 @@ on:
       - "native-agent/**"
       - "docs/**"
       - "src/**"
+      - "supabase/**"
       - "package.json"
       - "package-lock.json"
       - ".github/workflows/native-agent-ci.yml"
