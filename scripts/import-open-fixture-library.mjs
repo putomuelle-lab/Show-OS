@@ -11,7 +11,7 @@
 import {createHash} from 'node:crypto';
 const apply=process.env.APPLY_IMPORT==='true';
 const repo='OpenLightingProject/open-fixture-library';
-const ref=process.env.OFL_REF||'master';
+const ref=process.env.OFL_REF||'68c0d30dc01adf4897a7a7bfbffbb5547d5af974';
 const sourceKey='open-fixture-library';
 const supabaseUrl=process.env.SUPABASE_URL;
 const serviceKey=process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -104,7 +104,7 @@ async function main(){
   for(let i=0;i<profiles.length;i+=100){
    const batch=profiles.slice(i,i+100);
    const keys=[...new Set(batch.map(x=>x.canonical_key))];
-   const query='equipment_products?canonical_key=in.('+keys.join(',')+')&select=id,canonical_key';
+   const query='equipment_products?canonical_key=in.('+keys.map(encodeURIComponent).join(',')+')&select=id,canonical_key';
    const found=await supa(query);
    const idByKey=new Map(found.map(x=>[x.canonical_key,x.id]));
    const payload=batch.map(x=>{
