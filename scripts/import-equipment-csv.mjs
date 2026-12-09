@@ -38,7 +38,7 @@ function normalize(r){
  return {record:{brand:r.brand,model:r.model,variant:r.variant||null,revision:r.revision||null,category:cat,
   equipment_type:r.equipment_type,product_family:r.product_family||null,release_year:r.release_year?+r.release_year:null,
   country_of_origin:r.country_of_origin||null,description:r.description||null,manufacturer_url:urlOk(r.manufacturer_url),
-  source_key:sourceKey,source_record_id:r.source_record_id,source_url:urlOk(r.source_url),source_license:r.source_license||null,
+  source_key:sourceKey,source_record_id:r.source_record_id,source_url:urlOk(r.source_url),source_license:r.source_license||src[0].license_name+' · '+src[0].license_url,
   source_payload:Object.fromEntries(Object.entries(r).filter(([k])=>!k.startsWith('__')))}};
 }
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -51,8 +51,9 @@ async function main(){
  if(errors.length||dupes.length)throw Error('Importación bloqueada: corrige errores y source_record_id duplicados.');
  const headers={apikey:serviceKey,Authorization:'Bearer '+serviceKey,'Content-Type':'application/json',Prefer:'return=representation'};
  async function api(path,options={}){const res=await fetch(supabaseUrl.replace(/\/$/,'')+'/rest/v1/'+path,{...options,headers:{...headers,...options.headers}});const body=await res.text();if(!res.ok)throw Error('Supabase '+res.status+': '+body.slice(0,600));return body?JSON.parse(body):null;}
- const src=await api('equipment_sources?source_key=eq.'+encodeURIComponent(sourceKey)+'&select=id,enabled,reuse_policy');
+ const src=await api('equipment_sources?source_key=eq.'+encodeURIComponent(sourceKey)+'&select=id,enabled,reuse_policy,license_name,license_url');
  if(!src.length||!src[0].enabled||!['open','attribution','licensed'].includes(src[0].reuse_policy))throw Error('Fuente no autorizada: debe estar habilitada y tener licencia open, attribution o licensed.');
+ if(!src[0].license_name||!src[0].license_url)throw Error('La fuente debe tener nombre de licencia y URL de términos registrados.');
  const run=(await api('equipment_import_runs',{method:'POST',body:JSON.stringify({source_id:src[0].id,status:'running'})}))[0];
  let processed=0,inserted=0,updated=0;
  try{
