@@ -9,6 +9,7 @@ function safeEqual(a, b) {
   const left = Buffer.from(String(a)), right = Buffer.from(String(b));
   return left.length === right.length && timingSafeEqual(left, right);
 }
+function bearer(req) { return (req.headers.authorization || "").replace(/^Bearer\\s+/i, ""); }
 
 export function createBrowserService({ browser, token, allowedHosts, allowedOrigins = [], maxBodyBytes = 8192, store = null, resolveHost } = {}) {
   if (!browser) throw new TypeError("browser instance required");
@@ -38,23 +39,62 @@ export function createBrowserService({ browser, token, allowedHosts, allowedOrig
         res.writeHead(403); res.end(JSON.stringify({ error: "Origin not allowlisted" })); return;
       }
       res.setHeader("Access-Control-Allow-Origin", origin);
-      res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+      res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS, DELETE");
       res.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type");
       res.setHeader("Access-Control-Allow-Private-Network", "true");
       res.setHeader("Access-Control-Max-Age", "600");
       res.setHeader("Vary", "Origin");
     }
-    if (req.method === "OPTIONS" && req.url === "/v1/read") {
+    const preflightPath = ["/v1/read", "/v1/pairing/code", "/v1/pairing/exchange"].includes(req.url);
+    if (req.method === "OPTIONS" && preflightPath) {
       if (!origin) { res.writeHead(403); res.end(JSON.stringify({ error: "Explicit allowlisted Origin required" })); return; }
       res.writeHead(204); res.end(); return;
     }
     if (req.method === "GET" && req.url === "/health") {
       res.writeHead(200); res.end(JSON.stringify({ ok: true, service: "showos-readonly-browser", mode: "read_only", protocol: "showos-agent/v1" })); return;
     }
+    const masterAuthorized = safeEqual(bearer(req), token);
+    const readJson = async () => {
+      if (!(req.headers["content-type"] || "").toLowerCase().includes("application/json")) throw Object.assign(new Error("Content-Type must be application/json"), { status: 415 });
+      let raw = "";
+      for await (const chunk of req) {
+        raw += chunk.toString("utf8");
+        if (Buffer.byteLength(raw) > maxBodyBytes) throw Object.assign(new Error("Request too large"), { status: 413 });
+      }
+      try { return JSON.parse(raw); } catch { throw Object.assign(new Error("Invalid JSON"), { status: 400 }); }
+    };
+    if (req.method === "POST" && req.url === "/v1/pairing/code") {
+      if (!masterAuthorized) { res.writeHead(401); res.end(JSON.stringify({ error: "Unauthorized" })); return; }
+      if (!pairing) { res.writeHead(503); res.end(JSON.stringify({ error: "Persistent pairing store unavailable" })); return; }
+      const issued = pairing.issueCode();
+      res.writeHead(201); res.end(JSON.stringify({ code: issued.code, expiresAt: issued.expiresAt, singleUse: true })); return;
+    }
+    if (req.method === "POST" && req.url === "/v1/pairing/exchange") {
+      if (!origin || !allowedOrigins.includes(origin)) { res.writeHead(403); res.end(JSON.stringify({ error: "Allowlisted browser Origin required" })); return; }
+      if (!pairing) { res.writeHead(503); res.end(JSON.stringify({ error: "Persistent pairing store unavailable" })); return; }
+      try {
+        const body = await readJson();
+        const device = pairing.exchange({ code: body?.code, deviceName: body?.deviceName });
+        res.writeHead(201); res.end(JSON.stringify(device)); return;
+      } catch (error) {
+        res.writeHead(error.status || 401); res.end(JSON.stringify({ error: error.status ? error.message : "Invalid or expired pairing code" })); return;
+      }
+    }
+    if (req.method === "GET" && req.url === "/v1/devices") {
+      if (!masterAuthorized || !pairing) { res.writeHead(401); res.end(JSON.stringify({ error: "Unauthorized" })); return; }
+      res.writeHead(200); res.end(JSON.stringify({ devices: pairing.list() })); return;
+    }
+    const revokeMatch = req.method === "DELETE" && req.url.match(/^\\/v1\\/devices\\/([0-9a-f-]{36})$/i);
+    if (revokeMatch) {
+      if (!masterAuthorized || !pairing) { res.writeHead(401); res.end(JSON.stringify({ error: "Unauthorized" })); return; }
+      const revoked = pairing.revoke(revokeMatch[1]);
+      res.writeHead(revoked ? 200 : 404); res.end(JSON.stringify({ revoked })); return;
+    }
     if (req.method !== "POST" || req.url !== "/v1/read") {
       res.writeHead(404); res.end(JSON.stringify({ error: "Not found" })); return;
     }
-    if (!safeEqual((req.headers.authorization || "").replace(/^Bearer\s+/i, ""), token)) {
+    const device = !masterAuthorized && pairing ? pairing.authenticate(bearer(req)) : null;
+    if (!masterAuthorized && !device?.scopes.includes("browser:read")) {
       res.writeHead(401); res.end(JSON.stringify({ error: "Unauthorized" })); return;
     }
     try {
