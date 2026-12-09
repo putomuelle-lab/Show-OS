@@ -45,10 +45,11 @@ The bridge binds only to `127.0.0.1`, requires `SHOWOS_AGENT_TOKEN`, and does no
 - Taxonomía maestra y reglas de clasificación: `docs/EQUIPMENT-TAXONOMY.md`.
 - Estado, fuentes, licencias y plan de crecimiento: `docs/EQUIPMENT-LIBRARY-ROADMAP.md`.
 - Base de datos: migraciones `supabase/migrations/*equipment*.sql`.
-- Importadores: `scripts/import-showos-curated-seed.mjs`, `scripts/import-open-fixture-library.mjs`, `scripts/import-equipment-csv.mjs`, `scripts/import-mouser-search.mjs` y `scripts/import-gdtf-catalog.mjs`.
-- Auditoría local sin escritura: `npm run catalog:seed:dry-run` y `npm run catalog:ofl:dry-run`.
+- Importadores: `scripts/import-showos-curated-seed.mjs`, `scripts/import-open-fixture-library.mjs`, `scripts/import-equipment-csv.mjs`, `scripts/import-mouser-search.mjs`, `scripts/import-gdtf-catalog.mjs` y `scripts/import-aureo-catalog.mjs`.
+- Auditoría local sin escritura: `npm run catalog:seed:dry-run`, `npm run catalog:ofl:dry-run` y `npm run catalog:aureo:dry-run` (muestra determinista de 250 fichas).
 - Todas las importaciones externas empiezan en dry-run. Para escribir se exige `APPLY_IMPORT=true`, credenciales de servidor y una fuente habilitada con política de reutilización aprobada.
 - Open Fixture Library: 666 perfiles DMX detectados en dry-run bajo licencia MIT; el workflow dedicado registra productos y perfiles con URLs y SHA-256, sin copiar el repositorio completo.
+- Aureo: fuente de datos hardware CC0 1.0 habilitada. El importador procesa solo sonido profesional, DJ y cable; excluye software, plugins e instrumentos ajenos al uso técnico. Dry-run completo e importación requieren `AUREO_FULL_IMPORT=true`; escritura adicionalmente requiere `APPLY_IMPORT=true` y credenciales de servidor. Workflow: `SHOW OS · Importación Aureo CC0`.
 - Para ejecutar la importación OFL: configurar los secretos de GitHub Actions `SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY`, y lanzar el workflow `SHOW OS · Importación Open Fixture Library` con `apply=true`. La ejecución autorizada de prueba quedó bloqueada porque esos dos secretos no están configurados; la base conserva 0 perfiles hasta repetirla correctamente. Nunca uses la clave `service_role` en el frontend.
 - No usar valores técnicos no verificados para cálculos de carga, potencia, rigging, seguridad eléctrica o dimensionamiento de producción.
 - El inventario actual es un punto de partida; no representa un millón de referencias ni un catálogo comercial completamente validado.
