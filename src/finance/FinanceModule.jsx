@@ -1,11 +1,12 @@
 import React,{useEffect,useMemo,useState} from 'react';
-import {Wallet,Search,RefreshCw,Plus,Pencil,Trash2,X,TrendingUp,TrendingDown,Euro} from 'lucide-react';
+import {Search,RefreshCw,Plus,Pencil,Trash2,X} from 'lucide-react';
 import {supabase} from '../lib/supabase.js';
 import {buildFinancePayload} from './finance-utils.js';
 
 const TYPES=[['income','Ingreso'],['expense','Gasto']];
 const STATUSES=[['draft','Borrador'],['pending','Pendiente'],['paid','Pagado'],['overdue','Vencido'],['cancelled','Anulado']];
-const EMPTY={entry_type:'expense',concept:'',net_amount:'',tax_rate:21,entry_date:new Date().toISOString().slice(0,10),due_date:'',status:'pending',company_id:'',event_id:'',project_id:'',invoice_reference:'',notes:''};
+const localToday=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);};
+const EMPTY={entry_type:'expense',concept:'',net_amount:'',tax_rate:21,entry_date:localToday(),due_date:'',status:'pending',company_id:'',event_id:'',project_id:'',invoice_reference:'',notes:''};
 const label=(list,value)=>list.find(([key])=>key===value)?.[1]||value;
 const money=value=>Number(value||0).toLocaleString('es-ES',{style:'currency',currency:'EUR'});
 
@@ -47,7 +48,7 @@ export function FinanceModule({session}){
     return term.includes(search.trim().toLocaleLowerCase())&&(typeFilter==='all'||item.entry_type===typeFilter)&&(statusFilter==='all'||item.status===statusFilter);
   }),[entries,search,typeFilter,statusFilter]);
 
-  const startNew=()=>{setForm({...EMPTY,entry_date:new Date().toISOString().slice(0,10)});setEditing(null);setFormOpen(true);setError('');setNotice('');};
+  const startNew=()=>{setForm({...EMPTY,entry_date:localToday()});setEditing(null);setFormOpen(true);setError('');setNotice('');};
   const editItem=item=>{setForm({...item,net_amount:String(item.net_amount),tax_rate:String(item.tax_rate)});setEditing(item.id);setFormOpen(true);setError('');setNotice('');};
   const save=async event=>{
     event.preventDefault();
