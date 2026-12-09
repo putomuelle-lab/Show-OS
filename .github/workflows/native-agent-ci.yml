@@ -2,7 +2,8 @@ name: SHOW OS Native Agent CI
 on:
   pull_request:
     paths:
-      - "native-agent/**"\n      - "docs/**"
+      - "native-agent/**"
+      - "docs/**"
       - "src/**"
       - "package.json"
       - "package-lock.json"
