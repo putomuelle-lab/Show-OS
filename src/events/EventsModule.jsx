@@ -18,13 +18,8 @@ const localInput = value => {
 };
 const dateLabel = value => value ? new Date(value).toLocaleString('es-ES',{dateStyle:'medium',timeStyle:'short'}) : 'Sin fecha';
 
-export function EventsModule() {
-  const [session,setSession] = useState(null);
-  const [authReady,setAuthReady] = useState(false);
-  const [authMode,setAuthMode] = useState('login');
-  const [email,setEmail] = useState('');
-  const [password,setPassword] = useState('');
-  const [authBusy,setAuthBusy] = useState(false);
+export function EventsModule({session: activeSession}) {
+  const session = activeSession;
   const [events,setEvents] = useState([]);
   const [loading,setLoading] = useState(false);
   const [saving,setSaving] = useState(false);
@@ -36,17 +31,7 @@ export function EventsModule() {
   const [editing,setEditing] = useState(null);
   const [formOpen,setFormOpen] = useState(false);
 
-  useEffect(()=>{
-    if (!supabase) {setAuthReady(true);return;}
-    let alive=true;
-    supabase.auth.getSession().then(({data,error:sessionError})=>{
-      if(!alive)return;
-      if(sessionError)setError(sessionError.message);
-      setSession(data?.session||null);setAuthReady(true);
-    });
-    const {data:listener}=supabase.auth.onAuthStateChange((_event,next)=>{setSession(next);setEvents([]);});
-    return ()=>{alive=false;listener.subscription.unsubscribe();};
-  },[]);
+  useEffect(()=>{ if (!session?.user?.id) setEvents([]); },[session?.user?.id]);
 
   const load=async()=>{
     if(!session?.user?.id)return;
@@ -92,34 +77,10 @@ export function EventsModule() {
     if(deleteError)setError('No se pudo eliminar: '+deleteError.message);
     else{setEvents(current=>current.filter(item=>item.id!==id));setNotice('Evento eliminado.');}
   };
-  const authenticate=async event=>{
-    event.preventDefault();setAuthBusy(true);setError('');setNotice('');
-    const result=authMode==='login'
-      ? await supabase.auth.signInWithPassword({email:email.trim(),password})
-      : await supabase.auth.signUp({email:email.trim(),password});
-    setAuthBusy(false);
-    if(result.error)setError(result.error.message);
-    else if(authMode==='signup'&&!result.data.session)setNotice('Cuenta creada. Confirma el correo y después inicia sesión.');
-    else{setPassword('');setNotice('Sesión iniciada.');}
-  };
-  const logout=async()=>{const {error:logoutError}=await supabase.auth.signOut();if(logoutError)setError(logoutError.message);setEvents([]);};
-
-  if(!supabase)return <section className="panel placeholder"><h2>Falta configurar Supabase</h2><p>Configura VITE_SUPABASE_URL y VITE_SUPABASE_ANON_KEY en el entorno de compilación.</p></section>;
-  if(!authReady)return <section className="panel placeholder">Comprobando sesión…</section>;
-  if(!session)return <section className="panel crm-auth">
-    <div className="eyebrow">AGENDA OPERATIVA · ACCESO SEGURO</div><h2>{authMode==='login'?'Accede a SHOW OS':'Crear cuenta de SHOW OS'}</h2>
-    <p>Los eventos quedan aislados por usuario mediante políticas RLS.</p>
-    {error&&<div className="crm-alert error">{error}</div>}{notice&&<div className="crm-alert success">{notice}</div>}
-    <form className="crm-auth-form" onSubmit={authenticate}>
-      <label>Correo electrónico<input type="email" required autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)}/></label>
-      <label>Contraseña<input type="password" required minLength="8" autoComplete={authMode==='login'?'current-password':'new-password'} value={password} onChange={e=>setPassword(e.target.value)}/></label>
-      <button className="primary-btn" disabled={authBusy}>{authBusy?'Procesando…':authMode==='login'?'Iniciar sesión':'Crear cuenta'}</button>
-    </form>
-    <button className="text-btn crm-auth-switch" onClick={()=>{setAuthMode(authMode==='login'?'signup':'login');setError('');setNotice('');}}>{authMode==='login'?'Crear cuenta':'Ya tengo cuenta · Iniciar sesión'}</button>
-  </section>;
+  if(!session?.user?.id)return <section className="panel placeholder"><h2>Sesión de administrador no disponible</h2><p>Vuelve a iniciar sesión en SHOW OS para gestionar eventos.</p></section>;
 
   return <section className="crm">
-    <div className="crm-account"><span>Conectado: <b>{session.user.email}</b></span><button onClick={logout}>Cerrar sesión</button></div>
+    <div className="crm-account"><span>Conectado: <b>{session.user.email}</b></span><span>Acceso de administrador</span></div>
     {error&&<div className="crm-alert error" role="alert">{error}</div>}{notice&&<div className="crm-alert success" role="status">{notice}</div>}
     <div className="crm-summary">
       <div className="crm-stat"><small>TOTAL EVENTOS</small><strong>{events.length}</strong></div>
