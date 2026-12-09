@@ -90,3 +90,11 @@ Se amplía el catálogo con stageboxes Dante (Yamaha Tio1608-D2, Rio3224-D3 y Al
 - The official OFL repository carries the MIT License; preserve its copyright and license notice. Source: https://github.com/OpenLightingProject/open-fixture-library/blob/master/LICENSE.
 - The curated seed is still a starter set, not the million-record target. The OFL set is a lighting-control fixture/profile dataset, not 666 unrelated AV product SKUs.
 - Current production profile count remains zero: the OFL validation passed, but the write job failed its credential preflight because `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are not configured in GitHub Actions. Configure both secrets and rerun the workflow manually with `apply=true`. A successful dry-run is not a completed import.
+
+
+## Aureo CC0 hardware source — 2026-12-09
+- Registered source: `aureo-open-catalog`, CC0 1.0 Universal, enabled with `open` reuse policy. The upstream data repository explicitly separates its code license (MIT) from data license (CC0); SHOW OS uses only the CC0 hardware YAML files.
+- Upstream snapshot pinned to `1810d95cd65875ffa080583fbb275e2bbd1c2d53`. The repository tree contains **9,778 hardware YAML files**. The importer selects only live sound, DJ and cable categories; software, plugins and unrelated instruments are excluded.
+- CI dry-run samples 250 files deterministically across the hardware tree. Full dry-run and import require `AUREO_FULL_IMPORT=true`; database writes additionally require manual workflow dispatch with `apply=true` and protected Supabase secrets. Normal pushes can never write to the database.
+- Each imported record keeps CC0 source attribution, upstream file path, immutable source URL and structured source payload. Audio I/O and text specifications are stored as unverified, source-linked fields; they are not certified manufacturer specifications.
+- Source references: https://github.com/existential-engineering/catalog and https://github.com/existential-engineering/catalog/blob/main/data/LICENSE.
