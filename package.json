@@ -12,7 +12,8 @@
     "catalog:seed:dry-run": "node scripts/import-showos-curated-seed.mjs",
     "catalog:ofl:dry-run": "node scripts/import-open-fixture-library.mjs",
     "catalog:gdtf:dry-run": "node scripts/import-gdtf-catalog.mjs",
-    "catalog:aureo:dry-run": "AUREO_SAMPLE_LIMIT=250 node scripts/import-aureo-catalog.mjs"
+    "catalog:aureo:dry-run": "AUREO_SAMPLE_LIMIT=250 node scripts/import-aureo-catalog.mjs",
+    "catalog:db-audit": "node scripts/audit-equipment-catalog.mjs"
   },
   "dependencies": {
     "@vitejs/plugin-react": "^5.0.0",
