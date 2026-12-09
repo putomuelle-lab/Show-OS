@@ -44,7 +44,7 @@ The bridge binds only to `127.0.0.1`, requires `SHOWOS_AGENT_TOKEN`, and does no
 - Calidad e identidad: `src/design/equipmentCatalogQuality.js` y `scripts/audit-equipment-catalog.mjs` (auditoría DB de solo lectura).
 - Taxonomía maestra y reglas de clasificación: `docs/EQUIPMENT-TAXONOMY.md`.
 - Estado, fuentes, licencias y plan de crecimiento: `docs/EQUIPMENT-LIBRARY-ROADMAP.md`.
-- Base de datos: migraciones `supabase/migrations/*equipment*.sql`.
+- Base de datos: migraciones `supabase/migrations/*.sql` (versiones alineadas con Supabase).
 - Importadores: `scripts/import-showos-curated-seed.mjs`, `scripts/import-open-fixture-library.mjs`, `scripts/import-equipment-csv.mjs`, `scripts/import-mouser-search.mjs`, `scripts/import-gdtf-catalog.mjs` y `scripts/import-aureo-catalog.mjs`.
 - Auditorías sin escritura: `npm run catalog:seed:dry-run`, `npm run catalog:ofl:dry-run`, `npm run catalog:aureo:dry-run` (muestra determinista de 250 fichas) y `npm run catalog:db-audit` (requiere secretos Supabase y revisa la base completa).
 - Todas las importaciones externas empiezan en dry-run. Para escribir se exige `APPLY_IMPORT=true`, credenciales de servidor y una fuente habilitada con política de reutilización aprobada.
