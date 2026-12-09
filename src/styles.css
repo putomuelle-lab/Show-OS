@@ -98,3 +98,8 @@ footer{padding:17px 3px;color:#777;font:600 9px 'Space Grotesk';letter-spacing:1
 .crm-actions button{display:inline-flex;align-items:center;gap:5px}
 .crm-table a{color:#e4b45e;display:inline-flex;align-items:center}
 .event-duration{font-size:10px;color:#8f969d;margin-top:4px;overflow-wrap:anywhere}
+
+
+/* SHOW OS project tracker */
+.project-card-priority{font-size:10px;color:#e4b45e;background:#332b1c;border-radius:20px;padding:5px 8px}
+.event-client svg{vertical-align:middle;margin-right:4px;color:#aab1b8}
