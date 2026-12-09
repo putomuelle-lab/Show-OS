@@ -12,6 +12,7 @@ const migrations = {
   inventory: read('20261210000500_showos_inventory.sql'),
   inventoryMovements: read('20261210004000_showos_inventory_movements.sql'),
   inventoryReservations: read('20261210004500_showos_inventory_reservations.sql'),
+  inventoryUnitLifecycle: read('20261210005500_showos_inventory_unit_lifecycle.sql'),
   incidents: read('20261210001000_showos_incidents.sql'),
   logistics: read('20261210001500_showos_logistics.sql'),
   finance: read('20261210002000_showos_finance.sql')
@@ -121,5 +122,18 @@ test('staff assignments enforce tenant ownership and prevent overlapping shifts'
   assert.match(sql, /tstzrange\(starts_at,ends_at/);
   assert.match(sql, /Professional already has an overlapping assignment/);
   assert.match(sql, /for update/i);
+  assert.match(sql, /security definer[\s\S]*set search_path = ''/i);
+});
+
+
+test('serialised asset status transitions are audited and cannot bypass the RPC', () => {
+  const sql = migrations.inventoryUnitLifecycle;
+  assert.match(sql, /showos_inventory_unit_events enable row level security/i);
+  assert.match(sql, /revoke insert,update,delete on public\.showos_inventory_unit_events from authenticated/i);
+  assert.match(sql, /showos_inventory_set_unit_status/);
+  assert.match(sql, /showos_inventory_guard_unit_status/);
+  assert.match(sql, /current_setting\('showos\.allow_unit_status_transition',true\)/);
+  assert.match(sql, /set_config\('showos\.allow_unit_status_transition','on',true\)/);
+  assert.match(sql, /Serialised asset status must be changed through the audited lifecycle RPC/);
   assert.match(sql, /security definer[\s\S]*set search_path = ''/i);
 });
