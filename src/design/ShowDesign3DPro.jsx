@@ -33,19 +33,25 @@ export function ShowDesign3DPro({supabase}) {
    if(cancelled)return;
    if(error){setCatalogError(error.message);setRemoteCatalog([]);setRemoteCount(null);}
    else{
-    const rows=data||[];const technicalByProduct={};
+    const rows=data||[];const technicalByProduct={},sourceByProduct={};
     if(rows.length){
-     const {data:specRows,error:specLoadError}=await supabase.from('equipment_specs').select('product_id,spec_key,spec_value,verified').in('product_id',rows.map(row=>row.id));
+     const ids=rows.map(row=>row.id);
+     const [specResult,sourceResult]=await Promise.all([
+      supabase.from('equipment_specs').select('product_id,spec_key,spec_value,verified').in('product_id',ids),
+      supabase.from('equipment_product_sources').select('product_id,source_url,source_license,imported_at').in('product_id',ids).order('imported_at',{ascending:false})
+     ]);
      if(cancelled)return;
-     if(specLoadError)setSpecError('No se pudieron cargar las especificaciones: '+specLoadError.message);
-     else for(const spec of specRows||[]){
+     if(specResult.error)setSpecError('No se pudieron cargar las especificaciones: '+specResult.error.message);
+     else for(const spec of specResult.data||[]){
       const item=technicalByProduct[spec.product_id]||(technicalByProduct[spec.product_id]={values:{},verified:[]});
       item.values[spec.spec_key]=spec.spec_value;item.verified.push(Boolean(spec.verified));
      }
+     if(sourceResult.error)setSpecError(old=>old||'No se pudo cargar la procedencia: '+sourceResult.error.message);
+     else for(const source of sourceResult.data||[])if(source.source_url&&!sourceByProduct[source.product_id])sourceByProduct[source.product_id]=source.source_url;
     }
     setRemoteCatalog(rows.map(row=>{
      const tech=technicalByProduct[row.id];
-     return mapProduct(row,tech?.values||null,Boolean(tech?.verified.length)&&tech.verified.every(Boolean));
+     return mapProduct({...row,manufacturer_url:row.manufacturer_url||sourceByProduct[row.id]},tech?.values||null,Boolean(tech?.verified.length)&&tech.verified.every(Boolean));
     }));
     setRemoteCount(count??0);
    }
