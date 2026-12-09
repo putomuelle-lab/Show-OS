@@ -1,10 +1,6 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 
 const hash = value => createHash("sha256").update(String(value)).digest("hex");
-const safeEqual = (a, b) => {
-  const left = Buffer.from(String(a)), right = Buffer.from(String(b));
-  return left.length === right.length && timingSafeEqual(left, right);
-};
 const cleanName = value => String(value || "SHOW OS device").trim().replace(/[\u0000-\u001f\u007f]/g, "").slice(0, 80) || "SHOW OS device";
 
 /** One-time pairing codes and scoped device tokens. Raw tokens/codes are never persisted. */
