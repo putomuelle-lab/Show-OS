@@ -18,7 +18,7 @@ Este documento separa lo que existe y puede probarse de lo que solo está en nav
 
 ## 2. Módulos de gestión presentes en navegación
 
-Dashboard, Empresas, Proyectos, Personal, Inventario, Logística, Incidencias, Finanzas e Informes siguen mostrando pantallas de construcción y/o datos demostrativos. Eventos ya tiene módulo de agenda y migración RLS versionada, pendiente de aplicar al Supabase remoto. CRM ya dispone de CRUD de contactos con RLS y exportación CSV. El Catálogo técnico permite consultar el inventario existente, pero no editarlo ni certificar compatibilidad. No se contabilizan como módulos operativos los módulos de gestión que aún no tienen modelo de datos, permisos, CRUD, validación, persistencia, auditoría y pruebas.
+Dashboard, Proyectos, Personal, Inventario, Logística, Incidencias, Finanzas e Informes siguen mostrando pantallas de construcción y/o datos demostrativos. Eventos y Empresas ya tienen módulos de gestión con migraciones RLS versionadas, pendientes de aplicar al Supabase remoto y validar en staging. CRM ya dispone de CRUD de contactos con RLS y exportación CSV. El Catálogo técnico permite consultar el inventario existente, pero no editarlo ni certificar compatibilidad. No se contabilizan como módulos operativos los módulos de gestión que aún no tienen modelo de datos, permisos, CRUD, validación, persistencia, auditoría y pruebas.
 
 ## 3. Estado de validación técnica
 
