@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Building2, Search, RefreshCw, Plus, Pencil, Trash2, ExternalLink, X } from 'lucide-react';
+import { Search, RefreshCw, Plus, Pencil, Trash2, ExternalLink, X } from 'lucide-react';
 import { supabase } from '../lib/supabase.js';
 import { buildCompanyPayload } from './company-utils.js';
 
