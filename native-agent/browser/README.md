@@ -31,6 +31,7 @@ Install Node.js 22+, then in the isolated agent runtime install Playwright and C
 Set:
 - `SHOWOS_BROWSER_TOKEN`: random secret, at least 32 characters.
 - `SHOWOS_BROWSER_ALLOWED_HOSTS`: comma-separated exact hostnames; wildcard entries such as `*.example.org` are supported.
+- `SHOWOS_BROWSER_ALLOWED_ORIGINS`: comma-separated exact web origins allowed to call the loopback service from the SHOW OS/Academy UI; no wildcard origins are accepted.
 - Optional `SHOWOS_BROWSER_HOST` (defaults to `127.0.0.1`) and `SHOWOS_BROWSER_PORT` (defaults to `8789`).
 
 Run: `node native-agent/browser/browser-service.mjs`
