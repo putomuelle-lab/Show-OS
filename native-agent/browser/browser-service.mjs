@@ -5,7 +5,6 @@ import { createAgentRuntime } from "../core/agent-core.mjs";
 import { createSqliteAgentStore } from "../storage/sqlite-store.mjs";
 import { createPairingManager } from "../pairing/pairing-manager.mjs";
 import { createAutomationScheduler } from "../automation-scheduler.mjs";
-import { createAutomationScheduler } from "../automation-scheduler.mjs";
 
 function safeEqual(a, b) {
   const left = Buffer.from(String(a)), right = Buffer.from(String(b));
@@ -31,8 +30,6 @@ export function createBrowserService({ browser, token, allowedHosts, allowedOrig
       timeoutMs: input.timeoutMs, maxTextChars: 12000
     })
   });
-  const automationStoreReady = ["listSchedules", "saveSchedule", "deleteSchedule", "appendAudit"].every(method => typeof store?.[method] === "function");
-  const scheduler = automationStoreReady ? createAutomationScheduler({ runtime, store }) : null;
   const automationStoreReady = ["listSchedules", "saveSchedule", "deleteSchedule", "appendAudit"].every(method => typeof store?.[method] === "function");
   const scheduler = automationStoreReady ? createAutomationScheduler({ runtime, store }) : null;
   const server = createServer(async (req, res) => {
@@ -190,8 +187,6 @@ export function createBrowserService({ browser, token, allowedHosts, allowedOrig
       res.writeHead(status); res.end(JSON.stringify({ error: message }));
     }
   });
-  server.on("listening", () => scheduler?.start());
-  server.on("close", () => scheduler?.stop());
   server.on("listening", () => scheduler?.start());
   server.on("close", () => scheduler?.stop());
   return server;
