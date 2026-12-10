@@ -48,7 +48,7 @@ export function createBrowserService({ browser, token, allowedHosts, allowedOrig
       res.setHeader("Access-Control-Max-Age", "600");
       res.setHeader("Vary", "Origin");
     }
-    const preflightPath = ["/v1/read", "/v1/pairing/code", "/v1/pairing/exchange"].includes(req.url) || req.url.startsWith("/v1/automations");
+    const preflightPath = ["/v1/read", "/v1/health", "/v1/capabilities", "/v1/pairing/code", "/v1/pairing/exchange"].includes(req.url) || req.url.startsWith("/v1/automations");
     if (req.method === "OPTIONS" && preflightPath) {
       if (!origin) { res.writeHead(403); res.end(JSON.stringify({ error: "Explicit allowlisted Origin required" })); return; }
       res.writeHead(204); res.end(); return;
@@ -57,6 +57,25 @@ export function createBrowserService({ browser, token, allowedHosts, allowedOrig
       res.writeHead(200); res.end(JSON.stringify({ ok: true, service: "showos-readonly-browser", mode: "read_only", protocol: "showos-agent/v1" })); return;
     }
     const masterAuthorized = safeEqual(bearer(req), token);
+    if (req.method === "GET" && req.url === "/v1/health") {
+      if (!masterAuthorized) { res.writeHead(401); res.end(JSON.stringify({ error: "Unauthorized" })); return; }
+      res.writeHead(200); res.end(JSON.stringify({
+        ok: true, agent: "SHOW OS TINYFISH · BY MUELLE", version: "1.0.0",
+        platform: process.platform, desktop_control: false,
+        protocol: "showos-agent/v1", mode: "read_only",
+        capabilities: ["browser:read", "automation:schedule:browser-read"],
+        restrictions: ["No desktop control", "No hardware writes", "No arbitrary shell", "No credentials or downloads"]
+      })); return;
+    }
+    if (req.method === "GET" && req.url === "/v1/capabilities") {
+      if (!masterAuthorized) { res.writeHead(401); res.end(JSON.stringify({ error: "Unauthorized" })); return; }
+      res.writeHead(200); res.end(JSON.stringify({
+        protocol: "showos-agent/v1",
+        tools: [{ id: "browser.read", risk: "low", permissions: ["browser:read"], description: "Read-only public web research" }],
+        automation: { persistent: Boolean(scheduler), allowedToolIds: ["browser.read"], minimumIntervalMs: 60000, maximumIntervalMs: 2592000000 },
+        approvalPolicy: "Only low-risk browser reads run unattended; other risk levels require human approval."
+      })); return;
+    }
     const readJson = async () => {
       if (!(req.headers["content-type"] || "").toLowerCase().includes("application/json")) throw Object.assign(new Error("Content-Type must be application/json"), { status: 415 });
       let raw = "";

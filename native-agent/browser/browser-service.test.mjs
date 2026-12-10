@@ -174,3 +174,25 @@ test("automation endpoints require the master token and persist scheduled reads"
 });
 
 
+
+test("native agent health and capabilities require the master token", async t => {
+  const server = createBrowserService({
+    browser: fakeBrowser(), token, allowedHosts: ["docs.example.org"],
+    allowedOrigins: ["https://showos.example"], resolveHost: publicLookup
+  });
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const base = "http://127.0.0.1:" + server.address().port;
+  const denied = await fetch(base + "/v1/health");
+  assert.equal(denied.status, 401);
+  const health = await fetch(base + "/v1/health", { headers: { authorization: "Bearer " + token } });
+  const body = await health.json();
+  assert.equal(health.status, 200);
+  assert.equal(body.ok, true);
+  assert.equal(body.protocol, "showos-agent/v1");
+  assert.equal(body.desktop_control, false);
+  const capabilities = await fetch(base + "/v1/capabilities", { headers: { authorization: "Bearer " + token } });
+  const data = await capabilities.json();
+  assert.deepEqual(data.tools.map(item => item.id), ["browser.read"]);
+  assert.deepEqual(data.automation.allowedToolIds, ["browser.read"]);
+});
