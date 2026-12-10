@@ -5,6 +5,7 @@ export async function executeAgentPlan({ runtime, plan, approvals = {} } = {}) {
     throw new TypeError("A compatible agent runtime is required");
   }
   const validated = validateAgentPlan(plan, runtime.listTools());
+  if (validated.needsClarification) return { planId: validated.id, goal: validated.goal, status: "needs_clarification", results: [] };
   const outcomes = new Map();
   const results = [];
   for (const step of validated.steps) {

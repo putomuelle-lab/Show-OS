@@ -67,7 +67,7 @@ export function createAgentRuntime({ actor, role = "operator", authorize = () =>
     const required = new Set([...tool.permissions, ...task.permissions]);
     const missing = [...required].filter(p => !authorize(actor, role, p));
     if (missing.length) throw new Error("Missing permissions: " + missing.join(", "));
-    if (["high", "critical"].includes(tool.risk) && !verifyApproval(approval, structuredClone(task), tool)) throw new Error("Verified human approval required");
+    if (tool.risk !== "low" && !verifyApproval(approval, structuredClone(task), tool)) throw new Error("Verified human approval required");
     const controller = new AbortController();
     active.set(taskId, controller);
     task.attempts += 1;

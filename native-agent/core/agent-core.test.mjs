@@ -82,3 +82,12 @@ test("persisted idempotency keys are reconstructed after runtime restart", () =>
   assert.equal(duplicate.id, first.id);
   assert.equal(restarted.listTasks().length, 1);
 });
+
+test("medium-risk actions also require verified human approval", async () => {
+  const agent = createAgentRuntime({ actor: "tester", authorize: () => true, verifyApproval: a => a?.verified === true });
+  agent.registerTool({ id: "update-record", risk: "medium", permissions: ["record:update"], execute: async () => "updated" });
+  const task = agent.createTask({ goal: "update record", toolId: "update-record" });
+  await assert.rejects(agent.approveAndRun(task.id), /Verified human approval/);
+  const done = await agent.approveAndRun(task.id, { verified: true });
+  assert.equal(done.status, "succeeded");
+});

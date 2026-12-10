@@ -5,7 +5,9 @@ export function validateAgentPlan(plan, toolCatalog, { maxSteps = 10, maxInputBy
   if (!plainObject(plan)) throw new TypeError("Plan must be a plain object");
   if (typeof plan.id !== "string" || !ID.test(plan.id)) throw new TypeError("Plan id is required and must be a safe identifier");
   if (typeof plan.goal !== "string" || !plan.goal.trim() || plan.goal.length > 1000) throw new TypeError("Plan goal is required and limited to 1000 characters");
-  if (!Array.isArray(plan.steps) || plan.steps.length < 1 || plan.steps.length > maxSteps) throw new RangeError("Plan must contain 1 to " + maxSteps + " steps");
+  if (!Array.isArray(plan.steps) || plan.steps.length > maxSteps) throw new RangeError("Plan must contain 0 to " + maxSteps + " steps");
+  if (plan.steps.length === 0 && plan.needsClarification !== true) throw new RangeError("An empty plan must explicitly request clarification");
+  if (plan.steps.length === 0) return Object.freeze({ id: plan.id, goal: plan.goal.trim(), steps: [], needsClarification: true });
   if (!Array.isArray(toolCatalog)) throw new TypeError("Tool catalog is required");
   const tools = new Map(toolCatalog.map(tool => [tool.id, tool]));
   const seen = new Set(), idempotencyKeys = new Set();
