@@ -28,7 +28,7 @@ Requests:
 - `GET /v1/health` (master-token authenticated agent health for native clients)
 - `GET /v1/capabilities` (master-token authenticated tool/automation discovery)
 - `POST /v1/plan` (master token or paired `browser:read` token; requires optional local Ollama)
-- `POST /v1/execute-plan` (master token or paired `browser:read` token; paired tokens are restricted to `browser.read`)
+- `POST /v1/execute-plan` (master token or paired `browser:read` token; paired tokens can run `browser.read` and, when configured and accompanied by the active Supabase JWT, `supabase.read`)
 - `POST /v1/read` with `Authorization: Bearer <token>`, JSON `{"url":"https://docs.example.org/manual"}`, and an exact allowed Origin when called from a browser UI.
 
 Successful reads are executed via the shared task runtime and persisted to SQLite as task and audit events. The database does not store credentials.
