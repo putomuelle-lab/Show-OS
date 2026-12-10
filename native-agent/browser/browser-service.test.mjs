@@ -238,3 +238,38 @@ test("planner endpoint is unavailable without configured local model and rejects
   const unavailable = await fetch(base + "/v1/plan", { method: "POST", headers: { authorization: "Bearer " + token, "content-type": "application/json" }, body: JSON.stringify({ goal: "test" }) });
   assert.equal(unavailable.status, 503);
 });
+
+test("paired browser-read token can plan and execute only browser.read", async t => {
+  const db = new DatabaseSync(":memory:");
+  const store = createSqliteAgentStore({ database: db, path: ":memory:" });
+  const planner = { plan: async ({ goal }) => ({ id: "paired-plan", goal, steps: [{ id: "read", toolId: "browser.read", goal: "Read docs", input: { url: "https://docs.example.org/manual" } }] }) };
+  const server = createBrowserService({
+    browser: fakeBrowser(), token, allowedHosts: ["docs.example.org"],
+    allowedOrigins: ["https://showos.example"], resolveHost: publicLookup, store, planner
+  });
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => { store.close(); return new Promise(resolve => server.close(resolve)); });
+  const base = "http://127.0.0.1:" + server.address().port;
+  const issued = await (await fetch(base + "/v1/pairing/code", { method: "POST", headers: { authorization: "Bearer " + token } })).json();
+  const paired = await (await fetch(base + "/v1/pairing/exchange", {
+    method: "POST", headers: { origin: "https://showos.example", "content-type": "application/json" },
+    body: JSON.stringify({ code: issued.code, deviceName: "read-only test" })
+  })).json();
+  const planResponse = await fetch(base + "/v1/plan", {
+    method: "POST", headers: { authorization: "Bearer " + paired.token, "content-type": "application/json" },
+    body: JSON.stringify({ goal: "Read public manual" })
+  });
+  const plan = await planResponse.json();
+  assert.equal(planResponse.status, 200);
+  assert.equal(plan.plan.steps[0].toolId, "browser.read");
+  const executed = await fetch(base + "/v1/execute-plan", {
+    method: "POST", headers: { authorization: "Bearer " + paired.token, "content-type": "application/json" },
+    body: JSON.stringify({ plan: plan.plan })
+  });
+  assert.equal((await executed.json()).status, "succeeded");
+  const forbidden = await fetch(base + "/v1/execute-plan", {
+    method: "POST", headers: { authorization: "Bearer " + paired.token, "content-type": "application/json" },
+    body: JSON.stringify({ plan: { id: "bad-plan", goal: "Try a write", steps: [{ id: "write", toolId: "inventory.reserve", goal: "Reserve", input: {} }] } })
+  });
+  assert.equal(forbidden.status, 400);
+});

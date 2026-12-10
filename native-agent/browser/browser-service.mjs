@@ -92,12 +92,15 @@ export function createBrowserService({ browser, token, allowedHosts, allowedOrig
       try { return JSON.parse(raw); } catch { throw Object.assign(new Error("Invalid JSON"), { status: 400 }); }
     };
     if (req.url === "/v1/plan" && req.method === "POST") {
-      if (!masterAuthorized) { res.writeHead(401); res.end(JSON.stringify({ error: "Unauthorized" })); return; }
+      const planDevice = !masterAuthorized && pairing ? pairing.authenticate(bearer(req)) : null;
+      const browserScoped = planDevice?.scopes.includes("browser:read");
+      if (!masterAuthorized && !browserScoped) { res.writeHead(401); res.end(JSON.stringify({ error: "Unauthorized" })); return; }
       if (!activePlanner) { res.writeHead(503); res.end(JSON.stringify({ error: "Local Ollama planner is not configured; set SHOWOS_OLLAMA_MODEL" })); return; }
       try {
         const body = await readJson();
-        const plan = await activePlanner.plan({ goal: body?.goal, context: body?.context || "", tools: runtime.listTools() });
-        const validated = validateAgentPlan(plan, runtime.listTools());
+        const availableTools = masterAuthorized ? runtime.listTools() : runtime.listTools().filter(tool => tool.id === "browser.read" && tool.risk === "low");
+        const plan = await activePlanner.plan({ goal: body?.goal, context: body?.context || "", tools: availableTools });
+        const validated = validateAgentPlan(plan, availableTools);
         res.writeHead(200); res.end(JSON.stringify({ plan: validated, executable: !validated.needsClarification })); return;
       } catch (error) {
         res.writeHead(/Invalid|registered|Dependencies|Plan|Step|empty|identifier|characters|too large/i.test(error.message) ? 400 : 502);
@@ -105,13 +108,18 @@ export function createBrowserService({ browser, token, allowedHosts, allowedOrig
       }
     }
     if (req.url === "/v1/execute-plan" && req.method === "POST") {
-      if (!masterAuthorized) { res.writeHead(401); res.end(JSON.stringify({ error: "Unauthorized" })); return; }
+      const executeDevice = !masterAuthorized && pairing ? pairing.authenticate(bearer(req)) : null;
+      const browserScoped = executeDevice?.scopes.includes("browser:read");
+      if (!masterAuthorized && !browserScoped) { res.writeHead(401); res.end(JSON.stringify({ error: "Unauthorized" })); return; }
       try {
         const body = await readJson();
         if (body?.approvals !== undefined && (!body.approvals || typeof body.approvals !== "object" || Array.isArray(body.approvals))) {
           res.writeHead(400); res.end(JSON.stringify({ error: "approvals must be an object" })); return;
         }
-        const result = await executeAgentPlan({ runtime, plan: body?.plan, approvals: body?.approvals || {} });
+        const result = await executeAgentPlan({
+          runtime, plan: body?.plan, approvals: body?.approvals || {},
+          allowedToolIds: masterAuthorized ? null : ["browser.read"]
+        });
         res.writeHead(200); res.end(JSON.stringify(result)); return;
       } catch (error) {
         res.writeHead(400); res.end(JSON.stringify({ error: String(error?.message || error).slice(0, 500) })); return;

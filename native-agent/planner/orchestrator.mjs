@@ -1,10 +1,12 @@
 import { validateAgentPlan } from "./plan-validator.mjs";
 
-export async function executeAgentPlan({ runtime, plan, approvals = {} } = {}) {
+export async function executeAgentPlan({ runtime, plan, approvals = {}, allowedToolIds = null } = {}) {
   if (!runtime || typeof runtime.listTools !== "function" || typeof runtime.createTask !== "function" || typeof runtime.approveAndRun !== "function") {
     throw new TypeError("A compatible agent runtime is required");
   }
-  const validated = validateAgentPlan(plan, runtime.listTools());
+  const toolCatalog = runtime.listTools();
+  const allowedTools = allowedToolIds === null ? toolCatalog : toolCatalog.filter(tool => allowedToolIds.includes(tool.id));
+  const validated = validateAgentPlan(plan, allowedTools);
   if (validated.needsClarification) return { planId: validated.id, goal: validated.goal, status: "needs_clarification", results: [] };
   const outcomes = new Map();
   const results = [];
