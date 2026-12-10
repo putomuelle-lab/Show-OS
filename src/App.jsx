@@ -469,7 +469,7 @@ function UniversalAgentPanel() {
       <details style={{marginTop:14}}>
         <summary style={{cursor:'pointer',color:'#e2b96e'}}>Cómo habilitar el permiso automation:manage de forma segura</summary>
         <p style={{fontSize:12,color:'#b7bdc4'}}>Desde el equipo local, genera un código de un solo uso con el token maestro. No pegues el token maestro en esta web:</p>
-        <pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere',background:'#101214',padding:12,borderRadius:8,fontSize:11}}>curl -sS -X POST http://127.0.0.1:8789/v1/pairing/code -H "Authorization: Bearer $SHOWOS_BROWSER_TOKEN" -H "Content-Type: application/json" -d '{"scopes":["browser:read","automation:manage"]}'</pre>
+        <pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere',background:'#101214',padding:12,borderRadius:8,fontSize:11}}>{String.raw`curl -sS -X POST http://127.0.0.1:8789/v1/pairing/code -H "Authorization: Bearer $SHOWOS_BROWSER_TOKEN" -H "Content-Type: application/json" -d '{"scopes":["browser:read","automation:manage"]}'`}</pre>
         <p style={{fontSize:12,color:'#b7bdc4'}}>El código dura cinco minutos y se consume una sola vez. El dispositivo vinculado obtiene únicamente lectura web y administración de tareas programadas de bajo riesgo. No obtiene permisos de escritura empresarial ni control físico.</p>
       </details>
     </div>
