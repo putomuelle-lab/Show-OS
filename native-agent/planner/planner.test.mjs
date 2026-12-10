@@ -60,3 +60,13 @@ test("Ollama planner rejects invalid model output", async () => {
   const planner = createOllamaPlanner({ model: "qwen-local", fetchImpl: async () => new Response(JSON.stringify({ message: { content: "not json" } }), { status: 200 }) });
   await assert.rejects(planner.plan({ goal: "test", tools }), /invalid plan JSON/);
 });
+
+test("planner can return an explicit clarification request without executing tools", async () => {
+  const planner = createOllamaPlanner({
+    model: "qwen-local",
+    fetchImpl: async () => new Response(JSON.stringify({ message: { content: JSON.stringify({ id: "clarify-1", goal: "Missing event date", needsClarification: true, steps: [] }) } }), { status: 200 })
+  });
+  const result = await planner.plan({ goal: "Schedule an event", tools: [] });
+  assert.equal(result.needsClarification, true);
+  assert.deepEqual(result.steps, []);
+});

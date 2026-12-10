@@ -31,7 +31,7 @@ export function createOllamaPlanner({ baseUrl = "http://127.0.0.1:11434", model,
               "Solo puedes elegir toolId incluidos en el catálogo entregado. Nunca inventes herramientas.",
               "No generes comandos shell, código, URLs de control, credenciales ni instrucciones para eludir permisos.",
               "Divide el objetivo en pasos pequeños, secuenciales y verificables. Usa dependsOn solo con IDs de pasos anteriores.",
-              "Si faltan datos para una acción segura, crea un plan vacío? No: devuelve un único paso de herramienta de lectura si existe y pide los datos en su goal; de lo contrario devuelve steps: [].",
+              "Si faltan datos o no existe una herramienta segura registrada, devuelve {id,goal,needsClarification:true,steps:[]}. Nunca inventes IDs de herramientas ni valores de entrada.",
               "El plan es una propuesta no ejecutada. No afirmes que una acción ya se ha realizado."
             ].join(" ") },
             { role: "user", content: JSON.stringify({ goal, context: String(context).slice(0, 8000), tools: catalog }) }
