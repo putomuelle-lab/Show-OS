@@ -4,6 +4,7 @@ import { runReadOnlyBrowserTask } from "./browser-worker.mjs";
 import { createAgentRuntime } from "../core/agent-core.mjs";
 import { createSqliteAgentStore } from "../storage/sqlite-store.mjs";
 import { createPairingManager } from "../pairing/pairing-manager.mjs";
+import { createAutomationScheduler } from "../automation-scheduler.mjs";
 
 function safeEqual(a, b) {
   const left = Buffer.from(String(a)), right = Buffer.from(String(b));
@@ -29,6 +30,8 @@ export function createBrowserService({ browser, token, allowedHosts, allowedOrig
       timeoutMs: input.timeoutMs, maxTextChars: 12000
     })
   });
+  const automationStoreReady = ["listSchedules", "saveSchedule", "deleteSchedule", "appendAudit"].every(method => typeof store?.[method] === "function");
+  const scheduler = automationStoreReady ? createAutomationScheduler({ runtime, store }) : null;
   const server = createServer(async (req, res) => {
     res.setHeader("Content-Type", "application/json; charset=utf-8");
     res.setHeader("Cache-Control", "no-store");
@@ -39,13 +42,13 @@ export function createBrowserService({ browser, token, allowedHosts, allowedOrig
         res.writeHead(403); res.end(JSON.stringify({ error: "Origin not allowlisted" })); return;
       }
       res.setHeader("Access-Control-Allow-Origin", origin);
-      res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS, DELETE");
+      res.setHeader("Access-Control-Allow-Methods", "GET, POST, PATCH, OPTIONS, DELETE");
       res.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type");
       res.setHeader("Access-Control-Allow-Private-Network", "true");
       res.setHeader("Access-Control-Max-Age", "600");
       res.setHeader("Vary", "Origin");
     }
-    const preflightPath = ["/v1/read", "/v1/pairing/code", "/v1/pairing/exchange"].includes(req.url);
+    const preflightPath = ["/v1/read", "/v1/pairing/code", "/v1/pairing/exchange"].includes(req.url) || req.url.startsWith("/v1/automations");
     if (req.method === "OPTIONS" && preflightPath) {
       if (!origin) { res.writeHead(403); res.end(JSON.stringify({ error: "Explicit allowlisted Origin required" })); return; }
       res.writeHead(204); res.end(); return;
@@ -63,6 +66,38 @@ export function createBrowserService({ browser, token, allowedHosts, allowedOrig
       }
       try { return JSON.parse(raw); } catch { throw Object.assign(new Error("Invalid JSON"), { status: 400 }); }
     };
+    if (req.url === "/v1/automations" && req.method === "GET") {
+      if (!masterAuthorized || !scheduler) { res.writeHead(scheduler ? 401 : 503); res.end(JSON.stringify({ error: scheduler ? "Unauthorized" : "Persistent automation store unavailable" })); return; }
+      res.writeHead(200); res.end(JSON.stringify({ automations: scheduler.listSchedules() })); return;
+    }
+    if (req.url === "/v1/automations" && req.method === "POST") {
+      if (!masterAuthorized || !scheduler) { res.writeHead(scheduler ? 401 : 503); res.end(JSON.stringify({ error: scheduler ? "Unauthorized" : "Persistent automation store unavailable" })); return; }
+      try {
+        const body = await readJson();
+        const schedule = scheduler.addSchedule(body);
+        res.writeHead(201); res.end(JSON.stringify({ automation: schedule })); return;
+      } catch (error) {
+        res.writeHead(error instanceof RangeError || error instanceof TypeError || /required|already exists|Invalid/.test(error.message) ? 400 : 500);
+        res.end(JSON.stringify({ error: String(error?.message || error).slice(0, 300) })); return;
+      }
+    }
+    const automationMatch = req.url.match(/^\/v1\/automations\/([a-zA-Z0-9_-]{3,100})$/);
+    if (automationMatch && ["PATCH", "DELETE"].includes(req.method)) {
+      if (!masterAuthorized || !scheduler) { res.writeHead(scheduler ? 401 : 503); res.end(JSON.stringify({ error: scheduler ? "Unauthorized" : "Persistent automation store unavailable" })); return; }
+      if (req.method === "DELETE") {
+        const removed = scheduler.removeSchedule(automationMatch[1]);
+        res.writeHead(removed ? 200 : 404); res.end(JSON.stringify({ removed })); return;
+      }
+      try {
+        const body = await readJson();
+        if (typeof body?.enabled !== "boolean") { res.writeHead(400); res.end(JSON.stringify({ error: "enabled must be a boolean" })); return; }
+        const automation = scheduler.setEnabled(automationMatch[1], body.enabled);
+        res.writeHead(200); res.end(JSON.stringify({ automation })); return;
+      } catch (error) {
+        res.writeHead(/Unknown schedule/.test(error.message) ? 404 : 400);
+        res.end(JSON.stringify({ error: String(error?.message || error).slice(0, 300) })); return;
+      }
+    }
     if (req.method === "POST" && req.url === "/v1/pairing/code") {
       if (!masterAuthorized) { res.writeHead(401); res.end(JSON.stringify({ error: "Unauthorized" })); return; }
       if (!pairing) { res.writeHead(503); res.end(JSON.stringify({ error: "Persistent pairing store unavailable" })); return; }
@@ -120,6 +155,8 @@ export function createBrowserService({ browser, token, allowedHosts, allowedOrig
       res.writeHead(status); res.end(JSON.stringify({ error: message }));
     }
   });
+  server.on("listening", () => scheduler?.start());
+  server.on("close", () => scheduler?.stop());
   return server;
 }
 

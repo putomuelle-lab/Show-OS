@@ -140,3 +140,35 @@ test("pairing exchange requires an explicitly allowlisted browser origin", async
   });
   assert.equal(response.status, 403);
 });
+
+test("automation endpoints require the master token and persist scheduled reads", async t => {
+  const db = new DatabaseSync(":memory:");
+  const store = createSqliteAgentStore({ database: db, path: ":memory:" });
+  const server = createBrowserService({
+    browser: fakeBrowser(), token, allowedHosts: ["docs.example.org"],
+    allowedOrigins: ["https://showos.example"], resolveHost: publicLookup, store
+  });
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => { store.close(); return new Promise(resolve => server.close(resolve)); });
+  const base = "http://127.0.0.1:" + server.address().port;
+  const denied = await fetch(base + "/v1/automations", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({}) });
+  assert.equal(denied.status, 401);
+  const created = await fetch(base + "/v1/automations", {
+    method: "POST",
+    headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+    body: JSON.stringify({ id: "scheduled-read", goal: "Read a public manual", toolId: "browser.read", input: { url: "https://docs.example.org/manual" }, intervalMs: 60000, nextRunAt: "2026-12-10T00:00:00.000Z" })
+  });
+  assert.equal(created.status, 201);
+  const listed = await fetch(base + "/v1/automations", { headers: { authorization: "Bearer " + token } });
+  assert.equal((await listed.json()).automations.length, 1);
+  const disabled = await fetch(base + "/v1/automations/scheduled-read", {
+    method: "PATCH",
+    headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+    body: JSON.stringify({ enabled: false })
+  });
+  assert.equal((await disabled.json()).automation.enabled, false);
+  const removed = await fetch(base + "/v1/automations/scheduled-read", {
+    method: "DELETE", headers: { authorization: "Bearer " + token }
+  });
+  assert.equal((await removed.json()).removed, true);
+});

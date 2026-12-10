@@ -5,7 +5,7 @@
 const MIN_INTERVAL_MS = 60_000;
 const MAX_INTERVAL_MS = 30 * 24 * 60 * 60 * 1000;
 
-export function createAutomationScheduler({ runtime, store, clock = () => new Date().toISOString() } = {}) {
+export function createAutomationScheduler({ runtime, store, clock = () => new Date().toISOString(), setIntervalFn = setInterval, clearIntervalFn = clearInterval } = {}) {
   if (!runtime || typeof runtime.createTask !== "function" || typeof runtime.approveAndRun !== "function" || typeof runtime.listTools !== "function") {
     throw new TypeError("A compatible agent runtime is required");
   }
@@ -14,6 +14,7 @@ export function createAutomationScheduler({ runtime, store, clock = () => new Da
   }
   const schedules = new Map(store.listSchedules().map(item => [item.id, item]));
   const inFlight = new Set();
+  let timer = null;
   const nowMs = value => {
     const parsed = Date.parse(value);
     if (!Number.isFinite(parsed)) throw new TypeError("Invalid schedule timestamp");
@@ -107,8 +108,27 @@ export function createAutomationScheduler({ runtime, store, clock = () => new Da
     return results;
   }
 
+  function start({ pollIntervalMs = 5000 } = {}) {
+    if (!Number.isInteger(pollIntervalMs) || pollIntervalMs < 1000 || pollIntervalMs > 60_000) {
+      throw new RangeError("pollIntervalMs must be between 1 and 60 seconds");
+    }
+    if (timer) return false;
+    timer = setIntervalFn(() => {
+      void tick().catch(error => audit({ type: "automation.scheduler_error", error: String(error?.message || error).slice(0, 500) }));
+    }, pollIntervalMs);
+    timer?.unref?.();
+    return true;
+  }
+
+  function stop() {
+    if (!timer) return false;
+    clearIntervalFn(timer);
+    timer = null;
+    return true;
+  }
+
   return Object.freeze({
-    addSchedule, setEnabled, removeSchedule, tick,
+    addSchedule, setEnabled, removeSchedule, tick, start, stop,
     getSchedule: id => schedules.has(id) ? structuredClone(schedules.get(id)) : null,
     listSchedules: () => [...schedules.values()].map(item => structuredClone(item))
   });
