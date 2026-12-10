@@ -49,10 +49,26 @@ Dashboard, Finanzas dispone de un registro económico interno de ingresos/gastos
 - **P0:** corregir y probar cálculos; inventario real de todas las herramientas y distinguir prototipo de operativo.
 - **P1:** terminar el ciclo de proyecto de AV Design (validación, guardado/importación versionados, informes técnicos).
 - **P1:** implementar módulos de gestión con Supabase/RLS sin usar datos ficticios como si fueran reales.
-- **P1:** completar pairing del agente y bridge Android con permisos explícitos.
+- **P1:** completar integración de datos operativos y approvals de escritura del agente; el pairing browser/Supabase de solo lectura ya está implementado.
+- **P1:** completar bridge Android de acciones nativas con permisos explícitos; por ahora Companion solo consulta salud y capacidades.
 - **P2:** catálogo de equipos con procedencia, fuente, fecha de revisión, modelo exacto y firmware; importar únicamente datasets con licencia compatible.
 - **P2:** drivers por equipo y versión, probados en simulador y banco antes de cualquier control físico.
 
 ## 6. Criterio de publicación
 
 No fusionar ni desplegar este inventario como prueba de que todo SHOW OS está terminado. La publicación exige CI verde, revisión de seguridad, staging, backup, rollback y verificación funcional de cada módulo incluido en el release.
+
+
+## 7. Agente IA local y automatización
+
+La rama de desarrollo incorpora un primer runtime de automatización independiente de TinyFish y de APIs comerciales obligatorias:
+
+- **Planificación:** adaptador opcional a Ollama en loopback. El modelo propone un plan JSON; el runtime valida IDs de herramientas registradas, dependencias, límites y claves de idempotencia. Planificar no ejecuta nada.
+- **Ejecución:** orquestador secuencial con tareas persistentes, cancelación, reintentos explícitos y auditoría. Toda herramienta que no sea de riesgo bajo requiere aprobación humana verificada.
+- **Investigación web:** \`browser.read\`, solo lectura, con allowlist de hosts, validación DNS/IP, límites de tiempo/texto y sin descargas, formularios ni scripts arbitrarios.
+- **Datos operativos:** \`supabase.read\`, opcional, solo si se configura URL y clave anon/publicable. Usa el JWT de la sesión activa del usuario, políticas RLS y un allowlist de columnas en Eventos, Empresas, Proyectos, Personal, Inventario, Incidencias y Logística. Excluye Finanzas, notas, datos de contacto y números de serie. No existe ningún método de escritura en esta herramienta.
+- **Privacidad:** el JWT de usuario solo se transmite en la petición local; no se guarda en tareas ni auditoría. Los resultados de \`supabase.read\` se devuelven al panel pero se redactan de la persistencia SQLite.
+- **Automatización recurrente:** scheduler SQLite con intervalos acotados, idempotencia y comandos locales. Solo se permite programar \`browser.read\`; las tareas de riesgo superior no se ejecutan sin aprobación.
+- **Companion Android:** consulta autenticada de salud y capacidades en el endpoint local \`showos-agent/v1\`. No opera equipos, no pulsa controles, no captura otras apps ni ejecuta acciones Android.
+
+**Pendiente antes de operación automática real:** adaptadores tipados para acciones de SHOW OS (reservas, asignaciones, cambios de estado, incidencias y operaciones económicas), aprobación firmada y vinculada al contenido exacto de cada cambio, pruebas de RLS/grants en staging, E2E multirol, observabilidad, backups y rollback. No se debe considerar el agente como sistema de operación automática de equipos físicos ni de escritura empresarial hasta completar esas barreras.
