@@ -96,21 +96,4 @@ test("scheduler can be started and stopped without duplicate timers", () => {
   assert.throws(() => scheduler.start({ pollIntervalMs: 100 }), /1 and 60 seconds/);
 });
 
-test("scheduler can be started and stopped without duplicate timers", () => {
-  const store = memoryStore();
-  const runtime = createAgentRuntime({ actor: "scheduler" });
-  let callback = null, cleared = false, interval = 0;
-  const scheduler = createAutomationScheduler({
-    runtime, store,
-    setIntervalFn: (fn, ms) => { callback = fn; interval = ms; return { unref() {} }; },
-    clearIntervalFn: () => { cleared = true; }
-  });
-  assert.equal(scheduler.start({ pollIntervalMs: 2000 }), true);
-  assert.equal(interval, 2000);
-  assert.equal(scheduler.start(), false);
-  assert.equal(typeof callback, "function");
-  assert.equal(scheduler.stop(), true);
-  assert.equal(cleared, true);
-  assert.equal(scheduler.stop(), false);
-  assert.throws(() => scheduler.start({ pollIntervalMs: 100 }), /1 and 60 seconds/);
-});
+
