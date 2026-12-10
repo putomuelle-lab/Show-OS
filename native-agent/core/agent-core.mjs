@@ -15,6 +15,10 @@ export function createAgentRuntime({ actor, role = "operator", authorize = () =>
   }
   const tasks = new Map(persistence.listTasks().map(task => [task.id, task]));
   const audit = persistence.listAudit();
+  const idempotency = new Map();
+  for (const task of tasks.values()) {
+    if (task.idempotencyKey && !idempotency.has(task.idempotencyKey)) idempotency.set(task.idempotencyKey, task.id);
+  }
   const persist = task => persistence.saveTask(structuredClone(task));
   const record = event => {
     const item = Object.freeze({ at: clock(), actor, ...event });
@@ -28,18 +32,36 @@ export function createAgentRuntime({ actor, role = "operator", authorize = () =>
     tools.set(tool.id, Object.freeze({ risk: "low", ...tool }));
     return () => tools.delete(tool.id);
   }
-  function createTask({ goal, toolId, input, permissions = [] }) {
+  function createTask({ goal, toolId, input, permissions = [], idempotencyKey = null, maxAttempts = 3 }) {
     if (!goal || !toolId) throw new TypeError("goal and toolId are required");
+    if (!Array.isArray(permissions)) throw new TypeError("permissions must be an array");
+    if (!Number.isInteger(maxAttempts) || maxAttempts < 1 || maxAttempts > 5) throw new RangeError("maxAttempts must be an integer from 1 to 5");
+    if (idempotencyKey !== null && (typeof idempotencyKey !== "string" || !idempotencyKey.trim() || idempotencyKey.length > 200)) {
+      throw new TypeError("idempotencyKey must be a non-empty string up to 200 characters");
+    }
+    if (idempotencyKey && idempotency.has(idempotencyKey)) {
+      const existing = tasks.get(idempotency.get(idempotencyKey));
+      if (existing.toolId !== toolId || existing.goal !== goal) throw new Error("Idempotency key already belongs to a different task");
+      return structuredClone(existing);
+    }
     const id = "task_" + crypto.randomUUID();
-    const task = { id, goal, toolId, input, permissions: [...permissions], status: "pending_approval", result: null, error: null, createdAt: clock() };
-    tasks.set(id, task); persist(task);
-    record({ type: "task.created", taskId: id, toolId, status: task.status });
+    const task = {
+      id, goal, toolId, input, permissions: [...permissions],
+      idempotencyKey, attempts: 0, maxAttempts,
+      status: "pending_approval", result: null, error: null,
+      createdAt: clock(), updatedAt: clock()
+    };
+    tasks.set(id, task);
+    if (idempotencyKey) idempotency.set(idempotencyKey, id);
+    persist(task);
+    record({ type: "task.created", taskId: id, toolId, status: task.status, idempotencyKey });
     return structuredClone(task);
   }
   async function approveAndRun(taskId, approval = {}) {
     const task = tasks.get(taskId);
     if (!task) throw new Error("Unknown task");
     if (task.status !== "pending_approval") throw new Error("Task is not awaiting approval");
+    if (task.attempts >= task.maxAttempts) throw new Error("Task retry limit reached");
     const tool = tools.get(task.toolId);
     if (!tool) throw new Error("Tool is not registered");
     const required = new Set([...tool.permissions, ...task.permissions]);
@@ -48,40 +70,66 @@ export function createAgentRuntime({ actor, role = "operator", authorize = () =>
     if (["high", "critical"].includes(tool.risk) && !verifyApproval(approval, structuredClone(task), tool)) throw new Error("Verified human approval required");
     const controller = new AbortController();
     active.set(taskId, controller);
-    task.status = "running"; persist(task);
-    record({ type: "task.started", taskId, toolId: tool.id, risk: tool.risk });
+    task.attempts += 1;
+    task.status = "running";
+    task.updatedAt = clock();
+    persist(task);
+    record({ type: "task.started", taskId, toolId: tool.id, risk: tool.risk, attempt: task.attempts });
     try {
-      const result = await tool.execute(structuredClone(task.input), { actor, role, taskId, signal: controller.signal });
+      const result = await tool.execute(structuredClone(task.input), { actor, role, taskId, attempt: task.attempts, signal: controller.signal });
       if (task.status === "cancelled") return structuredClone(task);
-      task.result = result ?? null; task.status = "succeeded"; persist(task);
-      record({ type: "task.succeeded", taskId, toolId: tool.id });
+      task.result = result ?? null;
+      task.error = null;
+      task.status = "succeeded";
+      task.updatedAt = clock();
+      persist(task);
+      record({ type: "task.succeeded", taskId, toolId: tool.id, attempt: task.attempts });
     } catch (error) {
       if (task.status === "cancelled" || controller.signal.aborted) {
         task.status = "cancelled";
         task.error = null;
+        task.updatedAt = clock();
         persist(task);
-        record({ type: "task.cancelled", taskId, toolId: tool.id });
+        record({ type: "task.cancelled", taskId, toolId: tool.id, attempt: task.attempts });
       } else {
-        task.error = String(error?.message ?? error); task.status = "failed"; persist(task);
-        record({ type: "task.failed", taskId, toolId: tool.id, error: task.error });
+        task.error = String(error?.message ?? error).slice(0, 1000);
+        task.status = "failed";
+        task.updatedAt = clock();
+        persist(task);
+        record({ type: "task.failed", taskId, toolId: tool.id, attempt: task.attempts, error: task.error });
       }
     } finally {
       active.delete(taskId);
     }
     return structuredClone(task);
   }
+  function retryTask(taskId) {
+    const task = tasks.get(taskId);
+    if (!task) throw new Error("Unknown task");
+    if (task.status !== "failed") throw new Error("Only failed tasks can be retried");
+    if (task.attempts >= task.maxAttempts) throw new Error("Task retry limit reached");
+    task.status = "pending_approval";
+    task.error = null;
+    task.result = null;
+    task.updatedAt = clock();
+    persist(task);
+    record({ type: "task.retry_requested", taskId, toolId: task.toolId, nextAttempt: task.attempts + 1 });
+    return structuredClone(task);
+  }
   function cancelTask(taskId) {
     const task = tasks.get(taskId);
     if (!task || ["succeeded", "failed", "cancelled"].includes(task.status)) return false;
     task.status = "cancelled";
+    task.updatedAt = clock();
     active.get(taskId)?.abort(new Error("Task cancelled"));
     persist(task);
     record({ type: "task.cancelled", taskId });
     return true;
   }
   return Object.freeze({
-    registerTool, createTask, approveAndRun, cancelTask,
+    registerTool, createTask, approveAndRun, retryTask, cancelTask,
     getTask: id => tasks.has(id) ? structuredClone(tasks.get(id)) : null,
+    listTasks: () => [...tasks.values()].map(task => structuredClone(task)),
     listTools: () => [...tools.values()].map(({ execute, ...meta }) => meta),
     getAuditLog: () => audit.map(x => ({ ...x }))
   });

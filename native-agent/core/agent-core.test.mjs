@@ -9,6 +9,7 @@ test("high-risk actions require externally verified human approval", async () =>
   await assert.rejects(agent.approveAndRun(task.id, { signed: false }), /Verified human approval/);
   const done = await agent.approveAndRun(task.id, { signed: true });
   assert.equal(done.status, "succeeded");
+  assert.equal(done.attempts, 1);
 });
 
 test("caller-supplied permissions cannot grant themselves access", async () => {
@@ -26,4 +27,58 @@ test("cancellation is terminal", () => {
   assert.equal(agent.cancelTask(task.id), true);
   assert.equal(agent.getTask(task.id).status, "cancelled");
   assert.equal(agent.cancelTask(task.id), false);
+});
+
+test("idempotency key prevents duplicate task creation and rejects key reuse for another task", () => {
+  const agent = createAgentRuntime({ actor: "tester" });
+  const first = agent.createTask({ goal: "sync event", toolId: "sync", input: { eventId: "e1" }, idempotencyKey: "event:e1:sync" });
+  const duplicate = agent.createTask({ goal: "sync event", toolId: "sync", input: { eventId: "e1" }, idempotencyKey: "event:e1:sync" });
+  assert.equal(duplicate.id, first.id);
+  assert.equal(agent.listTasks().length, 1);
+  assert.throws(() => agent.createTask({ goal: "delete event", toolId: "delete", idempotencyKey: "event:e1:sync" }), /different task/);
+});
+
+test("failed task can be retried explicitly and each attempt is counted", async () => {
+  let calls = 0;
+  const agent = createAgentRuntime({ actor: "tester", authorize: () => true });
+  agent.registerTool({ id: "flaky-read", permissions: [], execute: async () => {
+    calls += 1;
+    if (calls === 1) throw new Error("temporary failure");
+    return "recovered";
+  } });
+  const task = agent.createTask({ goal: "read source", toolId: "flaky-read", maxAttempts: 2 });
+  const failed = await agent.approveAndRun(task.id);
+  assert.equal(failed.status, "failed");
+  assert.equal(failed.attempts, 1);
+  const retry = agent.retryTask(task.id);
+  assert.equal(retry.status, "pending_approval");
+  const done = await agent.approveAndRun(task.id);
+  assert.equal(done.status, "succeeded");
+  assert.equal(done.attempts, 2);
+  assert.equal(done.result, "recovered");
+  assert.equal(agent.getAuditLog().filter(event => event.type === "task.started").length, 2);
+});
+
+test("retry limits and task states are enforced", async () => {
+  const agent = createAgentRuntime({ actor: "tester" });
+  agent.registerTool({ id: "always-fails", permissions: [], execute: async () => { throw new Error("no"); } });
+  const task = agent.createTask({ goal: "bounded retry", toolId: "always-fails", maxAttempts: 1 });
+  await agent.approveAndRun(task.id);
+  assert.throws(() => agent.retryTask(task.id), /retry limit/);
+  assert.throws(() => agent.retryTask("missing"), /Unknown task/);
+  assert.throws(() => agent.createTask({ goal: "bad", toolId: "x", maxAttempts: 99 }), /maxAttempts/);
+});
+
+test("persisted idempotency keys are reconstructed after runtime restart", () => {
+  const tasks = new Map(), audit = [];
+  const store = {
+    listTasks: () => [...tasks.values()], listAudit: () => [...audit],
+    saveTask: task => tasks.set(task.id, task), appendAudit: event => audit.push(event)
+  };
+  const firstRuntime = createAgentRuntime({ actor: "tester", store });
+  const first = firstRuntime.createTask({ goal: "resume job", toolId: "resume", idempotencyKey: "resume:42" });
+  const restarted = createAgentRuntime({ actor: "tester", store });
+  const duplicate = restarted.createTask({ goal: "resume job", toolId: "resume", idempotencyKey: "resume:42" });
+  assert.equal(duplicate.id, first.id);
+  assert.equal(restarted.listTasks().length, 1);
 });
