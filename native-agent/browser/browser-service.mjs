@@ -5,6 +5,9 @@ import { createAgentRuntime } from "../core/agent-core.mjs";
 import { createSqliteAgentStore } from "../storage/sqlite-store.mjs";
 import { createPairingManager } from "../pairing/pairing-manager.mjs";
 import { createAutomationScheduler } from "../automation-scheduler.mjs";
+import { createOllamaPlanner } from "../planner/ollama-planner.mjs";
+import { validateAgentPlan } from "../planner/plan-validator.mjs";
+import { executeAgentPlan } from "../planner/orchestrator.mjs";
 
 function safeEqual(a, b) {
   const left = Buffer.from(String(a)), right = Buffer.from(String(b));
@@ -12,7 +15,7 @@ function safeEqual(a, b) {
 }
 function bearer(req) { return (req.headers.authorization || "").replace(/^Bearer\s+/i, ""); }
 
-export function createBrowserService({ browser, token, allowedHosts, allowedOrigins = [], maxBodyBytes = 8192, store = null, resolveHost } = {}) {
+export function createBrowserService({ browser, token, allowedHosts, allowedOrigins = [], maxBodyBytes = 8192, store = null, resolveHost, planner = null } = {}) {
   if (!browser) throw new TypeError("browser instance required");
   if (!token || String(token).length < 32) throw new Error("SHOWOS_BROWSER_TOKEN must contain at least 32 characters");
   if (!Array.isArray(allowedHosts) || allowedHosts.length === 0) throw new Error("An explicit non-empty host allowlist is required");
@@ -32,6 +35,7 @@ export function createBrowserService({ browser, token, allowedHosts, allowedOrig
   });
   const automationStoreReady = ["listSchedules", "saveSchedule", "deleteSchedule", "appendAudit"].every(method => typeof store?.[method] === "function");
   const scheduler = automationStoreReady ? createAutomationScheduler({ runtime, store }) : null;
+  const activePlanner = planner || (process.env.SHOWOS_OLLAMA_MODEL ? createOllamaPlanner({ baseUrl: process.env.SHOWOS_OLLAMA_URL || "http://127.0.0.1:11434", model: process.env.SHOWOS_OLLAMA_MODEL }) : null);
   const server = createServer(async (req, res) => {
     res.setHeader("Content-Type", "application/json; charset=utf-8");
     res.setHeader("Cache-Control", "no-store");
@@ -48,7 +52,7 @@ export function createBrowserService({ browser, token, allowedHosts, allowedOrig
       res.setHeader("Access-Control-Max-Age", "600");
       res.setHeader("Vary", "Origin");
     }
-    const preflightPath = ["/v1/read", "/v1/health", "/v1/capabilities", "/v1/pairing/code", "/v1/pairing/exchange"].includes(req.url) || req.url.startsWith("/v1/automations");
+    const preflightPath = ["/v1/read", "/v1/health", "/v1/capabilities", "/v1/plan", "/v1/execute-plan", "/v1/pairing/code", "/v1/pairing/exchange"].includes(req.url) || req.url.startsWith("/v1/automations");
     if (req.method === "OPTIONS" && preflightPath) {
       if (!origin) { res.writeHead(403); res.end(JSON.stringify({ error: "Explicit allowlisted Origin required" })); return; }
       res.writeHead(204); res.end(); return;
@@ -63,7 +67,8 @@ export function createBrowserService({ browser, token, allowedHosts, allowedOrig
         ok: true, agent: "SHOW OS TINYFISH · BY MUELLE", version: "1.0.0",
         platform: process.platform, desktop_control: false,
         protocol: "showos-agent/v1", mode: "read_only",
-        capabilities: ["browser:read", "automation:schedule:browser-read"],
+        capabilities: ["browser:read", "automation:schedule:browser-read", ...(activePlanner ? ["planner:local-ollama"] : [])],
+        planner_available: Boolean(activePlanner),
         restrictions: ["No desktop control", "No hardware writes", "No arbitrary shell", "No credentials or downloads"]
       })); return;
     }
@@ -73,6 +78,7 @@ export function createBrowserService({ browser, token, allowedHosts, allowedOrig
         protocol: "showos-agent/v1",
         tools: [{ id: "browser.read", risk: "low", permissions: ["browser:read"], description: "Read-only public web research" }],
         automation: { persistent: Boolean(scheduler), allowedToolIds: ["browser.read"], minimumIntervalMs: 60000, maximumIntervalMs: 2592000000 },
+        planner: { available: Boolean(activePlanner), provider: activePlanner ? "ollama-local" : null },
         approvalPolicy: "Only low-risk browser reads run unattended; other risk levels require human approval."
       })); return;
     }
@@ -85,6 +91,32 @@ export function createBrowserService({ browser, token, allowedHosts, allowedOrig
       }
       try { return JSON.parse(raw); } catch { throw Object.assign(new Error("Invalid JSON"), { status: 400 }); }
     };
+    if (req.url === "/v1/plan" && req.method === "POST") {
+      if (!masterAuthorized) { res.writeHead(401); res.end(JSON.stringify({ error: "Unauthorized" })); return; }
+      if (!activePlanner) { res.writeHead(503); res.end(JSON.stringify({ error: "Local Ollama planner is not configured; set SHOWOS_OLLAMA_MODEL" })); return; }
+      try {
+        const body = await readJson();
+        const plan = await activePlanner.plan({ goal: body?.goal, context: body?.context || "", tools: runtime.listTools() });
+        const validated = validateAgentPlan(plan, runtime.listTools());
+        res.writeHead(200); res.end(JSON.stringify({ plan: validated, executable: !validated.needsClarification })); return;
+      } catch (error) {
+        res.writeHead(/Invalid|registered|Dependencies|Plan|Step|empty|identifier|characters|too large/i.test(error.message) ? 400 : 502);
+        res.end(JSON.stringify({ error: String(error?.message || error).slice(0, 500) })); return;
+      }
+    }
+    if (req.url === "/v1/execute-plan" && req.method === "POST") {
+      if (!masterAuthorized) { res.writeHead(401); res.end(JSON.stringify({ error: "Unauthorized" })); return; }
+      try {
+        const body = await readJson();
+        if (body?.approvals !== undefined && (!body.approvals || typeof body.approvals !== "object" || Array.isArray(body.approvals))) {
+          res.writeHead(400); res.end(JSON.stringify({ error: "approvals must be an object" })); return;
+        }
+        const result = await executeAgentPlan({ runtime, plan: body?.plan, approvals: body?.approvals || {} });
+        res.writeHead(200); res.end(JSON.stringify(result)); return;
+      } catch (error) {
+        res.writeHead(400); res.end(JSON.stringify({ error: String(error?.message || error).slice(0, 500) })); return;
+      }
+    }
     if (req.url === "/v1/automations" && req.method === "GET") {
       if (!masterAuthorized || !scheduler) { res.writeHead(scheduler ? 401 : 503); res.end(JSON.stringify({ error: scheduler ? "Unauthorized" : "Persistent automation store unavailable" })); return; }
       res.writeHead(200); res.end(JSON.stringify({ automations: scheduler.listSchedules() })); return;

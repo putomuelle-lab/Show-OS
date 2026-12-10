@@ -196,3 +196,45 @@ test("native agent health and capabilities require the master token", async t =>
   assert.deepEqual(data.tools.map(item => item.id), ["browser.read"]);
   assert.deepEqual(data.automation.allowedToolIds, ["browser.read"]);
 });
+
+test("local planner proposes a validated plan and explicit execution uses registered read-only tools", async t => {
+  const planner = {
+    plan: async ({ goal, tools }) => ({
+      id: "local-plan-1", goal,
+      steps: [{ id: "read-docs", toolId: "browser.read", goal: "Read approved docs", input: { url: "https://docs.example.org/manual" } }]
+    })
+  };
+  const server = createBrowserService({
+    browser: fakeBrowser(), token, allowedHosts: ["docs.example.org"],
+    allowedOrigins: ["https://showos.example"], resolveHost: publicLookup, planner
+  });
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const base = "http://127.0.0.1:" + server.address().port;
+  const planned = await fetch(base + "/v1/plan", {
+    method: "POST", headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+    body: JSON.stringify({ goal: "Read the public manual" })
+  });
+  const planBody = await planned.json();
+  assert.equal(planned.status, 200);
+  assert.equal(planBody.executable, true);
+  assert.equal(planBody.plan.steps[0].toolId, "browser.read");
+  const executed = await fetch(base + "/v1/execute-plan", {
+    method: "POST", headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+    body: JSON.stringify({ plan: planBody.plan })
+  });
+  const result = await executed.json();
+  assert.equal(executed.status, 200);
+  assert.equal(result.status, "succeeded");
+  assert.equal(result.results[0].status, "succeeded");
+});
+
+test("planner endpoint is unavailable without configured local model and rejects unauthenticated requests", async t => {
+  const server = createBrowserService({ browser: fakeBrowser(), token, allowedHosts: ["docs.example.org"], resolveHost: publicLookup });
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const base = "http://127.0.0.1:" + server.address().port;
+  assert.equal((await fetch(base + "/v1/plan", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ goal: "test" }) })).status, 401);
+  const unavailable = await fetch(base + "/v1/plan", { method: "POST", headers: { authorization: "Bearer " + token, "content-type": "application/json" }, body: JSON.stringify({ goal: "test" }) });
+  assert.equal(unavailable.status, 503);
+});
