@@ -17,7 +17,7 @@ test("plan validator accepts only registered typed tools and earlier dependencie
   assert.equal(clean.steps[1].idempotencyKey, "plan:p1:reserve");
   assert.throws(() => validateAgentPlan({ ...plan, steps: [{ ...plan.steps[0], toolId: "shell.exec" }] }, tools), /unregistered tool/);
   assert.throws(() => validateAgentPlan({ ...plan, steps: [{ ...plan.steps[0], dependsOn: ["later"] }] }, tools), /earlier steps/);
-  assert.throws(() => validateAgentPlan({ ...plan, steps: Array(11).fill(plan.steps[0]) }, tools), /1 to 10/);
+  assert.throws(() => validateAgentPlan({ ...plan, steps: Array(11).fill(plan.steps[0]) }, tools), /0 to 10/);
 });
 
 test("orchestrator runs low-risk steps and stops at human approval boundary", async () => {
