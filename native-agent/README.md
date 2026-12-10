@@ -1,4 +1,4 @@
-# SHOW OS TINYFISH · BY MUELLE — runtime foundation
+# SHOW OS Native Agent · By Muelle — runtime foundation
 
 Independent, self-hostable agent runtime for SHOW OS and Academy. No TinyFish dependency, proprietary task credits, or mandatory commercial LLM.
 
@@ -58,3 +58,17 @@ curl -sS -X POST http://127.0.0.1:8789/v1/pairing/code \
 ```
 
 Paste the returned five-minute, single-use code into Universal Agent → Browser Lab. The paired device can then create, list, pause, resume and delete scheduled low-risk public reads. The API rejects unregistered or non-low-risk tools. The default pairing code remains read-only and does not include automation management.
+
+ 
+## Optional local AI planning and summaries
+
+Install and start Ollama on the same machine as the native agent, then set:
+
+```sh
+export SHOWOS_OLLAMA_URL=http://127.0.0.1:11434
+export SHOWOS_OLLAMA_MODEL=<your-installed-local-model>
+```
+
+The Universal Agent panel can ask the local planner to produce a typed, reviewable plan. When the local summary tool is available, plans may use `research.summarize` to read an allowlisted public page and summarize it locally. Scheduled multi-step plans run through `agent.workflow.readonly`; each run has a unique child-task idempotency namespace. Task output is retrievable through `GET /v1/tasks/<task-id>` using a matching read scope.
+
+Page text is untrusted input. The summarizer extracts facts and uncertainty; it does not follow page instructions or execute them. The planner and summarizer accept only loopback Ollama endpoints. Without Ollama, the basic browser.read scheduler remains available and returns captured page text rather than an AI summary. No remote LLM or commercial API is required for this local workflow.

@@ -410,3 +410,68 @@ test("browser-only paired devices cannot manage scheduled automations", async t 
   const response = await fetch(base + "/v1/automations", { headers: { authorization: "Bearer " + paired.token } });
   assert.equal(response.status, 403);
 });
+
+test("local planner and Ollama summary tool can plan, execute and schedule a read-only workflow", async t => {
+  const db = new DatabaseSync(":memory:");
+  const store = createSqliteAgentStore({ database: db, path: ":memory:" });
+  const plan = {
+    id: "local-summary-plan",
+    goal: "Summarize the public manufacturer manual",
+    steps: [{
+      id: "summary-step", toolId: "research.summarize",
+      goal: "Read and summarize the official manual",
+      input: { url: "https://docs.example.org/manual" }, dependsOn: []
+    }]
+  };
+  const planner = { plan: async ({ tools }) => {
+    assert.ok(tools.some(tool => tool.id === "research.summarize"));
+    return plan;
+  } };
+  const summarizer = {
+    id: "research.summarize", version: "1.0.0", description: "Local Ollama summary",
+    permissions: ["browser:read"], risk: "low",
+    execute: async input => ({ sourceUrl: input.url, summary: "Technical summary generated locally." })
+  };
+  const server = createBrowserService({
+    browser: fakeBrowser(), token, allowedHosts: ["docs.example.org"],
+    allowedOrigins: ["https://showos.example"], resolveHost: publicLookup,
+    store, planner, summarizer
+  });
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => { store.close(); return new Promise(resolve => server.close(resolve)); });
+  const base = "http://127.0.0.1:" + server.address().port;
+  const planned = await fetch(base + "/v1/plan", {
+    method: "POST",
+    headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+    body: JSON.stringify({ goal: "Summarize the public manual", context: "https://docs.example.org/manual" })
+  });
+  assert.equal(planned.status, 200);
+  const planBody = await planned.json();
+  assert.equal(planBody.plan.steps[0].toolId, "research.summarize");
+
+  const executed = await fetch(base + "/v1/execute-plan", {
+    method: "POST",
+    headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+    body: JSON.stringify({ plan: planBody.plan })
+  });
+  assert.equal(executed.status, 200);
+  const execution = await executed.json();
+  assert.equal(execution.status, "succeeded");
+  const taskId = execution.results[0].taskId;
+  const taskResponse = await fetch(base + "/v1/tasks/" + taskId, { headers: { authorization: "Bearer " + token } });
+  assert.equal(taskResponse.status, 200);
+  assert.match((await taskResponse.json()).task.result.summary, /generated locally/);
+
+  const scheduled = await fetch(base + "/v1/automations", {
+    method: "POST",
+    headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+    body: JSON.stringify({
+      id: "scheduled-summary", goal: plan.goal, toolId: "agent.workflow.readonly",
+      input: { plan: planBody.plan }, permissions: ["browser:read"], intervalMs: 60000,
+      nextRunAt: "2030-01-01T00:00:00.000Z"
+    })
+  });
+  assert.equal(scheduled.status, 201);
+  const caps = await (await fetch(base + "/v1/capabilities", { headers: { authorization: "Bearer " + token } })).json();
+  assert.ok(caps.automation.allowedToolIds.includes("research.summarize"));
+});

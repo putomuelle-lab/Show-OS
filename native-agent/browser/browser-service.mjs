@@ -9,6 +9,8 @@ import { createOllamaPlanner } from "../planner/ollama-planner.mjs";
 import { validateAgentPlan } from "../planner/plan-validator.mjs";
 import { executeAgentPlan } from "../planner/orchestrator.mjs";
 import { createSupabaseReadTool } from "../tools/supabase-read.mjs";
+import { createReadonlyWorkflowTool } from "../tools/readonly-workflow.mjs";
+import { createOllamaResearchSummaryTool } from "../tools/ollama-research-summary.mjs";
 
 function safeEqual(a, b) {
   const left = Buffer.from(String(a)), right = Buffer.from(String(b));
@@ -16,7 +18,7 @@ function safeEqual(a, b) {
 }
 function bearer(req) { return (req.headers.authorization || "").replace(/^Bearer\s+/i, ""); }
 
-export function createBrowserService({ browser, token, allowedHosts, allowedOrigins = [], maxBodyBytes = 8192, store = null, resolveHost, planner = null, supabaseReadTool = null } = {}) {
+export function createBrowserService({ browser, token, allowedHosts, allowedOrigins = [], maxBodyBytes = 8192, store = null, resolveHost, planner = null, supabaseReadTool = null, summarizer = null } = {}) {
   if (!browser) throw new TypeError("browser instance required");
   if (!token || String(token).length < 32) throw new Error("SHOWOS_BROWSER_TOKEN must contain at least 32 characters");
   if (!Array.isArray(allowedHosts) || allowedHosts.length === 0) throw new Error("An explicit non-empty host allowlist is required");
@@ -36,9 +38,14 @@ export function createBrowserService({ browser, token, allowedHosts, allowedOrig
     })
   });
   if (activeSupabaseReadTool) runtime.registerTool(activeSupabaseReadTool);
+  runtime.registerTool(createReadonlyWorkflowTool({ runtime }));
   const automationStoreReady = ["listSchedules", "saveSchedule", "deleteSchedule", "appendAudit"].every(method => typeof store?.[method] === "function");
   const scheduler = automationStoreReady ? createAutomationScheduler({ runtime, store }) : null;
-  const activePlanner = planner || (process.env.SHOWOS_OLLAMA_MODEL ? createOllamaPlanner({ baseUrl: process.env.SHOWOS_OLLAMA_URL || "http://127.0.0.1:11434", model: process.env.SHOWOS_OLLAMA_MODEL }) : null);
+  const ollamaBaseUrl = process.env.SHOWOS_OLLAMA_URL || "http://127.0.0.1:11434";
+  const ollamaModel = process.env.SHOWOS_OLLAMA_MODEL;
+  const activePlanner = planner || (ollamaModel ? createOllamaPlanner({ baseUrl: ollamaBaseUrl, model: ollamaModel }) : null);
+  const activeSummarizer = summarizer || (ollamaModel ? createOllamaResearchSummaryTool({ browser, allowedHosts, resolveHost, baseUrl: ollamaBaseUrl, model: ollamaModel }) : null);
+  if (activeSummarizer) runtime.registerTool(activeSummarizer);
   const server = createServer(async (req, res) => {
     res.setHeader("Content-Type", "application/json; charset=utf-8");
     res.setHeader("Cache-Control", "no-store");
@@ -55,7 +62,7 @@ export function createBrowserService({ browser, token, allowedHosts, allowedOrig
       res.setHeader("Access-Control-Max-Age", "600");
       res.setHeader("Vary", "Origin");
     }
-    const preflightPath = ["/v1/read", "/v1/health", "/v1/capabilities", "/v1/plan", "/v1/execute-plan", "/v1/pairing/code", "/v1/pairing/exchange"].includes(req.url) || req.url.startsWith("/v1/automations");
+    const preflightPath = ["/v1/read", "/v1/health", "/v1/capabilities", "/v1/plan", "/v1/execute-plan", "/v1/pairing/code", "/v1/pairing/exchange"].includes(req.url) || req.url.startsWith("/v1/automations") || req.url.startsWith("/v1/tasks/");
     if (req.method === "OPTIONS" && preflightPath) {
       if (!origin) { res.writeHead(403); res.end(JSON.stringify({ error: "Explicit allowlisted Origin required" })); return; }
       res.writeHead(204); res.end(); return;
@@ -69,10 +76,10 @@ export function createBrowserService({ browser, token, allowedHosts, allowedOrig
     if (req.method === "GET" && req.url === "/v1/health") {
       if (!masterAuthorized) { res.writeHead(401); res.end(JSON.stringify({ error: "Unauthorized" })); return; }
       res.writeHead(200); res.end(JSON.stringify({
-        ok: true, agent: "SHOW OS TINYFISH · BY MUELLE", version: "1.0.0",
+        ok: true, agent: "SHOW OS NATIVE AGENT · BY MUELLE", version: "1.1.0",
         platform: process.platform, desktop_control: false,
         protocol: "showos-agent/v1", mode: "read_only",
-        capabilities: ["browser:read", ...(activeSupabaseReadTool ? ["supabase:read"] : []), "automation:schedule:browser-read", ...(activePlanner ? ["planner:local-ollama"] : [])],
+        capabilities: ["browser:read", ...(activeSupabaseReadTool ? ["supabase:read"] : []), "automation:schedule:browser-read", ...(activePlanner ? ["planner:local-ollama"] : []), ...(activeSummarizer ? ["research:summarize:local-ollama"] : [])],
         planner_available: Boolean(activePlanner),
         restrictions: ["No desktop control", "No hardware writes", "No arbitrary shell", "No credentials or downloads"]
       })); return;
@@ -82,9 +89,9 @@ export function createBrowserService({ browser, token, allowedHosts, allowedOrig
       res.writeHead(200); res.end(JSON.stringify({
         protocol: "showos-agent/v1",
         tools: runtime.listTools(),
-        automation: { persistent: Boolean(scheduler), allowedToolIds: ["browser.read"], minimumIntervalMs: 60000, maximumIntervalMs: 2592000000 },
+        automation: { persistent: Boolean(scheduler), allowedToolIds: ["browser.read", "research.summarize", "agent.workflow.readonly"], minimumIntervalMs: 60000, maximumIntervalMs: 2592000000 },
         planner: { available: Boolean(activePlanner), provider: activePlanner ? "ollama-local" : null },
-        dataAccess: { supabaseReadOnly: Boolean(activeSupabaseReadTool), usesUserJwt: true, persistsQueryResults: false },
+        summarizer: { available: Boolean(activeSummarizer), provider: activeSummarizer ? "ollama-local" : null },
         dataAccess: { supabaseReadOnly: Boolean(activeSupabaseReadTool), usesUserJwt: true, persistsQueryResults: false },
         approvalPolicy: "Only low-risk browser reads run unattended; other risk levels require human approval."
       })); return;
@@ -110,7 +117,7 @@ export function createBrowserService({ browser, token, allowedHosts, allowedOrig
           res.writeHead(400); res.end(JSON.stringify({ error: "Invalid Supabase session header" })); return;
         }
         const supabaseScoped = Boolean(activeSupabaseReadTool && sessionToken && (masterAuthorized || planDevice?.scopes.includes("supabase:read")));
-        const availableTools = runtime.listTools().filter(tool => tool.id === "browser.read" || (supabaseScoped && tool.id === "supabase.read"));
+        const availableTools = runtime.listTools().filter(tool => ["browser.read", "research.summarize"].includes(tool.id) || (supabaseScoped && tool.id === "supabase.read"));
         const plan = await activePlanner.plan({ goal: body?.goal, context: body?.context || "", tools: availableTools });
         const validated = validateAgentPlan(plan, availableTools);
         res.writeHead(200); res.end(JSON.stringify({ plan: validated, executable: !validated.needsClarification })); return;
@@ -133,7 +140,7 @@ export function createBrowserService({ browser, token, allowedHosts, allowedOrig
           res.writeHead(400); res.end(JSON.stringify({ error: "Invalid Supabase session header" })); return;
         }
         const supabaseScoped = Boolean(activeSupabaseReadTool && sessionToken && (masterAuthorized || executeDevice?.scopes.includes("supabase:read")));
-        const allowedToolIds = runtime.listTools().filter(tool => tool.id === "browser.read" || (supabaseScoped && tool.id === "supabase.read")).map(tool => tool.id);
+        const allowedToolIds = runtime.listTools().filter(tool => ["browser.read", "research.summarize"].includes(tool.id) || (supabaseScoped && tool.id === "supabase.read")).map(tool => tool.id);
         const result = await executeAgentPlan({
           runtime, plan: body?.plan, approvals: body?.approvals || {},
           allowedToolIds, executionContext: supabaseScoped ? { supabaseAccessToken: sessionToken } : {}
@@ -142,6 +149,17 @@ export function createBrowserService({ browser, token, allowedHosts, allowedOrig
       } catch (error) {
         res.writeHead(400); res.end(JSON.stringify({ error: String(error?.message || error).slice(0, 500) })); return;
       }
+    }
+    const taskMatch = req.url.match(/^\/v1\/tasks\/([0-9a-f-]{36})$/i);
+    if (taskMatch && req.method === "GET") {
+      const task = runtime.getTask(taskMatch[1]);
+      if (!task) { res.writeHead(404); res.end(JSON.stringify({ error: "Task not found" })); return; }
+      const taskDevice = !masterAuthorized && pairing ? pairing.authenticate(bearer(req)) : null;
+      const requiredScope = task.toolId === "supabase.read" ? "supabase:read" : "browser:read";
+      if (!masterAuthorized && !taskDevice?.scopes.includes(requiredScope)) {
+        res.writeHead(403); res.end(JSON.stringify({ error: requiredScope + " scope required" })); return;
+      }
+      res.writeHead(200); res.end(JSON.stringify({ task })); return;
     }
     if (req.url === "/v1/automations" && req.method === "GET") {
       if (!automationAuthorized || !scheduler) { res.writeHead(scheduler ? 403 : 503); res.end(JSON.stringify({ error: scheduler ? "automation:manage scope required" : "Persistent automation store unavailable" })); return; }

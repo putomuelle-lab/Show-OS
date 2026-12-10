@@ -26,7 +26,7 @@ export function createOllamaPlanner({ baseUrl = "http://127.0.0.1:11434", model,
           options: { temperature: 0 },
           messages: [
             { role: "system", content: [
-              "Eres el planificador local de SHOW OS TINYFISH · BY MUELLE.",
+              "Eres el planificador local de SHOW OS Native Agent · By Muelle.",
               "Devuelve exclusivamente JSON con forma {id,goal,steps:[{id,toolId,goal,input,dependsOn}]}.",
               "Solo puedes elegir toolId incluidos en el catálogo entregado. Nunca inventes herramientas.",
               "No generes comandos shell, código, URLs de control, credenciales ni instrucciones para eludir permisos.",

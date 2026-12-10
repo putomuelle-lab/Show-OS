@@ -334,6 +334,7 @@ function UniversalAgentPanel() {
   const createAutomation = async () => {
     const intervalMinutes = Number(automationIntervalMinutes);
     if (!browserToken.trim()) { setAutomationStatus('Vincula un dispositivo con automation:manage.'); return; }
+    if (automationPlan?.needsClarification) { setAutomationStatus('La propuesta necesita aclaraciones. Modifica el objetivo y vuelve a planificar.'); return; }
     if (!automationGoal.trim() || !automationUrl.trim() || !Number.isInteger(intervalMinutes) || intervalMinutes < 1 || intervalMinutes > 43200) {
       setAutomationStatus('Revisa objetivo, URL e intervalo (1 minuto a 30 días).'); return;
     }
@@ -443,10 +444,10 @@ function UniversalAgentPanel() {
     <div className="panel" style={panel}>
       <div className="eyebrow">AUTOMATIZACIONES LOCALES · SOLO LECTURA</div>
       <h2>Programar investigación técnica</h2>
-      <p>Programa lecturas periódicas de documentación pública mediante browser.read. Esta interfaz no programa escrituras ni operaciones sobre equipos físicos. La primera ejecución se agenda después del intervalo indicado.</p>
+      <p>Programa lecturas de documentación pública. Con Ollama local configurado, la IA puede planificar varios pasos y resumir el contenido; sin Ollama, el modo básico solo captura texto. No programa escrituras ni operaciones sobre equipos físicos. La primera ejecución se agenda después del intervalo indicado.</p>
       <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(220px,1fr))',gap:10}}>
-        <label style={{fontSize:12}}>Objetivo<input value={automationGoal} onChange={e=>setAutomationGoal(e.target.value)} style={{display:'block',width:'100%',padding:10,marginTop:5,background:'#111416',color:'#fff',border:'1px solid #3b4147',borderRadius:7}} /></label>
-        <label style={{fontSize:12}}>URL pública autorizada<input type="url" value={automationUrl} onChange={e=>setAutomationUrl(e.target.value)} style={{display:'block',width:'100%',padding:10,marginTop:5,background:'#111416',color:'#fff',border:'1px solid #3b4147',borderRadius:7}} /></label>
+        <label style={{fontSize:12}}>Objetivo<input value={automationGoal} onChange={e=>{setAutomationGoal(e.target.value);setAutomationPlan(null);}} style={{display:'block',width:'100%',padding:10,marginTop:5,background:'#111416',color:'#fff',border:'1px solid #3b4147',borderRadius:7}} /></label>
+        <label style={{fontSize:12}}>URL pública autorizada<input type="url" value={automationUrl} onChange={e=>{setAutomationUrl(e.target.value);setAutomationPlan(null);}} style={{display:'block',width:'100%',padding:10,marginTop:5,background:'#111416',color:'#fff',border:'1px solid #3b4147',borderRadius:7}} /></label>
         <label style={{fontSize:12}}>Intervalo en minutos<input type="number" min="1" max="43200" step="1" value={automationIntervalMinutes} onChange={e=>setAutomationIntervalMinutes(e.target.value)} style={{display:'block',width:'100%',padding:10,marginTop:5,background:'#111416',color:'#fff',border:'1px solid #3b4147',borderRadius:7}} /></label>
       </div>
       <div style={{display:'flex',gap:8,flexWrap:'wrap',marginTop:12}}>
@@ -486,7 +487,7 @@ function UniversalAgentPanel() {
       <p>El puente de escritorio existente es independiente del nuevo orquestador. Mantiene el acceso limitado a localhost y requiere token local.</p>
       <div style={{margin:'14px 0'}}>
         <a style={linkStyle} href="https://github.com/putomuelle-lab/Show-OS/tree/feature/universal-agent-foundation-20261207/universal-agent" target="_blank" rel="noopener noreferrer">Código del agente de escritorio ↗</a>
-        <a style={linkStyle} href={`https://github.com/putomuelle-lab/Show-OS/tree/${branch}/native-agent`} target="_blank" rel="noopener noreferrer">Runtime SHOW OS TINYFISH ↗</a>
+        <a style={linkStyle} href={`https://github.com/putomuelle-lab/Show-OS/tree/${branch}/native-agent`} target="_blank" rel="noopener noreferrer">Runtime SHOW OS Native Agent ↗</a>
       </div>
       <ul>
         <li>No se abre ningún puerto público.</li>
