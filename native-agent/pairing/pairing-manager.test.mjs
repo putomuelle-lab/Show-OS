@@ -49,3 +49,14 @@ test("pairing can grant only explicitly configured read-only Supabase scope", ()
   assert.throws(() => createPairingManager({ store, defaultScopes: ["browser:read", "inventory:write"] }), /Invalid default pairing scopes/);
   store.close();
 });
+
+test("pairing can grant only explicitly configured read-only Supabase scope", () => {
+  const db = new DatabaseSync(":memory:");
+  const store = createSqliteAgentStore({ database: db, path: ":memory:" });
+  const pairing = createPairingManager({ store, defaultScopes: ["browser:read", "supabase:read"] });
+  const issued = pairing.issueCode();
+  const device = pairing.exchange({ code: issued.code, deviceName: "SHOW OS web panel" });
+  assert.deepEqual(device.scopes, ["browser:read", "supabase:read"]);
+  assert.throws(() => createPairingManager({ store, defaultScopes: ["browser:read", "inventory:write"] }), /Invalid default pairing scopes/);
+  store.close();
+});

@@ -12,6 +12,8 @@ export function createPairingManager({ store, now = () => Date.now(), codeTtlMs 
   if (!Array.isArray(defaultScopes) || defaultScopes.length < 1 || defaultScopes.some(scope => !allowedScopes.has(scope)) || new Set(defaultScopes).size !== defaultScopes.length) {
     throw new TypeError("Invalid default pairing scopes");
   }
+  const allowedScopes = new Set(["browser:read", "supabase:read"]);
+  if (!Array.isArray(defaultScopes) || defaultScopes.length < 1 || defaultScopes.some(scope => !allowedScopes.has(scope)) || new Set(defaultScopes).size !== defaultScopes.length) throw new TypeError("Invalid default pairing scopes");
   return Object.freeze({
     issueCode() {
       const code = randomBytes(24).toString("base64url");
