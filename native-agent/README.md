@@ -6,11 +6,12 @@ Independent, self-hostable agent runtime for SHOW OS and Academy. No TinyFish de
 - Dependency-free JavaScript task runtime: typed tool registration, deny-by-default permissions, high/critical approval verification, AbortSignal cancellation, persistent task state and audit events.
 - Idempotent task creation, bounded explicit retries (maximum five attempts), per-attempt audit events, and retry approval re-checks. Retries are never silently executed.
 - Persistent interval automation scheduler backed by SQLite. Schedules survive restarts, support enable/disable/remove, and use deterministic idempotency keys per due window.
+- Master-token-only local API and Termux-friendly automation CLI; CLI enforces loopback-only transport and currently schedules only public read-only browser research.
 - Automation safety policy: only low-risk tools may run unattended; medium/high/critical scheduled tasks are created but remain pending human approval.
 - SQLite local persistence using Node 22's built-in `node:sqlite`; stores tasks, schedules and audit events, not credentials.
 - Versioned `showos-agent/v1` contract and audiovisual compatibility catalogue.
 - Isolated Playwright-compatible browser worker for public read-only research.
-- Authenticated loopback HTTP service: `GET /health`, `POST /v1/read`; exact allowed-origin and allowed-host configuration; each read creates a persistent task/audit record.
+- Authenticated loopback HTTP service: `GET /health`, `POST /v1/read`, and master-only `/v1/automations` schedule management; exact allowed-origin and allowed-host configuration; each read creates a persistent task/audit record.
 - One-time browser/device pairing: five-minute single-use codes, 30-day scoped device tokens, hashed-only persistence, device listing and revocation. Device tokens currently grant only `browser:read`.
 - Automated Node tests and repository CI.
 

@@ -27,6 +27,29 @@ Requests:
 
 Successful reads are executed via the shared task runtime and persisted to SQLite as task and audit events. The database does not store credentials.
 
+## Persistent scheduled research
+
+When the service uses the SQLite store, it starts the interval scheduler with the service lifecycle. The scheduler currently exposes only the registered `browser.read` tool. Intervals are bounded from 60 seconds to 30 days. Each due window has an idempotency key. Only low-risk read tasks run unattended; medium/high/critical tools remain approval-pending if added in future.
+
+Master-token-only endpoints (paired browser tokens cannot administer schedules):
+- `GET /v1/automations`
+- `POST /v1/automations` with `{ "id":"daily-docs", "goal":"Read public docs", "toolId":"browser.read", "input":{"url":"https://docs.example.org/manual"}, "intervalMs":86400000 }`
+- `PATCH /v1/automations/<id>` with `{ "enabled": false }` to pause or `true` to resume.
+- `DELETE /v1/automations/<id>`
+
+Use the local CLI so the master token stays in the Termux/local process environment and is never pasted into the hosted panel:
+
+```sh
+export SHOWOS_BROWSER_TOKEN="YOUR_LOCAL_MASTER_TOKEN"
+node native-agent/automation-cli.mjs list
+node native-agent/automation-cli.mjs add '{"id":"daily-docs","goal":"Read public docs","toolId":"browser.read","input":{"url":"https://docs.example.org/manual"},"intervalMs":86400000}'
+node native-agent/automation-cli.mjs disable daily-docs
+node native-agent/automation-cli.mjs enable daily-docs
+node native-agent/automation-cli.mjs delete daily-docs
+``
+
+The CLI rejects non-loopback URLs and redirects, and currently permits scheduling only the read-only browser tool. Do not put the master token in a hosted web page, localStorage, source control or chat.
+
 ## Production hardening still required
 - Chromium must run in a disposable isolated container with outbound network egress filtered to approved public destinations; application DNS validation is defence-in-depth, not sufficient protection against DNS rebinding.
 - No host filesystem mounts, production secrets, local agent ports, or cloud metadata access from the browser container.
