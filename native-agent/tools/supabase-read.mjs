@@ -42,6 +42,16 @@ const isObject = value => value !== null && typeof value === "object" && !Array.
 export function createSupabaseReadTool({ url, anonKey, fetchImpl = fetch, timeoutMs = 15_000 } = {}) {
   const base = validateEndpoint(url);
   if (typeof anonKey !== "string" || anonKey.length < 20) throw new TypeError("Supabase anon/publishable key is required");
+  if (anonKey.startsWith("sb_secret_")) throw new Error("Supabase service-role/secret keys are forbidden in the local agent");
+  const jwtParts = anonKey.split(".");
+  if (jwtParts.length === 3) {
+    try {
+      const claims = JSON.parse(Buffer.from(jwtParts[1], "base64url").toString("utf8"));
+      if (claims.role === "service_role") throw new Error("Supabase service-role keys are forbidden in the local agent");
+    } catch (error) {
+      if (/service-role/.test(String(error?.message))) throw error;
+    }
+  }
   if (typeof fetchImpl !== "function") throw new TypeError("fetch implementation required");
   return Object.freeze({
     id: "supabase.read",

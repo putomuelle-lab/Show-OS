@@ -35,6 +35,8 @@ test("Supabase read tool rejects unapproved tables, columns, filters and write-l
 
 test("Supabase read tool enforces result limit and secure endpoint", async () => {
   assert.throws(() => createSupabaseReadTool({ url: "http://example.org", anonKey: "public-anon-key-abcdefghijkl" }), /HTTPS/);
+  assert.throws(() => createSupabaseReadTool({ url: "https://project.supabase.co", anonKey: "sb_secret_sensitive-key-value" }), /service-role\/secret keys are forbidden/);
+  assert.throws(() => createSupabaseReadTool({ url: "https://project.supabase.co", anonKey: "eyJhbGciOiJub25lIn0.eyJyb2xlIjoic2VydmljZV9yb2xlIn0.signature" }), /service-role keys are forbidden/);
   const tool = createSupabaseReadTool({ url: "https://project.supabase.co", anonKey: "public-anon-key-abcdefghijkl" });
   await assert.rejects(tool.execute({ table: "showos_events", limit: 1000 }, { supabaseAccessToken: "user-jwt-session-token-123456" }), /limit/);
 });
