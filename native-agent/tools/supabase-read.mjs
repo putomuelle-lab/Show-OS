@@ -55,6 +55,8 @@ export function createSupabaseReadTool({ url, anonKey, fetchImpl = fetch, timeou
         throw new Error("A valid active Supabase user session is required for this read");
       }
       if (!isObject(input) || typeof input.table !== "string" || !Object.hasOwn(TABLES, input.table)) throw new Error("Table is not in the operational read allowlist");
+      const allowedInputKeys = new Set(["table","columns","filters","limit","orderBy","direction"]);
+      if (Object.keys(input).some(key => !allowedInputKeys.has(key))) throw new Error("Input contains an unsupported property");
       const config = TABLES[input.table];
       const columns = input.columns ?? config.columns;
       if (!Array.isArray(columns) || columns.length < 1 || columns.length > config.columns.length || columns.some(c => !config.columns.includes(c)) || new Set(columns).size !== columns.length) {
