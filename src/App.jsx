@@ -225,6 +225,12 @@ function UniversalAgentPanel() {
   const [browserStatus, setBrowserStatus] = useState('Introduce el token del servicio local para iniciar una lectura.');
   const [browserOutput, setBrowserOutput] = useState('');
   const [browserBusy, setBrowserBusy] = useState(false);
+  const [agentGoal, setAgentGoal] = useState('Lee la documentación técnica indicada y resume los requisitos, compatibilidades y advertencias sin inventar datos.');
+  const [agentPlan, setAgentPlan] = useState(null);
+  const [agentPlanStatus, setAgentPlanStatus] = useState('Vincula el navegador y configura Ollama local para activar la planificación.');
+  const [agentPlanBusy, setAgentPlanBusy] = useState(false);
+  const [agentExecuteBusy, setAgentExecuteBusy] = useState(false);
+  const [agentExecutionOutput, setAgentExecutionOutput] = useState('');
   const pairBrowserDevice = async () => {
     if (!pairingCode.trim()) { setPairingStatus('Introduce el código de vinculación de un solo uso.'); return; }
     setPairingBusy(true); setPairingStatus('Vinculando este navegador…');
@@ -257,6 +263,41 @@ function UniversalAgentPanel() {
     } catch (error) {
       setBrowserStatus('No se pudo completar: ' + String(error.message || error) + '. Comprueba que el servicio está activo y que el origen de esta app está autorizado.');
     } finally { setBrowserBusy(false); }
+  };
+  const planWithLocalAI = async () => {
+    if (!browserToken.trim()) { setAgentPlanStatus('Vincula primero este navegador con permiso browser:read.'); return; }
+    if (!agentGoal.trim()) { setAgentPlanStatus('Describe el objetivo que debe planificar el agente.'); return; }
+    setAgentPlanBusy(true); setAgentPlanStatus('Consultando el planificador Ollama local…'); setAgentPlan(null); setAgentExecutionOutput('');
+    try {
+      const response = await fetch('http://127.0.0.1:8789/v1/plan', {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + browserToken.trim(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ goal: agentGoal.trim(), context: 'URL pública autorizada para consultar: ' + browserUrl.trim() + '. Solo investigación de lectura.' })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || ('HTTP ' + response.status));
+      setAgentPlan(data.plan);
+      setAgentPlanStatus(data.executable ? 'Plan validado. Revísalo antes de ejecutar.' : 'El planificador necesita más información; no hay acciones ejecutables.');
+    } catch (error) {
+      setAgentPlanStatus('No se pudo planificar: ' + String(error.message || error) + '. Comprueba Ollama local, SHOWOS_OLLAMA_MODEL y el servicio.');
+    } finally { setAgentPlanBusy(false); }
+  };
+  const executeLocalPlan = async () => {
+    if (!browserToken.trim() || !agentPlan || agentPlan.needsClarification) return;
+    setAgentExecuteBusy(true); setAgentPlanStatus('Ejecutando únicamente herramientas de lectura autorizadas…'); setAgentExecutionOutput('');
+    try {
+      const response = await fetch('http://127.0.0.1:8789/v1/execute-plan', {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + browserToken.trim(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ plan: agentPlan })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || ('HTTP ' + response.status));
+      setAgentExecutionOutput(JSON.stringify(data, null, 2));
+      setAgentPlanStatus('Resultado del plan: ' + data.status + '. Tareas y auditoría guardadas localmente.');
+    } catch (error) {
+      setAgentPlanStatus('No se pudo ejecutar: ' + String(error.message || error));
+    } finally { setAgentExecuteBusy(false); }
   };
   const protocols = [
     ['LX · Iluminación','DMX512 · RDM · Art-Net · sACN · OSC · MIDI · GDTF/MVR'],
@@ -296,6 +337,21 @@ function UniversalAgentPanel() {
       <button type="button" disabled={browserBusy} onClick={runBrowserRead} style={{marginTop:12,padding:'10px 16px',border:0,borderRadius:7,background:'#d9a441',color:'#151515',fontWeight:700,opacity:browserBusy ? 0.65 : 1}}>{browserBusy?'Consultando…':'Leer página'}</button>
       <p role="status" style={{fontSize:12,color:'#e2b96e',marginTop:10}}>{browserStatus}</p>
       {browserOutput && <pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere',maxHeight:360,overflow:'auto',background:'#101214',padding:12,borderRadius:8,fontSize:11}}>{browserOutput}</pre>}
+    </div>
+    <div className="panel" style={panel}>
+      <div className="eyebrow">LOCAL AI PLANNER · OLLAMA</div>
+      <h2>Planificar y ejecutar con IA local</h2>
+      <p>El modelo se ejecuta en Ollama dentro del entorno local. El plan se valida contra el catálogo de herramientas y se muestra antes de ejecutarlo. Con el token vinculado, este panel solo puede usar <b>browser.read</b>: no puede modificar inventario, eventos, notas ni equipos físicos.</p>
+      <label style={{display:'block',fontSize:12,marginTop:10}}>Objetivo del agente</label>
+      <textarea rows={3} value={agentGoal} onChange={e=>setAgentGoal(e.target.value)} style={{width:'100%',padding:11,marginTop:5,background:'#111416',color:'#fff',border:'1px solid #3b4147',borderRadius:7,resize:'vertical'}} />
+      <div style={{display:'flex',gap:8,flexWrap:'wrap',marginTop:10}}>
+        <button type="button" disabled={agentPlanBusy || !browserToken} onClick={planWithLocalAI} style={{padding:'10px 16px',border:0,borderRadius:7,background:'#d9a441',color:'#151515',fontWeight:700,opacity:agentPlanBusy ? 0.65 : 1}}>{agentPlanBusy?'Planificando…':'Planificar con IA local'}</button>
+        <button type="button" disabled={agentExecuteBusy || !agentPlan || agentPlan.needsClarification || !browserToken} onClick={executeLocalPlan} style={{padding:'10px 16px',border:0,borderRadius:7,background:'#3b8b68',color:'#fff',fontWeight:700,opacity:!agentPlan || agentPlan.needsClarification || agentExecuteBusy ? 0.5 : 1}}>{agentExecuteBusy?'Ejecutando…':'Ejecutar plan revisado'}</button>
+      </div>
+      <p role="status" style={{fontSize:12,color:'#e2b96e',marginTop:10}}>{agentPlanStatus}</p>
+      {agentPlan && <><div className="eyebrow" style={{marginTop:12}}>PLAN VALIDADO · {agentPlan.steps?.length || 0} PASOS</div><pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere',maxHeight:280,overflow:'auto',background:'#101214',padding:12,borderRadius:8,fontSize:11}}>{JSON.stringify(agentPlan,null,2)}</pre></>}
+      {agentExecutionOutput && <><div className="eyebrow" style={{marginTop:12}}>RESULTADO Y AUDITORÍA</div><pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere',maxHeight:360,overflow:'auto',background:'#101214',padding:12,borderRadius:8,fontSize:11}}>{agentExecutionOutput}</pre></>}
+      <p style={{fontSize:11,color:'#b7bdc4'}}>Requiere Ollama instalado, un modelo descargado y SHOWOS_OLLAMA_MODEL configurado en el servicio local. No se envían prompts a una API comercial. El token de dispositivo se mantiene en memoria y solo autoriza lectura pública.</p>
     </div>
     <div className="panel" style={panel}>
       <div className="eyebrow">EQUIPMENT INTELLIGENCE · MATRIZ DE PROTOCOLOS</div>
