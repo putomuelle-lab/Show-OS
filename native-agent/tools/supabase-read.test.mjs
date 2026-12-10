@@ -29,7 +29,7 @@ test("Supabase read tool rejects unapproved tables, columns, filters and write-l
   await assert.rejects(tool.execute({ table: "showos_finance_entries" }, ctx), /allowlist/);
   await assert.rejects(tool.execute({ table: "showos_companies", columns: ["tax_id"] }, ctx), /columns/);
   await assert.rejects(tool.execute({ table: "showos_events", filters: { user_id: "other-user" } }, ctx), /Filter is not allowed/);
-  await assert.rejects(tool.execute({ table: "showos_events", method: "DELETE" }, ctx), /allowlist/);
+  await assert.rejects(tool.execute({ table: "showos_events", method: "DELETE" }, ctx), /unsupported property/);
   await assert.rejects(tool.execute({ table: "showos_events" }, {}), /active Supabase user session/);
 });
 
