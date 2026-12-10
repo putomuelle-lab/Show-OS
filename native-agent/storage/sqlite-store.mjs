@@ -11,6 +11,7 @@ export function createSqliteAgentStore({ path = "./data/showos-agent.sqlite", da
     PRAGMA synchronous = FULL;
     CREATE TABLE IF NOT EXISTS agent_tasks (id TEXT PRIMARY KEY, task_json TEXT NOT NULL, updated_at TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS agent_audit (seq INTEGER PRIMARY KEY AUTOINCREMENT, event_json TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS agent_schedules (id TEXT PRIMARY KEY, schedule_json TEXT NOT NULL, updated_at TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS agent_pairing_codes (
       code_hash TEXT PRIMARY KEY, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, consumed_at INTEGER
     );
@@ -24,6 +25,9 @@ export function createSqliteAgentStore({ path = "./data/showos-agent.sqlite", da
   const saveTaskStmt = db.prepare("INSERT INTO agent_tasks(id,task_json,updated_at) VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET task_json=excluded.task_json,updated_at=excluded.updated_at");
   const listAuditStmt = db.prepare("SELECT event_json FROM agent_audit ORDER BY seq");
   const appendAuditStmt = db.prepare("INSERT INTO agent_audit(event_json) VALUES(?)");
+  const listSchedulesStmt = db.prepare("SELECT schedule_json FROM agent_schedules ORDER BY updated_at");
+  const saveScheduleStmt = db.prepare("INSERT INTO agent_schedules(id,schedule_json,updated_at) VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET schedule_json=excluded.schedule_json,updated_at=excluded.updated_at");
+  const deleteScheduleStmt = db.prepare("DELETE FROM agent_schedules WHERE id=?");
   const issueCodeStmt = db.prepare("INSERT INTO agent_pairing_codes(code_hash,created_at,expires_at) VALUES(?,?,?)");
   const consumeCodeStmt = db.prepare("UPDATE agent_pairing_codes SET consumed_at=? WHERE code_hash=? AND consumed_at IS NULL AND expires_at>?");
   const saveDeviceStmt = db.prepare("INSERT INTO agent_devices(id,name,token_hash,scopes_json,created_at,expires_at) VALUES(?,?,?,?,?,?)");
@@ -36,9 +40,12 @@ export function createSqliteAgentStore({ path = "./data/showos-agent.sqlite", da
   });
   return Object.freeze({
     listTasks: () => listTasksStmt.all().map(row => JSON.parse(row.task_json)),
-    listAudit: () => listAuditStmt.all().map(row => JSON.parse(row.event_json)),
     saveTask: task => saveTaskStmt.run(task.id, JSON.stringify(task), new Date().toISOString()),
+    listAudit: () => listAuditStmt.all().map(row => JSON.parse(row.event_json)),
     appendAudit: event => appendAuditStmt.run(JSON.stringify(event)),
+    listSchedules: () => listSchedulesStmt.all().map(row => JSON.parse(row.schedule_json)),
+    saveSchedule: schedule => saveScheduleStmt.run(schedule.id, JSON.stringify(schedule), new Date().toISOString()),
+    deleteSchedule: id => deleteScheduleStmt.run(id).changes === 1,
     issuePairingCode: code => issueCodeStmt.run(code.codeHash, code.createdAt, code.expiresAt),
     consumePairingCode: ({ codeHash, now }) => consumeCodeStmt.run(now, codeHash, now).changes === 1,
     saveDevice: device => saveDeviceStmt.run(device.id, device.name, device.tokenHash, JSON.stringify(device.scopes), device.createdAt, device.expiresAt),

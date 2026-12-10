@@ -3,8 +3,11 @@
 Independent, self-hostable agent runtime for SHOW OS and Academy. No TinyFish dependency, proprietary task credits, or mandatory commercial LLM.
 
 ## Implemented in this development branch
-- Dependency-free JavaScript task runtime: typed tool registration, deny-by-default permissions, high/critical approval verification, AbortSignal cancellation, task state and audit events.
-- SQLite local persistence using Node 22's built-in `node:sqlite`; stores tasks and audit events, not credentials.
+- Dependency-free JavaScript task runtime: typed tool registration, deny-by-default permissions, high/critical approval verification, AbortSignal cancellation, persistent task state and audit events.
+- Idempotent task creation, bounded explicit retries (maximum five attempts), per-attempt audit events, and retry approval re-checks. Retries are never silently executed.
+- Persistent interval automation scheduler backed by SQLite. Schedules survive restarts, support enable/disable/remove, and use deterministic idempotency keys per due window.
+- Automation safety policy: only low-risk tools may run unattended; medium/high/critical scheduled tasks are created but remain pending human approval.
+- SQLite local persistence using Node 22's built-in `node:sqlite`; stores tasks, schedules and audit events, not credentials.
 - Versioned `showos-agent/v1` contract and audiovisual compatibility catalogue.
 - Isolated Playwright-compatible browser worker for public read-only research.
 - Authenticated loopback HTTP service: `GET /health`, `POST /v1/read`; exact allowed-origin and allowed-host configuration; each read creates a persistent task/audit record.
@@ -12,12 +15,14 @@ Independent, self-hostable agent runtime for SHOW OS and Academy. No TinyFish de
 - Automated Node tests and repository CI.
 
 ## Not implemented yet
-Managed desktop/mobile daemon installation, production container/network-egress policy, credential vault/OAuth, Android native action bridge, iOS companion, and model/firmware-specific physical-equipment drivers. Pairing is now implemented for the local browser service, but has not yet been penetration-tested or validated on deployed domains. Protocol family names are not evidence of working device drivers.
+Managed desktop/mobile daemon installation, production container/network-egress policy, credential vault/OAuth, Android native action bridge, iOS companion, and model/firmware-specific physical-equipment drivers. Pairing has not yet been penetration-tested or validated on deployed domains. Protocol family names are not evidence of working device drivers.
 
 ## Local checks
 ```sh
 node --test native-agent/core/agent-core.test.mjs
+node --test native-agent/automation-scheduler.test.mjs
 node --test native-agent/storage/sqlite-store.test.mjs
+node --test native-agent/pairing/pairing-manager.test.mjs
 node --test native-agent/browser/browser-worker.test.mjs
 node --test native-agent/browser/browser-service.test.mjs
 ```
@@ -28,12 +33,10 @@ Never expose the local agent port publicly. Bind to loopback, use a unique 32+ c
 This branch is development-only; no production deployment has been performed.
 
 ## Pairing the web panel (development only)
-
 1. Start the local service on loopback with a strong `SHOWOS_BROWSER_TOKEN`, a narrow `SHOWOS_BROWSER_ALLOWED_HOSTS` list, and exact `SHOWOS_BROWSER_ALLOWED_ORIGINS` entries for the panel domains.
 2. On the trusted local machine, issue a one-time code with the master token (do not paste the master token into the hosted panel):
    ```sh
-   curl -sS -X POST http://127.0.0.1:8789/v1/pairing/code \
-     -H "Authorization: Bearer $SHOWOS_BROWSER_TOKEN"
+   curl -sS -X POST http://127.0.0.1:8789/v1/pairing/code -H "Authorization: Bearer $SHOWOS_BROWSER_TOKEN"
    ```
 3. Paste the returned code into Universal Agent → Browser Lab. The exchange endpoint requires an exact allowlisted Origin. The code expires after five minutes and can be consumed once.
 4. The panel receives a device token scoped only to `browser:read`; it remains in page memory and is not written to localStorage. It expires after 30 days.
