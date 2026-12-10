@@ -29,7 +29,8 @@ export function createAutomationScheduler({ runtime, store, clock = () => new Da
   function addSchedule({ id = "auto_" + crypto.randomUUID(), goal, toolId, input = null, permissions = [], intervalMs, nextRunAt = clock(), enabled = true } = {}) {
     if (!/^[a-zA-Z0-9_-]{3,100}$/.test(id)) throw new TypeError("Invalid schedule id");
     if (schedules.has(id)) throw new Error("Schedule already exists");
-    if (!goal || !toolId || !Array.isArray(permissions)) throw new TypeError("goal, toolId and permissions are required");
+    if (typeof goal !== "string" || !goal.trim() || goal.length > 500 || typeof toolId !== "string" || !toolId || !Array.isArray(permissions)) throw new TypeError("goal, toolId and permissions are required");
+    if (!runtime.listTools().some(tool => tool.id === toolId)) throw new Error("Tool is not registered: " + toolId);
     if (!Number.isInteger(intervalMs) || intervalMs < MIN_INTERVAL_MS || intervalMs > MAX_INTERVAL_MS) {
       throw new RangeError("intervalMs must be between 60 seconds and 30 days");
     }
@@ -37,7 +38,7 @@ export function createAutomationScheduler({ runtime, store, clock = () => new Da
     const schedule = {
       id, goal, toolId, input, permissions: [...permissions], intervalMs,
       nextRunAt: new Date(nowMs(nextRunAt)).toISOString(), enabled: Boolean(enabled),
-      createdAt: clock(), lastRunAt: null, lastTaskId: null, lastError: null
+      createdAt: clock(), lastRunAt: null, lastTaskId: null, lastStatus: null, lastError: null
     };
     persist(schedule);
     audit({ type: "automation.created", scheduleId: id, toolId, enabled: schedule.enabled, intervalMs });
@@ -69,6 +70,7 @@ export function createAutomationScheduler({ runtime, store, clock = () => new Da
       const tool = runtime.listTools().find(item => item.id === schedule.toolId);
       if (!tool) {
         schedule.lastError = "Tool is not registered: " + schedule.toolId;
+        schedule.lastStatus = "skipped";
         schedule.nextRunAt = new Date(now + schedule.intervalMs).toISOString();
         persist(schedule);
         audit({ type: "automation.skipped", scheduleId: schedule.id, reason: schedule.lastError });
@@ -93,9 +95,11 @@ export function createAutomationScheduler({ runtime, store, clock = () => new Da
         if ((tool.risk || "low") === "low" && task.status === "pending_approval") {
           finalTask = await runtime.approveAndRun(task.id);
         }
-        const status = finalTask.status === "succeeded" ? "succeeded" : "pending_approval";
+        schedule.lastStatus = finalTask.status;
+        schedule.lastError = finalTask.error || null;
+        persist(schedule);
         audit({ type: "automation.dispatched", scheduleId: schedule.id, taskId: task.id, risk: tool.risk || "low", status: finalTask.status });
-        results.push({ scheduleId: schedule.id, task: finalTask, status });
+        results.push({ scheduleId: schedule.id, task: finalTask, status: finalTask.status });
       } catch (error) {
         schedule.lastError = String(error?.message || error).slice(0, 500);
         persist(schedule);

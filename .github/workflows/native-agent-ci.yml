@@ -29,6 +29,7 @@ jobs:
       - run: node --test native-agent/storage/sqlite-store.test.mjs
       - run: node --check native-agent/pairing/pairing-manager.mjs
       - run: node --test native-agent/pairing/pairing-manager.test.mjs
+      - run: node --test native-agent/automation-scheduler.test.mjs
       - run: node --test native-agent/browser/browser-worker.test.mjs
       - run: node --test native-agent/browser/browser-service.test.mjs
       - run: node --check native-agent/browser/browser-service.mjs

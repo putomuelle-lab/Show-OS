@@ -64,6 +64,8 @@ export function createBrowserService({ browser, token, allowedHosts, allowedOrig
       res.writeHead(200); res.end(JSON.stringify({ ok: true, service: "showos-readonly-browser", mode: "read_only", protocol: "showos-agent/v1" })); return;
     }
     const masterAuthorized = safeEqual(bearer(req), token);
+    const automationDevice = !masterAuthorized && pairing ? pairing.authenticate(bearer(req)) : null;
+    const automationAuthorized = masterAuthorized || Boolean(automationDevice?.scopes.includes("automation:manage"));
     if (req.method === "GET" && req.url === "/v1/health") {
       if (!masterAuthorized) { res.writeHead(401); res.end(JSON.stringify({ error: "Unauthorized" })); return; }
       res.writeHead(200); res.end(JSON.stringify({
@@ -142,13 +144,16 @@ export function createBrowserService({ browser, token, allowedHosts, allowedOrig
       }
     }
     if (req.url === "/v1/automations" && req.method === "GET") {
-      if (!masterAuthorized || !scheduler) { res.writeHead(scheduler ? 401 : 503); res.end(JSON.stringify({ error: scheduler ? "Unauthorized" : "Persistent automation store unavailable" })); return; }
+      if (!automationAuthorized || !scheduler) { res.writeHead(scheduler ? 403 : 503); res.end(JSON.stringify({ error: scheduler ? "automation:manage scope required" : "Persistent automation store unavailable" })); return; }
       res.writeHead(200); res.end(JSON.stringify({ automations: scheduler.listSchedules() })); return;
     }
     if (req.url === "/v1/automations" && req.method === "POST") {
-      if (!masterAuthorized || !scheduler) { res.writeHead(scheduler ? 401 : 503); res.end(JSON.stringify({ error: scheduler ? "Unauthorized" : "Persistent automation store unavailable" })); return; }
+      if (!automationAuthorized || !scheduler) { res.writeHead(scheduler ? 403 : 503); res.end(JSON.stringify({ error: scheduler ? "automation:manage scope required" : "Persistent automation store unavailable" })); return; }
       try {
         const body = await readJson();
+        const selectedTool = runtime.listTools().find(tool => tool.id === body?.toolId);
+        if (!selectedTool) { res.writeHead(400); res.end(JSON.stringify({ error: "Tool is not registered" })); return; }
+        if (selectedTool.risk !== "low") { res.writeHead(403); res.end(JSON.stringify({ error: "Only low-risk tools can be scheduled unattended" })); return; }
         const schedule = scheduler.addSchedule(body);
         res.writeHead(201); res.end(JSON.stringify({ automation: schedule })); return;
       } catch (error) {
@@ -158,7 +163,7 @@ export function createBrowserService({ browser, token, allowedHosts, allowedOrig
     }
     const automationMatch = req.url.match(/^\/v1\/automations\/([a-zA-Z0-9_-]{3,100})$/);
     if (automationMatch && ["PATCH", "DELETE"].includes(req.method)) {
-      if (!masterAuthorized || !scheduler) { res.writeHead(scheduler ? 401 : 503); res.end(JSON.stringify({ error: scheduler ? "Unauthorized" : "Persistent automation store unavailable" })); return; }
+      if (!automationAuthorized || !scheduler) { res.writeHead(scheduler ? 403 : 503); res.end(JSON.stringify({ error: scheduler ? "automation:manage scope required" : "Persistent automation store unavailable" })); return; }
       if (req.method === "DELETE") {
         const removed = scheduler.removeSchedule(automationMatch[1]);
         res.writeHead(removed ? 200 : 404); res.end(JSON.stringify({ removed })); return;
@@ -176,8 +181,13 @@ export function createBrowserService({ browser, token, allowedHosts, allowedOrig
     if (req.method === "POST" && req.url === "/v1/pairing/code") {
       if (!masterAuthorized) { res.writeHead(401); res.end(JSON.stringify({ error: "Unauthorized" })); return; }
       if (!pairing) { res.writeHead(503); res.end(JSON.stringify({ error: "Persistent pairing store unavailable" })); return; }
-      const issued = pairing.issueCode();
-      res.writeHead(201); res.end(JSON.stringify({ code: issued.code, expiresAt: issued.expiresAt, singleUse: true })); return;
+      try {
+        const body = (req.headers["content-type"] || "").toLowerCase().includes("application/json") ? await readJson() : {};
+        const issued = pairing.issueCode(body?.scopes ? { scopes: body.scopes } : {});
+        res.writeHead(201); res.end(JSON.stringify({ code: issued.code, expiresAt: issued.expiresAt, singleUse: true })); return;
+      } catch (error) {
+        res.writeHead(error.status || 400); res.end(JSON.stringify({ error: String(error?.message || error).slice(0, 300) })); return;
+      }
     }
     if (req.method === "POST" && req.url === "/v1/pairing/exchange") {
       if (!origin || !allowedOrigins.includes(origin)) { res.writeHead(403); res.end(JSON.stringify({ error: "Allowlisted browser Origin required" })); return; }

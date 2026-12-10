@@ -33,3 +33,15 @@ test("cancel aborts a running tool and keeps terminal cancelled status", async (
   assert.equal(agent.getTask(task.id).status, "cancelled");
   store.close();
 });
+
+test("migrates existing pairing-code tables without losing existing rows", () => {
+  const db = new DatabaseSync(":memory:");
+  db.exec("CREATE TABLE agent_pairing_codes (code_hash TEXT PRIMARY KEY, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, consumed_at INTEGER)");
+  db.prepare("INSERT INTO agent_pairing_codes(code_hash,created_at,expires_at) VALUES(?,?,?)").run("legacy-hash", 100, 200);
+  const store = createSqliteAgentStore({ database: db, path: ":memory:" });
+  const columns = db.prepare("PRAGMA table_info(agent_pairing_codes)").all().map(row => row.name);
+  assert.ok(columns.includes("scopes_json"));
+  const row = db.prepare("SELECT scopes_json FROM agent_pairing_codes WHERE code_hash=?").get("legacy-hash");
+  assert.deepEqual(JSON.parse(row.scopes_json), ["browser:read"]);
+  store.close();
+});

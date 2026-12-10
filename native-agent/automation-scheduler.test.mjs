@@ -25,6 +25,7 @@ test("due low-risk automation runs once and is idempotent across repeated ticks"
   const second = await scheduler.tick();
   assert.equal(first.length, 1);
   assert.equal(first[0].task.status, "succeeded");
+  assert.equal(scheduler.getSchedule("daily-report").lastStatus, "succeeded");
   assert.equal(second.length, 0);
   assert.equal(calls, 1);
   assert.equal(store.listAudit().filter(item => item.type === "automation.dispatched").length, 1);
@@ -39,6 +40,7 @@ test("medium and high-risk scheduled work remains pending human approval", async
   const [result] = await scheduler.tick();
   assert.equal(result.status, "pending_approval");
   assert.equal(result.task.status, "pending_approval");
+  assert.equal(scheduler.getSchedule("config-change").lastStatus, "pending_approval");
 });
 
 test("disabled schedules do not run and can be resumed", async () => {
@@ -57,11 +59,13 @@ test("disabled schedules do not run and can be resumed", async () => {
 test("scheduler persists definitions and validates intervals", () => {
   const store = memoryStore();
   const runtime = createAgentRuntime({ actor: "scheduler" });
+  runtime.registerTool({ id: "persist.read", permissions: [], execute: async () => true });
   const scheduler = createAutomationScheduler({ runtime, store, clock: () => "2026-12-10T10:00:00.000Z" });
-  scheduler.addSchedule({ id: "persist-job", goal: "Persist", toolId: "missing", intervalMs: 60_000 });
+  scheduler.addSchedule({ id: "persist-job", goal: "Persist", toolId: "persist.read", intervalMs: 60_000 });
+  assert.throws(() => scheduler.addSchedule({ id: "missing-job", goal: "Missing", toolId: "missing", intervalMs: 60_000 }), /not registered/);
   const restored = createAutomationScheduler({ runtime, store, clock: () => "2026-12-10T10:00:00.000Z" });
   assert.equal(restored.listSchedules().length, 1);
-  assert.throws(() => scheduler.addSchedule({ id: "too-fast", goal: "Bad", toolId: "missing", intervalMs: 1000 }), /60 seconds/);
+  assert.throws(() => scheduler.addSchedule({ id: "too-fast", goal: "Bad", toolId: "persist.read", intervalMs: 1000 }), /60 seconds/);
   assert.equal(scheduler.removeSchedule("persist-job"), true);
   assert.equal(scheduler.removeSchedule("persist-job"), false);
 });
@@ -69,8 +73,10 @@ test("scheduler persists definitions and validates intervals", () => {
 test("unknown tools are skipped with an auditable error instead of silently running", async () => {
   const store = memoryStore();
   const runtime = createAgentRuntime({ actor: "scheduler" });
+  const unregister = runtime.registerTool({ id: "temporary.read", permissions: [], execute: async () => true });
   const scheduler = createAutomationScheduler({ runtime, store, clock: () => "2026-12-10T10:00:00.000Z" });
-  scheduler.addSchedule({ id: "missing-tool", goal: "Do work", toolId: "not.installed", intervalMs: 60_000 });
+  scheduler.addSchedule({ id: "missing-tool", goal: "Do work", toolId: "temporary.read", intervalMs: 60_000 });
+  unregister();
   const [result] = await scheduler.tick();
   assert.equal(result.status, "skipped");
   assert.match(result.error, /not registered/);

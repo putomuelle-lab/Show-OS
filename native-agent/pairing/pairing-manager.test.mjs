@@ -15,8 +15,9 @@ test("pairing codes are single-use, short-lived and only token hashes persist", 
   assert.deepEqual(device.scopes, ["browser:read"]);
   assert.ok(pairing.authenticate(device.token));
   assert.throws(() => pairing.exchange({ code: issued.code, deviceName: "second" }), /Invalid or expired/);
-  const rawDb = db.prepare("SELECT code_hash FROM agent_pairing_codes").get();
+  const rawDb = db.prepare("SELECT code_hash,scopes_json FROM agent_pairing_codes").get();
   assert.notEqual(rawDb.code_hash, issued.code);
+  assert.deepEqual(JSON.parse(rawDb.scopes_json), ["browser:read"]);
   store.close();
 });
 
@@ -46,8 +47,21 @@ test("pairing can grant only explicitly configured read-only Supabase scope", ()
   const issued = pairing.issueCode();
   const device = pairing.exchange({ code: issued.code, deviceName: "SHOW OS web panel" });
   assert.deepEqual(device.scopes, ["browser:read", "supabase:read"]);
-  assert.throws(() => createPairingManager({ store, defaultScopes: ["browser:read", "inventory:write"] }), /Invalid default pairing scopes/);
+  assert.throws(() => createPairingManager({ store, defaultScopes: ["browser:read", "inventory:write"] }), /Invalid pairing scopes/);
   store.close();
 });
 
 
+
+test("automation management scope is granted only when explicitly requested at pairing-code issue", () => {
+  const db = new DatabaseSync(":memory:");
+  const store = createSqliteAgentStore({ database: db, path: ":memory:" });
+  const pairing = createPairingManager({ store });
+  const issued = pairing.issueCode({ scopes: ["browser:read", "automation:manage"] });
+  const device = pairing.exchange({ code: issued.code, deviceName: "Local automation panel" });
+  assert.deepEqual(device.scopes, ["browser:read", "automation:manage"]);
+  const row = db.prepare("SELECT scopes_json FROM agent_pairing_codes").get();
+  assert.deepEqual(JSON.parse(row.scopes_json), ["browser:read", "automation:manage"]);
+  assert.throws(() => pairing.issueCode({ scopes: ["inventory:write"] }), /Invalid pairing scopes/);
+  store.close();
+});

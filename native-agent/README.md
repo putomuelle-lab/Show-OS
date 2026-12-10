@@ -11,8 +11,8 @@ Independent, self-hostable agent runtime for SHOW OS and Academy. No TinyFish de
 - SQLite local persistence using Node 22's built-in `node:sqlite`; stores tasks, schedules and audit events, not credentials.
 - Versioned `showos-agent/v1` contract and audiovisual compatibility catalogue.
 - Isolated Playwright-compatible browser worker for public read-only research.
-- Authenticated loopback HTTP service: `GET /health`, `/v1/health`, `/v1/capabilities`, `/v1/plan`, `/v1/execute-plan`, `/v1/read`, and master-only `/v1/automations`; exact allowed-origin and allowed-host configuration.
-- One-time browser/device pairing: five-minute single-use codes, 30-day scoped device tokens, hashed-only persistence, device listing and revocation. Devices receive `browser:read`; when the read-only Supabase adapter is configured they also receive `supabase:read`.
+- Authenticated loopback HTTP service: `GET /health`, `/v1/health`, `/v1/capabilities`, `/v1/plan`, `/v1/execute-plan`, `/v1/read`, and scoped `/v1/automations` management (`automation:manage`); exact allowed-origin and allowed-host configuration.
+- One-time browser/device pairing: five-minute single-use codes, 30-day scoped device tokens, hashed-only persistence, device listing and revocation. Devices receive `browser:read`; when the read-only Supabase adapter is configured they also receive `supabase:read`. A trusted local master can explicitly request the additional `automation:manage` scope for a device. This scope only manages low-risk scheduled reads; it does not grant business writes or physical control.
 - Automated Node tests and repository CI.
 
 ## Not implemented yet
@@ -44,3 +44,17 @@ This branch is development-only; no production deployment has been performed.
 5. List devices locally with `GET /v1/devices` and revoke with `DELETE /v1/devices/<device-id>`, both authenticated by the master token. Revocation takes effect on the next request.
 
 The raw pairing code and device token are never stored in SQLite; only SHA-256 hashes are persisted. Pairing issuance, enrollment and revocation create audit events. Do not expose the loopback service through a public reverse proxy. Browser Private Network Access/CORS behavior must be validated on each supported browser and production origin before rollout.
+
+
+## Local automation manager
+
+The web panel can manage schedules without receiving the master token. From the trusted local machine, issue a one-time code with the extra scope:
+
+```sh
+curl -sS -X POST http://127.0.0.1:8789/v1/pairing/code \
+  -H "Authorization: Bearer $SHOWOS_BROWSER_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"scopes":["browser:read","automation:manage"]}'
+```
+
+Paste the returned five-minute, single-use code into Universal Agent → Browser Lab. The paired device can then create, list, pause, resume and delete scheduled low-risk public reads. The API rejects unregistered or non-low-risk tools. The default pairing code remains read-only and does not include automation management.

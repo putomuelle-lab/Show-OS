@@ -231,6 +231,13 @@ function UniversalAgentPanel() {
   const [agentPlanBusy, setAgentPlanBusy] = useState(false);
   const [agentExecuteBusy, setAgentExecuteBusy] = useState(false);
   const [agentExecutionOutput, setAgentExecutionOutput] = useState('');
+  const [automationGoal, setAutomationGoal] = useState('Revisa la documentación pública y resume cambios técnicos relevantes, compatibilidades y advertencias.');
+  const [automationUrl, setAutomationUrl] = useState('https://docs.novastar.tech/');
+  const [automationIntervalMinutes, setAutomationIntervalMinutes] = useState(60);
+  const [automations, setAutomations] = useState([]);
+  const [automationStatus, setAutomationStatus] = useState('Para administrar tareas programadas, vincula un dispositivo con el permiso automation:manage.');
+  const [automationBusy, setAutomationBusy] = useState(false);
+  const [automationCreateBusy, setAutomationCreateBusy] = useState(false);
   const pairBrowserDevice = async () => {
     if (!pairingCode.trim()) { setPairingStatus('Introduce el código de vinculación de un solo uso.'); return; }
     setPairingBusy(true); setPairingStatus('Vinculando este navegador…');
@@ -243,6 +250,8 @@ function UniversalAgentPanel() {
       if (!response.ok) throw new Error(data.error || ('HTTP ' + response.status));
       setBrowserToken(data.token); setPairingCode('');
       setPairingStatus('Dispositivo vinculado · permisos: ' + data.scopes.join(', ') + ' · caduca ' + data.expiresAt);
+      if (data.scopes.includes('automation:manage')) await loadAutomations(data.token);
+      else setAutomationStatus('Este token solo permite investigación. Para programar lecturas, vuelve a vincular con browser:read y automation:manage.');
     } catch (error) { setPairingStatus('No se pudo vincular: ' + String(error.message || error)); }
     finally { setPairingBusy(false); }
   };
@@ -307,6 +316,76 @@ function UniversalAgentPanel() {
       setAgentPlanStatus('No se pudo ejecutar: ' + String(error.message || error));
     } finally { setAgentExecuteBusy(false); }
   };
+  const loadAutomations = async (tokenOverride = browserToken) => {
+    if (!tokenOverride) { setAutomationStatus('Vincula primero el dispositivo.'); return; }
+    setAutomationBusy(true); setAutomationStatus('Consultando automatizaciones locales…');
+    try {
+      const response = await fetch('http://127.0.0.1:8789/v1/automations', {
+        headers: { 'Authorization': 'Bearer ' + tokenOverride }
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || ('HTTP ' + response.status));
+      setAutomations(Array.isArray(data.automations) ? data.automations : []);
+      setAutomationStatus('Automatizaciones cargadas · ' + (data.automations || []).length);
+    } catch (error) {
+      setAutomationStatus('No se pudieron consultar: ' + String(error.message || error));
+    } finally { setAutomationBusy(false); }
+  };
+  const createAutomation = async () => {
+    const intervalMinutes = Number(automationIntervalMinutes);
+    if (!browserToken.trim()) { setAutomationStatus('Vincula un dispositivo con automation:manage.'); return; }
+    if (!automationGoal.trim() || !automationUrl.trim() || !Number.isInteger(intervalMinutes) || intervalMinutes < 1 || intervalMinutes > 43200) {
+      setAutomationStatus('Revisa objetivo, URL e intervalo (1 minuto a 30 días).'); return;
+    }
+    setAutomationCreateBusy(true); setAutomationStatus('Creando automatización local…');
+    try {
+      const intervalMs = intervalMinutes * 60_000;
+      const response = await fetch('http://127.0.0.1:8789/v1/automations', {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + browserToken.trim(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: 'auto-' + Date.now(),
+          goal: automationGoal.trim(),
+          toolId: 'browser.read',
+          input: { url: automationUrl.trim(), timeoutMs: 15000 },
+          permissions: ['browser:read'],
+          intervalMs,
+          nextRunAt: new Date(Date.now() + intervalMs).toISOString()
+        })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || ('HTTP ' + response.status));
+      setAutomationStatus('Automatización creada. Primera ejecución dentro de ' + intervalMinutes + ' minutos.');
+      await loadAutomations();
+    } catch (error) {
+      setAutomationStatus('No se pudo crear: ' + String(error.message || error));
+    } finally { setAutomationCreateBusy(false); }
+  };
+  const setAutomationEnabled = async (automation, enabled) => {
+    try {
+      const response = await fetch('http://127.0.0.1:8789/v1/automations/' + encodeURIComponent(automation.id), {
+        method: 'PATCH',
+        headers: { 'Authorization': 'Bearer ' + browserToken.trim(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ enabled })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || ('HTTP ' + response.status));
+      setAutomationStatus(enabled ? 'Automatización reanudada.' : 'Automatización pausada.');
+      await loadAutomations();
+    } catch (error) { setAutomationStatus('No se pudo cambiar el estado: ' + String(error.message || error)); }
+  };
+  const removeAutomation = async (automation) => {
+    if (!window.confirm('¿Eliminar la automatización "' + automation.goal + '"?')) return;
+    try {
+      const response = await fetch('http://127.0.0.1:8789/v1/automations/' + encodeURIComponent(automation.id), {
+        method: 'DELETE', headers: { 'Authorization': 'Bearer ' + browserToken.trim() }
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || ('HTTP ' + response.status));
+      setAutomationStatus('Automatización eliminada.');
+      await loadAutomations();
+    } catch (error) { setAutomationStatus('No se pudo eliminar: ' + String(error.message || error)); }
+  };
   const protocols = [
     ['LX · Iluminación','DMX512 · RDM · Art-Net · sACN · OSC · MIDI · GDTF/MVR'],
     ['SO · Sonido','OSC · MIDI · AES70/OCA · SNMP · APIs oficiales de consolas/DSP'],
@@ -360,6 +439,39 @@ function UniversalAgentPanel() {
       {agentPlan && <><div className="eyebrow" style={{marginTop:12}}>PLAN VALIDADO · {agentPlan.steps?.length || 0} PASOS</div><pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere',maxHeight:280,overflow:'auto',background:'#101214',padding:12,borderRadius:8,fontSize:11}}>{JSON.stringify(agentPlan,null,2)}</pre></>}
       {agentExecutionOutput && <><div className="eyebrow" style={{marginTop:12}}>RESULTADO Y AUDITORÍA</div><pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere',maxHeight:360,overflow:'auto',background:'#101214',padding:12,borderRadius:8,fontSize:11}}>{agentExecutionOutput}</pre></>}
       <p style={{fontSize:11,color:'#b7bdc4'}}>Requiere Ollama instalado, un modelo descargado y SHOWOS_OLLAMA_MODEL configurado en el servicio local. No se envían prompts a una API comercial. El token de dispositivo se mantiene en memoria. El JWT de Supabase se envía solo en la cabecera de la petición local, no se guarda en el agente; las filas consultadas no se persisten en SQLite.</p>
+    </div>
+    <div className="panel" style={panel}>
+      <div className="eyebrow">AUTOMATIZACIONES LOCALES · SOLO LECTURA</div>
+      <h2>Programar investigación técnica</h2>
+      <p>Programa lecturas periódicas de documentación pública mediante browser.read. Esta interfaz no programa escrituras ni operaciones sobre equipos físicos. La primera ejecución se agenda después del intervalo indicado.</p>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(220px,1fr))',gap:10}}>
+        <label style={{fontSize:12}}>Objetivo<input value={automationGoal} onChange={e=>setAutomationGoal(e.target.value)} style={{display:'block',width:'100%',padding:10,marginTop:5,background:'#111416',color:'#fff',border:'1px solid #3b4147',borderRadius:7}} /></label>
+        <label style={{fontSize:12}}>URL pública autorizada<input type="url" value={automationUrl} onChange={e=>setAutomationUrl(e.target.value)} style={{display:'block',width:'100%',padding:10,marginTop:5,background:'#111416',color:'#fff',border:'1px solid #3b4147',borderRadius:7}} /></label>
+        <label style={{fontSize:12}}>Intervalo en minutos<input type="number" min="1" max="43200" step="1" value={automationIntervalMinutes} onChange={e=>setAutomationIntervalMinutes(e.target.value)} style={{display:'block',width:'100%',padding:10,marginTop:5,background:'#111416',color:'#fff',border:'1px solid #3b4147',borderRadius:7}} /></label>
+      </div>
+      <div style={{display:'flex',gap:8,flexWrap:'wrap',marginTop:12}}>
+        <button type="button" disabled={automationCreateBusy || !browserToken} onClick={createAutomation} style={{padding:'10px 16px',border:0,borderRadius:7,background:'#d9a441',color:'#151515',fontWeight:700}}>{automationCreateBusy?'Creando…':'Crear automatización'}</button>
+        <button type="button" disabled={automationBusy || !browserToken} onClick={()=>loadAutomations()} style={{padding:'10px 16px',border:'1px solid #626a72',borderRadius:7,background:'#252a2f',color:'#fff'}}>Actualizar lista</button>
+      </div>
+      <p role="status" style={{fontSize:12,color:'#e2b96e',marginTop:10}}>{automationStatus}</p>
+      {automations.length > 0 && <div style={{display:'grid',gap:9,marginTop:12}}>
+        {automations.map(item=><div key={item.id} className="system-card">
+          <div className="system-card-top"><span>{item.enabled?'ACTIVA':'PAUSADA'} · {item.lastStatus || 'SIN EJECUCIONES'}</span><span className="local-tag">{Math.round(item.intervalMs/60000)} MIN</span></div>
+          <b>{item.goal}</b>
+          <small>{item.input?.url || item.toolId} · Próxima: {item.nextRunAt ? new Date(item.nextRunAt).toLocaleString('es-ES') : '—'}</small>
+          <small>Última tarea: {item.lastTaskId || 'Todavía no ejecutada'}{item.lastError ? ' · '+item.lastError : ''}</small>
+          <div style={{display:'flex',gap:8,flexWrap:'wrap',marginTop:8}}>
+            <button type="button" onClick={()=>setAutomationEnabled(item,!item.enabled)} style={{padding:'7px 10px',border:0,borderRadius:6,background:'#30383e',color:'#fff'}}>{item.enabled?'Pausar':'Reanudar'}</button>
+            <button type="button" onClick={()=>removeAutomation(item)} style={{padding:'7px 10px',border:0,borderRadius:6,background:'#542e2e',color:'#fff'}}>Eliminar</button>
+          </div>
+        </div>)}
+      </div>}
+      <details style={{marginTop:14}}>
+        <summary style={{cursor:'pointer',color:'#e2b96e'}}>Cómo habilitar el permiso automation:manage de forma segura</summary>
+        <p style={{fontSize:12,color:'#b7bdc4'}}>Desde el equipo local, genera un código de un solo uso con el token maestro. No pegues el token maestro en esta web:</p>
+        <pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere',background:'#101214',padding:12,borderRadius:8,fontSize:11}}>curl -sS -X POST http://127.0.0.1:8789/v1/pairing/code -H "Authorization: Bearer $SHOWOS_BROWSER_TOKEN" -H "Content-Type: application/json" -d '{"scopes":["browser:read","automation:manage"]}'</pre>
+        <p style={{fontSize:12,color:'#b7bdc4'}}>El código dura cinco minutos y se consume una sola vez. El dispositivo vinculado obtiene únicamente lectura web y administración de tareas programadas de bajo riesgo. No obtiene permisos de escritura empresarial ni control físico.</p>
+      </details>
     </div>
     <div className="panel" style={panel}>
       <div className="eyebrow">EQUIPMENT INTELLIGENCE · MATRIZ DE PROTOCOLOS</div>

@@ -152,7 +152,7 @@ test("automation endpoints require the master token and persist scheduled reads"
   t.after(() => { store.close(); return new Promise(resolve => server.close(resolve)); });
   const base = "http://127.0.0.1:" + server.address().port;
   const denied = await fetch(base + "/v1/automations", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({}) });
-  assert.equal(denied.status, 401);
+  assert.equal(denied.status, 403);
   const created = await fetch(base + "/v1/automations", {
     method: "POST",
     headers: { authorization: "Bearer " + token, "content-type": "application/json" },
@@ -329,3 +329,84 @@ test("paired Supabase read scope requires a live user JWT and redacts rows from 
 });
 
 
+
+test("automation management requires its explicit paired scope and only schedules low-risk tools", async t => {
+  const db = new DatabaseSync(":memory:");
+  const store = createSqliteAgentStore({ database: db, path: ":memory:" });
+  const server = createBrowserService({
+    browser: fakeBrowser(), token, allowedHosts: ["docs.example.org"],
+    allowedOrigins: ["https://showos.example"], resolveHost: publicLookup, store
+  });
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => { store.close(); return new Promise(resolve => server.close(resolve)); });
+  const base = "http://127.0.0.1:" + server.address().port;
+  const issuedResponse = await fetch(base + "/v1/pairing/code", {
+    method: "POST",
+    headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+    body: JSON.stringify({ scopes: ["browser:read", "automation:manage"] })
+  });
+  assert.equal(issuedResponse.status, 201);
+  const issued = await issuedResponse.json();
+  const exchange = await fetch(base + "/v1/pairing/exchange", {
+    method: "POST",
+    headers: { origin: "https://showos.example", "content-type": "application/json" },
+    body: JSON.stringify({ code: issued.code, deviceName: "Automation panel" })
+  });
+  assert.equal(exchange.status, 201);
+  const paired = await exchange.json();
+  assert.deepEqual(paired.scopes, ["browser:read", "automation:manage"]);
+
+  const created = await fetch(base + "/v1/automations", {
+    method: "POST",
+    headers: { authorization: "Bearer " + paired.token, "content-type": "application/json" },
+    body: JSON.stringify({
+      id: "manual-watch", goal: "Read the public manufacturer manual",
+      toolId: "browser.read", input: { url: "https://docs.example.org/manual" },
+      permissions: ["browser:read"], intervalMs: 60000,
+      nextRunAt: "2030-01-01T00:00:00.000Z"
+    })
+  });
+  assert.equal(created.status, 201);
+  const list = await fetch(base + "/v1/automations", { headers: { authorization: "Bearer " + paired.token } });
+  const schedules = (await list.json()).automations;
+  assert.equal(list.status, 200);
+  assert.equal(schedules.length, 1);
+  assert.equal(schedules[0].toolId, "browser.read");
+
+  const paused = await fetch(base + "/v1/automations/manual-watch", {
+    method: "PATCH",
+    headers: { authorization: "Bearer " + paired.token, "content-type": "application/json" },
+    body: JSON.stringify({ enabled: false })
+  });
+  assert.equal((await paused.json()).automation.enabled, false);
+  const removed = await fetch(base + "/v1/automations/manual-watch", {
+    method: "DELETE", headers: { authorization: "Bearer " + paired.token }
+  });
+  assert.equal((await removed.json()).removed, true);
+
+  const unsafe = await fetch(base + "/v1/automations", {
+    method: "POST",
+    headers: { authorization: "Bearer " + paired.token, "content-type": "application/json" },
+    body: JSON.stringify({ id: "bad-tool", goal: "Write data", toolId: "inventory.write", intervalMs: 60000 })
+  });
+  assert.equal(unsafe.status, 400);
+});
+
+test("browser-only paired devices cannot manage scheduled automations", async t => {
+  const db = new DatabaseSync(":memory:");
+  const store = createSqliteAgentStore({ database: db, path: ":memory:" });
+  const server = createBrowserService({
+    browser: fakeBrowser(), token, allowedHosts: ["docs.example.org"],
+    allowedOrigins: ["https://showos.example"], resolveHost: publicLookup, store
+  });
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => { store.close(); return new Promise(resolve => server.close(resolve)); });
+  const base = "http://127.0.0.1:" + server.address().port;
+  const issued = await (await fetch(base + "/v1/pairing/code", { method: "POST", headers: { authorization: "Bearer " + token } })).json();
+  const paired = await (await fetch(base + "/v1/pairing/exchange", {
+    method: "POST", headers: { origin: "https://showos.example", "content-type": "application/json" },
+    body: JSON.stringify({ code: issued.code, deviceName: "Read-only device" })
+  })).json();
+  const response = await fetch(base + "/v1/automations", { headers: { authorization: "Bearer " + paired.token } });
+  assert.equal(response.status, 403);
+});
