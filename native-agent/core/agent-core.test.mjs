@@ -115,19 +115,4 @@ test("ephemeral execution context reaches a tool but neither secrets nor sensiti
   assert.equal(JSON.stringify(persisted).includes("user-session-secret"), false);
 });
 
-test("ephemeral execution context reaches a tool but neither secrets nor sensitive results persist", async () => {
-  const saved = [];
-  const store = { listTasks: () => [], listAudit: () => [], saveTask: task => saved.push(structuredClone(task)), appendAudit: () => {} };
-  const agent = createAgentRuntime({ actor: "tester", authorize: () => true, store });
-  let observed = null;
-  agent.registerTool({ id: "supabase.read", risk: "low", permissions: ["supabase:read"], persistResult: false,
-    execute: async (_input, context) => { observed = context.supabaseAccessToken; return { rows: [{ title: "Private event" }] }; } });
-  const task = agent.createTask({ goal: "Read events", toolId: "supabase.read", input: { table: "showos_events" } });
-  const result = await agent.approveAndRun(task.id, {}, { supabaseAccessToken: "user-session-secret" });
-  assert.equal(observed, "user-session-secret");
-  assert.equal(result.result.rows[0].title, "Private event");
-  const persisted = saved.at(-1);
-  assert.equal(persisted.result, null);
-  assert.equal(persisted.resultRedacted, true);
-  assert.equal(JSON.stringify(persisted).includes("user-session-secret"), false);
-});
+
