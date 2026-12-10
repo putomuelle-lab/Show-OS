@@ -1,0 +1,39 @@
+name: SHOW OS Native Agent CI
+on:
+  pull_request:
+    paths:
+      - "native-agent/**"
+      - "docs/**"
+      - "src/**"
+      - "supabase/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/native-agent-ci.yml"
+  push:
+    branches:
+      - "feature/show-os-native-agent-20261209"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm install
+      - run: node --test native-agent/core/agent-core.test.mjs
+      - run: node --test native-agent/storage/sqlite-store.test.mjs
+      - run: node --check native-agent/pairing/pairing-manager.mjs
+      - run: node --test native-agent/pairing/pairing-manager.test.mjs
+      - run: node --test native-agent/automation-scheduler.test.mjs
+      - run: node --test native-agent/tools/readonly-workflow.test.mjs
+      - run: node --test native-agent/tools/ollama-research-summary.test.mjs
+      - run: node --test native-agent/browser/browser-worker.test.mjs
+      - run: node --test native-agent/browser/browser-service.test.mjs
+      - run: node --check native-agent/browser/browser-service.mjs
+      - run: npm test
+      - run: npm run build

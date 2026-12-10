@@ -32,24 +32,8 @@ Los datos visibles en esta versión son demostrativos. No hay todavía autentica
 SHOW OS es un proyecto independiente de SHOW OS Academy.
 
 
-## TinyFish Web Agent (separate server integration)
+## Universal Agent
 
-SHOW OS includes an Agente Web module for web search, page reading and browser automation. The TinyFish API key is used only by the dedicated Cloudflare Worker in `cloudflare/worker.js`; it is never bundled into Vite or sent to the browser.
+SHOW OS includes its own Universal Agent foundation. The previous third-party web-agent gateway has been retired. The local desktop bridge is in `universal-agent/` and supports authenticated screen capture plus a restricted set of approved input actions on Windows, macOS and Linux.
 
-### Deploy the gateway
-
-1. Install Wrangler and authenticate to the Cloudflare account.
-2. From the repository root, run `npx wrangler deploy --config cloudflare/wrangler.toml`.
-3. Set the API key as a Worker secret: `npx wrangler secret put TINYFISH_API_KEY --config cloudflare/wrangler.toml`.
-4. Generate a separate random access code and set it: `npx wrangler secret put SHOWOS_TINYFISH_ACCESS_CODE --config cloudflare/wrangler.toml`.
-5. Set `ALLOWED_ORIGIN` to the exact public SHOW OS origin in `cloudflare/wrangler.toml` before deployment.
-6. In SHOW OS → Agente Web, enter the Worker URL ending in `/api/tinyfish` and the access code. It is kept in session storage only.
-
-### Routes
-
-- `GET /api/tinyfish/health`
-- `POST /api/tinyfish/search` — `{"query":"..."}`
-- `POST /api/tinyfish/fetch` — `{"urls":["https://..."]}`
-- `POST /api/tinyfish/automation` — `{"url":"https://...","goal":"..."}` (SSE stream)
-
-All requests use `X-SHOWOS-ACCESS-CODE`. Search and Fetch are free under TinyFish's published allowance; browser automation is metered and consumes wallet balance. See the [TinyFish Cookbook API quick start](https://github.com/tinyfish-io/tinyfish-cookbook#the-endpoints).
+The bridge binds only to `127.0.0.1`, requires `SHOWOS_AGENT_TOKEN`, and does not execute arbitrary shell commands. It is not yet remotely paired with the Cloudflare Worker and does not yet include Android/iOS clients or browser Playwright automation. See `universal-agent/README.md` and `universal-agent/PLATFORM-ROADMAP.md`.

@@ -1,0 +1,96 @@
+{
+  "name": "SHOW OS TINYFISH · BY MUELLE",
+  "version": "1.0.0",
+  "protocol": "showos-agent/v1",
+  "taskStates": [
+    "pending_approval",
+    "running",
+    "succeeded",
+    "failed",
+    "cancelled"
+  ],
+  "riskLevels": [
+    "low",
+    "medium",
+    "high",
+    "critical"
+  ],
+  "requiredToolFields": [
+    "id",
+    "version",
+    "inputSchema",
+    "outputSchema",
+    "permissions",
+    "risk",
+    "timeoutMs",
+    "idempotent"
+  ],
+  "invariants": [
+    "deny-by-default",
+    "least-privilege",
+    "human-approval-for-high-risk",
+    "auditable-actions",
+    "cancellable-tasks",
+    "no-arbitrary-shell",
+    "no-secret-in-prompts-or-logs"
+  ],
+  "platforms": [
+    "show-os-web",
+    "academy-web",
+    "android-companion",
+    "desktop-agent"
+  ],
+  "equipmentDomains": {
+    "LX": [
+      "DMX512",
+      "RDM",
+      "Art-Net",
+      "sACN",
+      "OSC",
+      "MIDI",
+      "GDTF",
+      "MVR"
+    ],
+    "SO": [
+      "OSC",
+      "MIDI",
+      "AES70/OCA",
+      "SNMP",
+      "manufacturer-console-DSP-API",
+      "Dante-authorized-API"
+    ],
+    "VIDEO": [
+      "REST/HTTP",
+      "documented-TCP-serial",
+      "PJLink",
+      "VISCA",
+      "NDI",
+      "manufacturer-processor-matrix-camera-media-server-API"
+    ],
+    "INFRA": [
+      "SNMP",
+      "allowlisted-SSH",
+      "Modbus/TCP",
+      "official-API"
+    ]
+  },
+  "compatibilityRecord": [
+    "manufacturer",
+    "model",
+    "variant",
+    "firmware",
+    "protocol",
+    "interface",
+    "capabilities",
+    "sourceUrl",
+    "license",
+    "verificationStatus",
+    "testedAt",
+    "testEvidence"
+  ],
+  "notes": [
+    "No universal device-control protocol exists.",
+    "Unverified devices are assistant/manual only.",
+    "Live-show writes require model-specific test and human approval."
+  ]
+}
