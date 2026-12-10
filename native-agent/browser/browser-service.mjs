@@ -9,7 +9,6 @@ import { createOllamaPlanner } from "../planner/ollama-planner.mjs";
 import { validateAgentPlan } from "../planner/plan-validator.mjs";
 import { executeAgentPlan } from "../planner/orchestrator.mjs";
 import { createSupabaseReadTool } from "../tools/supabase-read.mjs";
-import { createSupabaseReadTool } from "../tools/supabase-read.mjs";
 
 function safeEqual(a, b) {
   const left = Buffer.from(String(a)), right = Buffer.from(String(b));
@@ -36,7 +35,6 @@ export function createBrowserService({ browser, token, allowedHosts, allowedOrig
       timeoutMs: input.timeoutMs, maxTextChars: 12000
     })
   });
-  if (activeSupabaseReadTool) runtime.registerTool(activeSupabaseReadTool);
   if (activeSupabaseReadTool) runtime.registerTool(activeSupabaseReadTool);
   const automationStoreReady = ["listSchedules", "saveSchedule", "deleteSchedule", "appendAudit"].every(method => typeof store?.[method] === "function");
   const scheduler = automationStoreReady ? createAutomationScheduler({ runtime, store }) : null;
