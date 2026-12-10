@@ -313,12 +313,12 @@ function UniversalAgentPanel() {
       <div className="system-card">
         <div className="system-card-top"><span>ESTADO DEL MOTOR</span><span className="local-tag">BASE INTEGRADA</span></div>
         <b>Native Agent Runtime · v1</b>
-        <small>Contrato compartido con Academy. Esta rama contiene el núcleo y pruebas; integración de interfaz en producción y despliegue aún pendientes.</small>
+        <small>Contrato compartido con Academy. Panel de planificación Ollama y ejecución de lecturas ya integrados en esta rama; herramientas operativas de escritura y despliegue aún pendientes.</small>
       </div>
       <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(170px,1fr))',gap:10,marginTop:14}}>
         {['Registro de herramientas','Permisos deny-by-default','Aprobación de riesgo alto','Cancelación y auditoría'].map(label=><div className="system-card" key={label}><b>{label}</b><small>Incluido en el núcleo inicial</small></div>)}
       </div>
-      <p style={{fontSize:12,color:'#e2b96e',marginTop:12}}>Navegador Playwright de solo lectura ya incorporado en esta rama; requiere instalar Playwright/Chromium en un runtime aislado. Persistencia SQLite local y auditoría de tareas integradas. Pendiente para la beta: emparejamiento seguro y puente Android con permisos nativos.</p>
+      <p style={{fontSize:12,color:'#e2b96e',marginTop:12}}>Navegador Playwright, SQLite, auditoría, emparejamiento limitado a browser:read y planificador Ollama local integrados. SHOW OS Companion ya consulta salud/capacidades; todavía no ejecuta acciones Android ni controla equipos. Los adaptadores de operaciones empresariales y los permisos de escritura supervisados siguen pendientes.</p>
     </div>
     <div className="panel" style={panel}>
       <div className="eyebrow">BROWSER LAB · INVESTIGACIÓN LOCAL</div>
