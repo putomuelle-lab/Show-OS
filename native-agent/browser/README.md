@@ -11,6 +11,7 @@ npx playwright install chromium
 ```
 
 Set environment variables:
+- Optional `SHOWOS_OLLAMA_MODEL` to enable local AI planning (for example a model already installed in Ollama); optional `SHOWOS_OLLAMA_URL` defaults to `http://127.0.0.1:11434`. The planner refuses remote model endpoints.
 - `SHOWOS_BROWSER_TOKEN`: random secret, at least 32 characters.
 - `SHOWOS_BROWSER_ALLOWED_HOSTS`: comma-separated exact hostnames or deliberate `*.example.org` entries.
 - `SHOWOS_BROWSER_ALLOWED_ORIGINS`: exact browser UI origins, e.g. `https://academy.example.org`; never use wildcard origins.
@@ -25,6 +26,8 @@ Requests:
 - `GET /health` (unauthenticated liveness only)
 - `GET /v1/health` (master-token authenticated agent health for native clients)
 - `GET /v1/capabilities` (master-token authenticated tool/automation discovery)
+- `POST /v1/plan` (master-token authenticated plan proposal; requires optional local Ollama)
+- `POST /v1/execute-plan` (master-token authenticated execution of a validated typed plan)
 - `POST /v1/read` with `Authorization: Bearer <token>`, JSON `{"url":"https://docs.example.org/manual"}`, and an exact allowed Origin when called from a browser UI.
 
 Successful reads are executed via the shared task runtime and persisted to SQLite as task and audit events. The database does not store credentials.
@@ -51,6 +54,19 @@ node native-agent/automation-cli.mjs delete daily-docs
 ``
 
 The CLI rejects non-loopback URLs and redirects, and currently permits scheduling only the read-only browser tool. Do not put the master token in a hosted web page, localStorage, source control or chat.
+
+### Local AI planning
+
+With Ollama running locally and `SHOWOS_OLLAMA_MODEL` set, the service exposes:
+
+```sh
+curl -sS http://127.0.0.1:8789/v1/plan \\
+  -H "Authorization: Bearer $SHOWOS_BROWSER_TOKEN" \\
+  -H "Content-Type: application/json" \\
+  -d '{"goal":"Read the official manual for the approved public documentation host"}'
+```
+
+The planner returns a proposal only. The caller reviews it and then submits the validated plan to `POST /v1/execute-plan`. Only registered tools are accepted; the current service registers only `browser.read`. It cannot issue hardware commands, alter SHOW OS records, run shell commands or bypass approvals. Ollama must be installed locally and the model downloaded separately; no cloud LLM is required or called by this mode.
 
 ## Production hardening still required
 - Chromium must run in a disposable isolated container with outbound network egress filtered to approved public destinations; application DNS validation is defence-in-depth, not sufficient protection against DNS rebinding.

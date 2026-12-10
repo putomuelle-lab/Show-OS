@@ -3,10 +3,10 @@
 Independent, self-hostable agent runtime for SHOW OS and Academy. No TinyFish dependency, proprietary task credits, or mandatory commercial LLM.
 
 ## Implemented in this development branch
-- Dependency-free JavaScript task runtime: typed tool registration, deny-by-default permissions, high/critical approval verification, AbortSignal cancellation, persistent task state and audit events.
+- Dependency-free JavaScript task runtime: typed tool registration, deny-by-default permissions, verified human approval for all non-low-risk actions, AbortSignal cancellation, persistent task state and audit events.
 - Idempotent task creation, bounded explicit retries (maximum five attempts), per-attempt audit events, and retry approval re-checks. Retries are never silently executed.
 - Persistent interval automation scheduler backed by SQLite. Schedules survive restarts, support enable/disable/remove, and use deterministic idempotency keys per due window.
-- Master-token-only local API and Termux-friendly automation CLI; CLI enforces loopback-only transport and currently schedules only public read-only browser research.
+- Optional local Ollama planner, strict plan validator and sequential orchestrator; master-token-only plan/execute API and Termux-friendly automation CLI. The current service only registers public read-only browser research.
 - Automation safety policy: only low-risk tools may run unattended; medium/high/critical scheduled tasks are created but remain pending human approval.
 - SQLite local persistence using Node 22's built-in `node:sqlite`; stores tasks, schedules and audit events, not credentials.
 - Versioned `showos-agent/v1` contract and audiovisual compatibility catalogue.
@@ -16,7 +16,7 @@ Independent, self-hostable agent runtime for SHOW OS and Academy. No TinyFish de
 - Automated Node tests and repository CI.
 
 ## Not implemented yet
-Managed desktop/mobile daemon installation, production container/network-egress policy, credential vault/OAuth, Android native action bridge, iOS companion, and model/firmware-specific physical-equipment drivers. Pairing has not yet been penetration-tested or validated on deployed domains. Protocol family names are not evidence of working device drivers.
+Managed desktop/mobile daemon installation, production container/network-egress policy, credential vault/OAuth, Android native action bridge, iOS companion, Supabase/SHOW OS business-operation tool adapters, and model/firmware-specific physical-equipment drivers. The local planner and plan executor are currently exposed only for the registered read-only browser tool. Pairing has not yet been penetration-tested or validated on deployed domains. Protocol family names are not evidence of working device drivers.
 
 ## Local checks
 ```sh
