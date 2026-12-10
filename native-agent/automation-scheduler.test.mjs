@@ -103,3 +103,16 @@ test("scheduler can be started and stopped without duplicate timers", () => {
 });
 
 
+
+test("failed scheduled reads expose failure state and audit the error", async () => {
+  const store = memoryStore();
+  const runtime = createAgentRuntime({ actor: "scheduler", authorize: () => true, clock: () => "2026-12-10T10:00:00.000Z" });
+  runtime.registerTool({ id: "unstable.read", risk: "low", permissions: [], execute: async () => { throw new Error("temporary network failure"); } });
+  const scheduler = createAutomationScheduler({ runtime, store, clock: () => "2026-12-10T10:00:00.000Z" });
+  scheduler.addSchedule({ id: "unstable-job", goal: "Read a public manual", toolId: "unstable.read", intervalMs: 60000 });
+  const [result] = await scheduler.tick();
+  assert.equal(result.status, "failed");
+  assert.equal(scheduler.getSchedule("unstable-job").lastStatus, "failed");
+  assert.match(scheduler.getSchedule("unstable-job").lastError, /temporary network failure/);
+  assert.ok(store.listAudit().some(event => event.type === "automation.failed"));
+});

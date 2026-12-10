@@ -101,6 +101,7 @@ export function createAutomationScheduler({ runtime, store, clock = () => new Da
         audit({ type: "automation.dispatched", scheduleId: schedule.id, taskId: task.id, risk: tool.risk || "low", status: finalTask.status });
         results.push({ scheduleId: schedule.id, task: finalTask, status: finalTask.status });
       } catch (error) {
+        schedule.lastStatus = "failed";
         schedule.lastError = String(error?.message || error).slice(0, 500);
         persist(schedule);
         audit({ type: "automation.failed", scheduleId: schedule.id, error: schedule.lastError });
