@@ -193,8 +193,8 @@ test("native agent health and capabilities require the master token", async t =>
   assert.equal(body.desktop_control, false);
   const capabilities = await fetch(base + "/v1/capabilities", { headers: { authorization: "Bearer " + token } });
   const data = await capabilities.json();
-  assert.deepEqual(data.tools.map(item => item.id), ["browser.read"]);
-  assert.deepEqual(data.automation.allowedToolIds, ["browser.read"]);
+  assert.deepEqual(data.tools.map(item => item.id), ["browser.read", "agent.workflow.readonly"]);
+  assert.deepEqual(data.automation.allowedToolIds, ["browser.read", "agent.workflow.readonly"]);
 });
 
 test("local planner proposes a validated plan and explicit execution uses registered read-only tools", async t => {

@@ -89,7 +89,7 @@ export function createBrowserService({ browser, token, allowedHosts, allowedOrig
       res.writeHead(200); res.end(JSON.stringify({
         protocol: "showos-agent/v1",
         tools: runtime.listTools(),
-        automation: { persistent: Boolean(scheduler), allowedToolIds: ["browser.read", "research.summarize", "agent.workflow.readonly"], minimumIntervalMs: 60000, maximumIntervalMs: 2592000000 },
+        automation: { persistent: Boolean(scheduler), allowedToolIds: runtime.listTools().filter(tool => ["browser.read", "research.summarize", "agent.workflow.readonly"].includes(tool.id)).map(tool => tool.id), minimumIntervalMs: 60000, maximumIntervalMs: 2592000000 },
         planner: { available: Boolean(activePlanner), provider: activePlanner ? "ollama-local" : null },
         summarizer: { available: Boolean(activeSummarizer), provider: activeSummarizer ? "ollama-local" : null },
         dataAccess: { supabaseReadOnly: Boolean(activeSupabaseReadTool), usesUserJwt: true, persistsQueryResults: false },
@@ -150,7 +150,7 @@ export function createBrowserService({ browser, token, allowedHosts, allowedOrig
         res.writeHead(400); res.end(JSON.stringify({ error: String(error?.message || error).slice(0, 500) })); return;
       }
     }
-    const taskMatch = req.url.match(/^\/v1\/tasks\/([0-9a-f-]{36})$/i);
+    const taskMatch = req.url.match(/^\/v1\/tasks\/([a-zA-Z0-9_-]{3,100})$/);
     if (taskMatch && req.method === "GET") {
       const task = runtime.getTask(taskMatch[1]);
       if (!task) { res.writeHead(404); res.end(JSON.stringify({ error: "Task not found" })); return; }
