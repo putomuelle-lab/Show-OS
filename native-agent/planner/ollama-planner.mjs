@@ -17,7 +17,7 @@ export function createOllamaPlanner({ baseUrl = "http://127.0.0.1:11434", model,
     async plan({ goal, tools, context = "" } = {}) {
       if (typeof goal !== "string" || !goal.trim() || goal.length > 4000) throw new TypeError("A goal up to 4000 characters is required");
       if (!Array.isArray(tools)) throw new TypeError("Tool catalog is required");
-      const catalog = tools.map(({ id, version, risk, permissions }) => ({ id, version, risk, permissions }));
+      const catalog = tools.map(({ id, version, risk, permissions, description }) => ({ id, version, risk, permissions, description }));
       const response = await fetchImpl(new URL("/api/chat", base), {
         method: "POST", redirect: "error", signal: AbortSignal.timeout(timeoutMs),
         headers: { "Content-Type": "application/json" },

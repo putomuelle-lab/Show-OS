@@ -12,6 +12,7 @@ npx playwright install chromium
 
 Set environment variables:
 - Optional `SHOWOS_OLLAMA_MODEL` to enable local AI planning (for example a model already installed in Ollama); optional `SHOWOS_OLLAMA_URL` defaults to `http://127.0.0.1:11434`. The planner refuses remote model endpoints.
+- Optional `SHOWOS_SUPABASE_URL` and `SHOWOS_SUPABASE_ANON_KEY` to register the read-only operational data tool. Never configure a service-role key.
 - `SHOWOS_BROWSER_TOKEN`: random secret, at least 32 characters.
 - `SHOWOS_BROWSER_ALLOWED_HOSTS`: comma-separated exact hostnames or deliberate `*.example.org` entries.
 - `SHOWOS_BROWSER_ALLOWED_ORIGINS`: exact browser UI origins, e.g. `https://academy.example.org`; never use wildcard origins.
@@ -66,7 +67,7 @@ curl -sS http://127.0.0.1:8789/v1/plan \\
   -d '{"goal":"Read the official manual for the approved public documentation host"}'
 ```
 
-The planner returns a proposal only. The caller reviews it and then submits the validated plan to `POST /v1/execute-plan`. Paired browser tokens can plan and execute only `browser.read`; the current service registers no write-capable business or hardware tools. It cannot issue hardware commands, alter SHOW OS records, run shell commands or bypass approvals. Ollama must be installed locally and the model downloaded separately; no cloud LLM is required or called by this mode.
+The planner returns a proposal only. The caller reviews it and then submits the validated plan to `POST /v1/execute-plan`. Paired tokens can use `browser.read`; when the Supabase read adapter is configured, newly paired devices also receive `supabase:read`. That tool requires the active user's Supabase JWT in `X-ShowOS-Session`, uses the public anon key plus RLS, and selects only approved operational columns from events, companies, projects, staff, inventory, incidents and logistics. It excludes finance, notes, contacts, serial numbers and all writes. Query results are returned to the caller but redacted from SQLite task persistence. Existing paired devices must be paired again after enabling Supabase read. The agent cannot issue hardware commands, alter SHOW OS records, run shell commands or bypass approvals. Ollama must be installed locally and the model downloaded separately; no cloud LLM is required or called by this mode.
 
 ## Production hardening still required
 - Chromium must run in a disposable isolated container with outbound network egress filtered to approved public destinations; application DNS validation is defence-in-depth, not sufficient protection against DNS rebinding.

@@ -269,10 +269,14 @@ function UniversalAgentPanel() {
     if (!agentGoal.trim()) { setAgentPlanStatus('Describe el objetivo que debe planificar el agente.'); return; }
     setAgentPlanBusy(true); setAgentPlanStatus('Consultando el planificador Ollama local…'); setAgentPlan(null); setAgentExecutionOutput('');
     try {
+      const sessionResult = supabase ? await supabase.auth.getSession() : null;
+      const sessionToken = sessionResult?.data?.session?.access_token || null;
+      const headers = { 'Authorization': 'Bearer ' + browserToken.trim(), 'Content-Type': 'application/json' };
+      if (sessionToken) headers['X-ShowOS-Session'] = sessionToken;
       const response = await fetch('http://127.0.0.1:8789/v1/plan', {
         method: 'POST',
-        headers: { 'Authorization': 'Bearer ' + browserToken.trim(), 'Content-Type': 'application/json' },
-        body: JSON.stringify({ goal: agentGoal.trim(), context: 'URL pública autorizada para consultar: ' + browserUrl.trim() + '. Solo investigación de lectura.' })
+        headers,
+        body: JSON.stringify({ goal: agentGoal.trim(), context: 'URL pública autorizada para consultar: ' + browserUrl.trim() + '. Sesión de SHOW OS autenticada disponible: ' + Boolean(sessionToken) + '. Solo investigación de lectura.' })
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || ('HTTP ' + response.status));
@@ -286,9 +290,13 @@ function UniversalAgentPanel() {
     if (!browserToken.trim() || !agentPlan || agentPlan.needsClarification) return;
     setAgentExecuteBusy(true); setAgentPlanStatus('Ejecutando únicamente herramientas de lectura autorizadas…'); setAgentExecutionOutput('');
     try {
+      const sessionResult = supabase ? await supabase.auth.getSession() : null;
+      const sessionToken = sessionResult?.data?.session?.access_token || null;
+      const headers = { 'Authorization': 'Bearer ' + browserToken.trim(), 'Content-Type': 'application/json' };
+      if (sessionToken) headers['X-ShowOS-Session'] = sessionToken;
       const response = await fetch('http://127.0.0.1:8789/v1/execute-plan', {
         method: 'POST',
-        headers: { 'Authorization': 'Bearer ' + browserToken.trim(), 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({ plan: agentPlan })
       });
       const data = await response.json();
@@ -341,7 +349,7 @@ function UniversalAgentPanel() {
     <div className="panel" style={panel}>
       <div className="eyebrow">LOCAL AI PLANNER · OLLAMA</div>
       <h2>Planificar y ejecutar con IA local</h2>
-      <p>El modelo se ejecuta en Ollama dentro del entorno local. El plan se valida contra el catálogo de herramientas y se muestra antes de ejecutarlo. Con el token vinculado, este panel solo puede usar <b>browser.read</b>: no puede modificar inventario, eventos, notas ni equipos físicos.</p>
+      <p>El modelo se ejecuta en Ollama dentro del entorno local. El plan se valida contra el catálogo de herramientas y se muestra antes de ejecutarlo. Con el token vinculado, este panel solo puede usar <b>browser.read</b> y, si hay sesión activa, <b>supabase.read</b> sobre tablas operativas permitidas y protegidas por RLS. No puede escribir, consultar finanzas ni leer datos de contacto o números de serie.</p>
       <label style={{display:'block',fontSize:12,marginTop:10}}>Objetivo del agente</label>
       <textarea rows={3} value={agentGoal} onChange={e=>setAgentGoal(e.target.value)} style={{width:'100%',padding:11,marginTop:5,background:'#111416',color:'#fff',border:'1px solid #3b4147',borderRadius:7,resize:'vertical'}} />
       <div style={{display:'flex',gap:8,flexWrap:'wrap',marginTop:10}}>
@@ -351,7 +359,7 @@ function UniversalAgentPanel() {
       <p role="status" style={{fontSize:12,color:'#e2b96e',marginTop:10}}>{agentPlanStatus}</p>
       {agentPlan && <><div className="eyebrow" style={{marginTop:12}}>PLAN VALIDADO · {agentPlan.steps?.length || 0} PASOS</div><pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere',maxHeight:280,overflow:'auto',background:'#101214',padding:12,borderRadius:8,fontSize:11}}>{JSON.stringify(agentPlan,null,2)}</pre></>}
       {agentExecutionOutput && <><div className="eyebrow" style={{marginTop:12}}>RESULTADO Y AUDITORÍA</div><pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere',maxHeight:360,overflow:'auto',background:'#101214',padding:12,borderRadius:8,fontSize:11}}>{agentExecutionOutput}</pre></>}
-      <p style={{fontSize:11,color:'#b7bdc4'}}>Requiere Ollama instalado, un modelo descargado y SHOWOS_OLLAMA_MODEL configurado en el servicio local. No se envían prompts a una API comercial. El token de dispositivo se mantiene en memoria y solo autoriza lectura pública.</p>
+      <p style={{fontSize:11,color:'#b7bdc4'}}>Requiere Ollama instalado, un modelo descargado y SHOWOS_OLLAMA_MODEL configurado en el servicio local. No se envían prompts a una API comercial. El token de dispositivo se mantiene en memoria. El JWT de Supabase se envía solo en la cabecera de la petición local, no se guarda en el agente; las filas consultadas no se persisten en SQLite.</p>
     </div>
     <div className="panel" style={panel}>
       <div className="eyebrow">EQUIPMENT INTELLIGENCE · MATRIZ DE PROTOCOLOS</div>

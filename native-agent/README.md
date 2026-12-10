@@ -6,7 +6,7 @@ Independent, self-hostable agent runtime for SHOW OS and Academy. No TinyFish de
 - Dependency-free JavaScript task runtime: typed tool registration, deny-by-default permissions, verified human approval for all non-low-risk actions, AbortSignal cancellation, persistent task state and audit events.
 - Idempotent task creation, bounded explicit retries (maximum five attempts), per-attempt audit events, and retry approval re-checks. Retries are never silently executed.
 - Persistent interval automation scheduler backed by SQLite. Schedules survive restarts, support enable/disable/remove, and use deterministic idempotency keys per due window.
-- Optional local Ollama planner, strict plan validator and sequential orchestrator; master-token-only plan/execute API and Termux-friendly automation CLI. The current service only registers public read-only browser research.
+- Optional local Ollama planner, strict plan validator and sequential orchestrator; master/device-scoped plan/execute API and Termux-friendly automation CLI. Optional Supabase read adapter uses the active user JWT, public anon key and RLS; it is read-only and redacts row results from SQLite.
 - Automation safety policy: only low-risk tools may run unattended; medium/high/critical scheduled tasks are created but remain pending human approval.
 - SQLite local persistence using Node 22's built-in `node:sqlite`; stores tasks, schedules and audit events, not credentials.
 - Versioned `showos-agent/v1` contract and audiovisual compatibility catalogue.

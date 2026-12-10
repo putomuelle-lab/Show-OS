@@ -19,7 +19,14 @@ export function createAgentRuntime({ actor, role = "operator", authorize = () =>
   for (const task of tasks.values()) {
     if (task.idempotencyKey && !idempotency.has(task.idempotencyKey)) idempotency.set(task.idempotencyKey, task.id);
   }
-  const persist = task => persistence.saveTask(structuredClone(task));
+  const persist = task => {
+    const stored = structuredClone(task);
+    if (tools.get(task.toolId)?.persistResult === false && stored.result !== null) {
+      stored.result = null;
+      stored.resultRedacted = true;
+    }
+    persistence.saveTask(stored);
+  };
   const record = event => {
     const item = Object.freeze({ at: clock(), actor, ...event });
     audit.push(item);
@@ -57,7 +64,7 @@ export function createAgentRuntime({ actor, role = "operator", authorize = () =>
     record({ type: "task.created", taskId: id, toolId, status: task.status, idempotencyKey });
     return structuredClone(task);
   }
-  async function approveAndRun(taskId, approval = {}) {
+  async function approveAndRun(taskId, approval = {}, executionContext = {}) {
     const task = tasks.get(taskId);
     if (!task) throw new Error("Unknown task");
     if (task.status !== "pending_approval") throw new Error("Task is not awaiting approval");
@@ -76,7 +83,7 @@ export function createAgentRuntime({ actor, role = "operator", authorize = () =>
     persist(task);
     record({ type: "task.started", taskId, toolId: tool.id, risk: tool.risk, attempt: task.attempts });
     try {
-      const result = await tool.execute(structuredClone(task.input), { actor, role, taskId, attempt: task.attempts, signal: controller.signal });
+      const result = await tool.execute(structuredClone(task.input), { ...executionContext, actor, role, taskId, attempt: task.attempts, signal: controller.signal });
       if (task.status === "cancelled") return structuredClone(task);
       task.result = result ?? null;
       task.error = null;

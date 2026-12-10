@@ -1,6 +1,6 @@
 import { validateAgentPlan } from "./plan-validator.mjs";
 
-export async function executeAgentPlan({ runtime, plan, approvals = {}, allowedToolIds = null } = {}) {
+export async function executeAgentPlan({ runtime, plan, approvals = {}, allowedToolIds = null, executionContext = {} } = {}) {
   if (!runtime || typeof runtime.listTools !== "function" || typeof runtime.createTask !== "function" || typeof runtime.approveAndRun !== "function") {
     throw new TypeError("A compatible agent runtime is required");
   }
@@ -29,7 +29,7 @@ export async function executeAgentPlan({ runtime, plan, approvals = {}, allowedT
       outcome = { ...outcome, status: "pending_approval", approvalRequired: true };
     } else {
       try {
-        const completed = await runtime.approveAndRun(task.id, approvals[step.id] || {});
+        const completed = await runtime.approveAndRun(task.id, approvals[step.id] || {}, executionContext);
         outcome = { ...outcome, status: completed.status, result: completed.result, error: completed.error || null };
       } catch (error) {
         outcome = { ...outcome, status: "pending_approval", approvalRequired: true, error: String(error?.message || error).slice(0, 500) };

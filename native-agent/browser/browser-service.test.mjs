@@ -273,3 +273,57 @@ test("paired browser-read token can plan and execute only browser.read", async t
   });
   assert.equal(forbidden.status, 400);
 });
+
+test("paired Supabase read scope requires a live user JWT and redacts rows from SQLite", async t => {
+  const db = new DatabaseSync(":memory:");
+  const store = createSqliteAgentStore({ database: db, path: ":memory:" });
+  let observedSession = null;
+  const supabaseReadTool = {
+    id: "supabase.read", version: "1.0.0", risk: "low", permissions: ["supabase:read"],
+    persistResult: false, description: "Read-only SHOW OS operational tables through user RLS",
+    execute: async (_input, context) => {
+      observedSession = context.supabaseAccessToken;
+      return { table: "showos_events", count: 1, rows: [{ id: "event-1", title: "Festival" }] };
+    }
+  };
+  const planner = { plan: async ({ goal }) => ({ id: "supabase-plan", goal, steps: [{ id: "events", toolId: "supabase.read", goal: "Read events", input: { table: "showos_events" } }] }) };
+  const server = createBrowserService({
+    browser: fakeBrowser(), token, allowedHosts: ["docs.example.org"],
+    allowedOrigins: ["https://showos.example"], resolveHost: publicLookup,
+    store, planner, supabaseReadTool
+  });
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => { store.close(); return new Promise(resolve => server.close(resolve)); });
+  const base = "http://127.0.0.1:" + server.address().port;
+  const issued = await (await fetch(base + "/v1/pairing/code", { method: "POST", headers: { authorization: "Bearer " + token } })).json();
+  const paired = await (await fetch(base + "/v1/pairing/exchange", {
+    method: "POST", headers: { origin: "https://showos.example", "content-type": "application/json" },
+    body: JSON.stringify({ code: issued.code, deviceName: "SHOW OS panel" })
+  })).json();
+  assert.deepEqual(paired.scopes, ["browser:read", "supabase:read"]);
+  const noSession = await fetch(base + "/v1/plan", {
+    method: "POST", headers: { authorization: "Bearer " + paired.token, "content-type": "application/json" },
+    body: JSON.stringify({ goal: "Read events" })
+  });
+  assert.equal(noSession.status, 400);
+  const sessionToken = "active-supabase-user-jwt-token-123456";
+  const planned = await fetch(base + "/v1/plan", {
+    method: "POST", headers: { authorization: "Bearer " + paired.token, "x-showos-session": sessionToken, "content-type": "application/json" },
+    body: JSON.stringify({ goal: "Read events" })
+  });
+  const plan = await planned.json();
+  assert.equal(planned.status, 200);
+  assert.equal(plan.plan.steps[0].toolId, "supabase.read");
+  const executed = await fetch(base + "/v1/execute-plan", {
+    method: "POST", headers: { authorization: "Bearer " + paired.token, "x-showos-session": sessionToken, "content-type": "application/json" },
+    body: JSON.stringify({ plan: plan.plan })
+  });
+  const result = await executed.json();
+  assert.equal(executed.status, 200);
+  assert.equal(result.status, "succeeded");
+  assert.equal(observedSession, sessionToken);
+  const persisted = store.listTasks().find(task => task.toolId === "supabase.read");
+  assert.equal(persisted.result, null);
+  assert.equal(persisted.resultRedacted, true);
+  assert.equal(JSON.stringify(persisted).includes(sessionToken), false);
+});

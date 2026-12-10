@@ -4,9 +4,13 @@ const hash = value => createHash("sha256").update(String(value)).digest("hex");
 const cleanName = value => String(value || "SHOW OS device").trim().replace(/[\u0000-\u001f\u007f]/g, "").slice(0, 80) || "SHOW OS device";
 
 /** One-time pairing codes and scoped device tokens. Raw tokens/codes are never persisted. */
-export function createPairingManager({ store, now = () => Date.now(), codeTtlMs = 5 * 60_000, deviceTtlMs = 30 * 24 * 60 * 60_000 } = {}) {
+export function createPairingManager({ store, now = () => Date.now(), codeTtlMs = 5 * 60_000, deviceTtlMs = 30 * 24 * 60 * 60_000, defaultScopes = ["browser:read"] } = {}) {
   for (const method of ["issuePairingCode", "consumePairingCode", "saveDevice", "getDeviceByTokenHash", "listDevices", "revokeDevice"]) {
     if (typeof store?.[method] !== "function") throw new TypeError("Pairing store missing " + method);
+  }
+  const allowedScopes = new Set(["browser:read", "supabase:read"]);
+  if (!Array.isArray(defaultScopes) || defaultScopes.length < 1 || defaultScopes.some(scope => !allowedScopes.has(scope)) || new Set(defaultScopes).size !== defaultScopes.length) {
+    throw new TypeError("Invalid default pairing scopes");
   }
   return Object.freeze({
     issueCode() {
@@ -24,7 +28,7 @@ export function createPairingManager({ store, now = () => Date.now(), codeTtlMs 
       const token = randomBytes(32).toString("base64url");
       const device = {
         id: randomUUID(), name: cleanName(deviceName), tokenHash: hash(token),
-        scopes: ["browser:read"], createdAt: timestamp, expiresAt: timestamp + deviceTtlMs
+        scopes: [...defaultScopes], createdAt: timestamp, expiresAt: timestamp + deviceTtlMs
       };
       store.saveDevice(device);
       store.appendAudit?.({ type: "device.paired", deviceId: device.id, deviceName: device.name, scopes: device.scopes, at: new Date(timestamp).toISOString() });
