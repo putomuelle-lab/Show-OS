@@ -120,7 +120,7 @@ async function summarizeWithAI(env, goal, page) {
   try{return JSON.parse(output||"");}catch{throw new Error("La IA no devolvió un análisis válido.");}
 }
 export async function handleNativeAgent(request,env,cors,url){
-  const beta=env.SHOWOS_TINYFISH_ACCESS_CODE||"";
+  const beta=env.SHOWOS_AGENT_ACCESS_CODE||env.SHOWOS_TINYFISH_ACCESS_CODE||"";
   if(!beta||request.headers.get("X-SHOWOS-ACCESS-CODE")!==beta) return reply({error:"Código beta incorrecto o no configurado."},401,cors);
   if(url.pathname==="/api/agent/health" && request.method==="GET") return reply({service:"SHOW OS Native Agent",status:"online",capabilities:["search","read","research"],provider:"Cloudflare Workers fetch + OpenAI"},200,cors);
   if(request.method!=="POST") return reply({error:"Utiliza POST."},405,{...cors,Allow:"GET, POST, OPTIONS"});
