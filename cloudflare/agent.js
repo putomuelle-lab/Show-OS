@@ -182,7 +182,7 @@ async function planMission(env, goal, context='') {
   const plan=JSON.parse(output||'{}');
   if(!Array.isArray(plan.steps)||plan.steps.length<2||plan.steps.length>6) throw new Error('El planificador devolvió una secuencia no válida.');
   const allowed=new Set(['search_web','read_public_page','browser_research','analyze_findings','human_approval']);
-  for(const step of plan.steps){if(!allowed.has(step.action))throw new Error('Acción no permitida en el plan.');if(['human_approval'].includes(step.action))step.approval_required=true;}
+  for(const step of plan.steps){if(!allowed.has(step.action))throw new Error('Acción no permitida en el plan.');if(step.action==='human_approval')step.approval_required=true;if(['read_public_page','browser_research'].includes(step.action)){try{step.input=safePublicUrl(step.input).toString();}catch{step.action='search_web';step.input=safeGoal;step.approval_required=false;}}}
   return plan;
 }
 async function summarizeWithAI(env, goal, page) {
@@ -210,7 +210,7 @@ async function summarizeWithAI(env, goal, page) {
 export async function handleNativeAgent(request,env,cors,url){
   const beta=env.SHOWOS_AGENT_ACCESS_CODE||env.SHOWOS_TINYFISH_ACCESS_CODE||"";
   if(!beta||request.headers.get("X-SHOWOS-ACCESS-CODE")!==beta) return reply({error:"Código beta incorrecto o no configurado."},401,cors);
-  if(url.pathname==="/api/agent/health" && request.method==="GET") return reply({service:"SHOW OS Native Agent",status:"online",capabilities:["search","read","research","browser-research","persistent-task-history"],provider:"Cloudflare Workers fetch + OpenAI"},200,cors);
+  if(url.pathname==="/api/agent/health" && request.method==="GET") return reply({service:"SHOW OS Native Agent",status:"online",capabilities:["search","read","research","browser-research","mission-planning","equipment-profiles","persistent-task-history"],provider:"Cloudflare Workers fetch + OpenAI"},200,cors);
   if(url.pathname==="/api/agent/profiles" && request.method==="GET") return reply({profiles:EQUIPMENT_PROFILES.map(({id,name,areas,protocols})=>({id,name,areas,protocols}))},200,cors);
   if(url.pathname.startsWith("/api/agent/profiles/") && request.method==="GET"){const profile=equipmentProfile(url.pathname.split("/").pop());return profile?reply({profile},200,cors):reply({error:"Especialidad no encontrada."},404,cors);}
   if(url.pathname==="/api/agent/tasks" && request.method==="GET"){
@@ -239,7 +239,7 @@ export async function handleNativeAgent(request,env,cors,url){
       const goal=String(body.goal||"").trim().slice(0,1200);
       const plan=await planMission(env,goal,body.context);
       const id=crypto.randomUUID(),now=new Date().toISOString();
-      const task={id,kind:"mission-plan",status:"planned",goal,plan,completedStepIds:[],executionHistory:[],createdAt:now,updatedAt:now,events:[{at:now,type:"planned",message:"Plan creado. Los pasos con cambios externos requieren aprobación."}]};
+      const task={id,kind:"mission-plan",status:"planned",goal,plan,completedStepIds:[],stepResults:{},executionHistory:[],createdAt:now,updatedAt:now,events:[{at:now,type:"planned",message:"Plan creado. Los pasos con cambios externos requieren aprobación."}]};
       if(!env.AGENT_TASKS) throw new Error("Almacenamiento de tareas no configurado.");
       const stub=env.AGENT_TASKS.get(env.AGENT_TASKS.idFromName("show-os-agent-global"));
       await stub.fetch("https://agent-store/tasks/"+encodeURIComponent(id),{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(task)});
@@ -272,7 +272,7 @@ export async function handleNativeAgent(request,env,cors,url){
           if(step.action==="search_web"){event.result=await searchWeb(step.input||task.goal);}
           else if(step.action==="read_public_page"){event.result=await readPublicPage(step.input);}
           else if(step.action==="browser_research"){const target=safePublicUrl(step.input);event.result=await browserResearch(env,target.toString(),task.goal);}
-          else if(step.action==="analyze_findings"){const evidence=completed.map(x=>JSON.stringify({step:x.title,result:x.result})).join("\\n").slice(0,12000);event.result=await summarizeWithAI(env,task.goal,{url:"showos://mission/"+taskId,title:"Evidencias de la misión",text:evidence||"No hay evidencias previas; explica las limitaciones."});}
+          else if(step.action==="analyze_findings"){const evidence=Object.values(task.stepResults).map(x=>JSON.stringify(x)).join("\\n").slice(0,12000);event.result=await summarizeWithAI(env,task.goal,{url:"showos://mission/"+taskId,title:"Evidencias de la misión",text:evidence||"No hay evidencias previas; explica las limitaciones."});}
           else throw new Error("Acción no permitida: "+step.action);
           event.status="completed";event.completedAt=new Date().toISOString();completed.push(event);
           task.completedStepIds.push(step.id);
