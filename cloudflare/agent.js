@@ -199,14 +199,6 @@ async function summarizeWithAI(env, goal, page) {
 export async function handleNativeAgent(request,env,cors,url){
   const beta=env.SHOWOS_AGENT_ACCESS_CODE||env.SHOWOS_TINYFISH_ACCESS_CODE||"";
   if(!beta||request.headers.get("X-SHOWOS-ACCESS-CODE")!==beta) return reply({error:"Código beta incorrecto o no configurado."},401,cors);
-  if(url.pathname==="/api/agent/plan" && request.method==="POST"){
-    const goal=String(body.goal||"").trim().slice(0,1200);
-    const plan=await planMission(env,goal,body.context);
-    const id=crypto.randomUUID(),now=new Date().toISOString();
-    const task={id,kind:"mission-plan",status:"planned",goal,plan,createdAt:now,updatedAt:now,events:[{at:now,type:"planned",message:"Plan creado. Los pasos con cambios externos requieren aprobación."}]};
-    if(env.AGENT_TASKS){const stub=env.AGENT_TASKS.get(env.AGENT_TASKS.idFromName("show-os-agent-global"));await stub.fetch("https://agent-store/tasks/"+encodeURIComponent(id),{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(task)});}
-    return reply(task,200,cors);
-  }
   if(url.pathname==="/api/agent/health" && request.method==="GET") return reply({service:"SHOW OS Native Agent",status:"online",capabilities:["search","read","research","browser-research","persistent-task-history"],provider:"Cloudflare Workers fetch + OpenAI"},200,cors);
   if(url.pathname==="/api/agent/tasks" && request.method==="GET"){
     if(!env.AGENT_TASKS) return reply({error:"Almacenamiento de tareas no configurado."},503,cors);
@@ -230,6 +222,16 @@ export async function handleNativeAgent(request,env,cors,url){
   const ip=request.headers.get("CF-Connecting-IP")||"unknown";
   if(!allowByRateLimit("native-agent:"+ip)) return reply({error:"Límite de uso alcanzado. Espera diez minutos."},429,{...cors,"Retry-After":"600"});
   try{
+    if(url.pathname==="/api/agent/plan"){
+      const goal=String(body.goal||"").trim().slice(0,1200);
+      const plan=await planMission(env,goal,body.context);
+      const id=crypto.randomUUID(),now=new Date().toISOString();
+      const task={id,kind:"mission-plan",status:"planned",goal,plan,completedStepIds:[],executionHistory:[],createdAt:now,updatedAt:now,events:[{at:now,type:"planned",message:"Plan creado. Los pasos con cambios externos requieren aprobación."}]};
+      if(!env.AGENT_TASKS) throw new Error("Almacenamiento de tareas no configurado.");
+      const stub=env.AGENT_TASKS.get(env.AGENT_TASKS.idFromName("show-os-agent-global"));
+      await stub.fetch("https://agent-store/tasks/"+encodeURIComponent(id),{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(task)});
+      return reply(task,200,cors);
+    }
     if(url.pathname==="/api/agent/execute"){
       const taskId=String(body.taskId||"").trim();
       if(!taskId) throw new Error("Falta taskId.");
@@ -241,11 +243,15 @@ export async function handleNativeAgent(request,env,cors,url){
       const task=await stored.json();
       if(task.kind!=="mission-plan"||!task.plan?.steps?.length) throw new Error("La tarea no contiene un plan ejecutable.");
       if(!["planned","paused","failed"].includes(task.status)) throw new Error("La misión no está disponible para ejecución: "+task.status);
+      if(body.resume!==true && task.status!=="planned") throw new Error("Para continuar una misión interrumpida debes confirmar resume:true.");
+      if(!Array.isArray(task.completedStepIds)) task.completedStepIds=[];
+      if(!Array.isArray(task.executionHistory)) task.executionHistory=[];
       task.status="running";task.updatedAt=new Date().toISOString();task.events.push({at:task.updatedAt,type:"execution_started",message:"Ejecución de pasos de investigación iniciada."});
       const save=async()=>stub.fetch(key,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(task)});
       await save();
       const completed=[];let blocked=null;
       for(const step of task.plan.steps){
+        if(task.completedStepIds.includes(step.id)) continue;
         if(step.approval_required||step.action==="human_approval"){blocked={stepId:step.id,reason:"Este paso requiere aprobación humana y no se ejecutará automáticamente."};task.events.push({at:new Date().toISOString(),type:"approval_required",stepId:step.id,message:blocked.reason});break;}
         const event={stepId:step.id,title:step.title,action:step.action,status:"running",startedAt:new Date().toISOString()};
         try{
@@ -255,11 +261,14 @@ export async function handleNativeAgent(request,env,cors,url){
           else if(step.action==="analyze_findings"){const evidence=completed.map(x=>JSON.stringify({step:x.title,result:x.result})).join("\\n").slice(0,12000);event.result=await summarizeWithAI(env,task.goal,{url:"showos://mission/"+taskId,title:"Evidencias de la misión",text:evidence||"No hay evidencias previas; explica las limitaciones."});}
           else throw new Error("Acción no permitida: "+step.action);
           event.status="completed";event.completedAt=new Date().toISOString();completed.push(event);
+          task.completedStepIds.push(step.id);
           task.events.push({at:event.completedAt,type:"step_completed",stepId:step.id,message:step.title});
         }catch(error){event.status="failed";event.error=String(error?.message||"Error").slice(0,250);event.completedAt=new Date().toISOString();completed.push(event);task.status="failed";task.error=event.error;task.events.push({at:event.completedAt,type:"step_failed",stepId:step.id,message:event.error});blocked={stepId:step.id,reason:event.error};break;}
         await save();
       }
-      task.execution={steps:completed,blocked};task.updatedAt=new Date().toISOString();
+      task.execution={steps:completed,blocked,completedStepIds:[...task.completedStepIds]};
+      task.executionHistory.push({at:new Date().toISOString(),steps:completed,blocked});
+      task.updatedAt=new Date().toISOString();
       task.status=blocked?(task.status==="failed"?"failed":"paused"):"completed";
       task.events.push({at:task.updatedAt,type:task.status,message:blocked?blocked.reason:"Todos los pasos permitidos han finalizado."});
       await save();
