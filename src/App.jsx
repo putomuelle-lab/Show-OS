@@ -219,8 +219,8 @@ function App() {
 
 
 function TinyFishAgent() {
-  const [endpoint,setEndpoint]=useState(()=>sessionStorage.getItem('showos_agent_endpoint')||'');
-  const [accessCode,setAccessCode]=useState(()=>sessionStorage.getItem('showos_agent_access')||'');
+  const [endpoint,setEndpoint]=useState(()=>sessionStorage.getItem('showos_agent_endpoint')||'https://show-os-tinyfish-gateway.putomuelle.workers.dev/api/agent');
+  const [accessCode,setAccessCode]=useState(()=>sessionStorage.getItem('showos_agent_access')||sessionStorage.getItem('showos_tinyfish_access')||'');
   const [query,setQuery]=useState('');
   const [pageUrl,setPageUrl]=useState('');
   const [taskUrl,setTaskUrl]=useState('');
