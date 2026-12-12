@@ -295,9 +295,15 @@ function EquipmentCenter() {
   const previewOperation = async () => {
     setBusy(true);setAgentMessage('');setDryRun(null);
     try {
-      const data=await edgeFetch('/jobs/dry-run',{deviceId:virtualId.trim(),operation,parameters:operation==='set-demo-state'?{state:operationValue}:{}});
-      setDryRun(data);
-      setAgentMessage('Plan de simulación preparado. Requiere aprobación humana local.');
+      if(operation==='read-demo-state'){
+        const data=await edgeFetch('/devices/read?'+new URLSearchParams({deviceId:virtualId.trim(),operation}));
+        setDryRun({plan:data.result,requiresHumanApproval:false,readOnly:true});
+        setAgentMessage('Lectura del estado virtual completada. No se ha modificado ningún parámetro.');
+      } else {
+        const data=await edgeFetch('/jobs/dry-run',{deviceId:virtualId.trim(),operation,parameters:{state:operationValue}});
+        setDryRun(data);
+        setAgentMessage('Plan de simulación preparado. Requiere aprobación humana local.');
+      }
     } catch(error) {setAgentMessage(error.message||'No se pudo preparar');}
     finally {setBusy(false);}
   };
@@ -371,7 +377,7 @@ function EquipmentCenter() {
             {operation==='set-demo-state'&&<label style={styles.label}>Estado ficticio<select style={styles.field} value={operationValue} onChange={e=>setOperationValue(e.target.value)}><option value="ready">Ready</option><option value="standby">Standby</option><option value="test">Test</option><option value="fault-demo">Fallo de demostración</option></select></label>}
           </div>
           <button style={styles.secondary} disabled={busy||!agentInfo||!virtualId.trim()} onClick={previewOperation}>Preparar dry-run</button>
-          {dryRun&&<div style={{padding:12,background:'#111416',borderRadius:8,marginTop:10}}><b>Plan revisado · {dryRun.plan?.safetyClass||'R0'}</b><pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere',fontSize:11}}>{JSON.stringify(dryRun.plan,null,2)}</pre>{dryRun.requiresHumanApproval&&<button style={styles.button} disabled={busy} onClick={executeSimulation}>Aprobar y ejecutar simulación local</button>}</div>}
+          {dryRun&&<div style={{padding:12,background:'#111416',borderRadius:8,marginTop:10}}><b>Plan revisado · {dryRun.plan?.safetyClass||'R0'}</b><pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere',fontSize:11}}>{JSON.stringify(dryRun.plan,null,2)}</pre>{dryRun.requiresHumanApproval&&<button style={styles.button} disabled={busy} onClick={executeSimulation}>Aprobar y ejecutar simulación local</button>}{dryRun.readOnly&&<small style={{color:'#8dd7a1'}}>Consulta de solo lectura · sin cambios</small>}</div>}
         </div>
       </div>
       {agentMessage&&<div role="status" style={{padding:11,marginTop:12,background:'#111416',borderRadius:8,overflowWrap:'anywhere'}}>{agentMessage}</div>}
