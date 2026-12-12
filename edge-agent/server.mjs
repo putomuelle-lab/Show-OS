@@ -36,6 +36,26 @@ function capability(device, id, access) {
 const server = http.createServer(async (req, res) => {
   const id = randomUUID();
   try {
+    const origin = req.headers.origin;
+    if (req.method === "OPTIONS") {
+      if (!origin || !ALLOWED_ORIGIN || origin !== ALLOWED_ORIGIN) {
+        return send(res, 403, { error: "Origin not allowed", requestId: id });
+      }
+      res.setHeader("access-control-allow-origin", ALLOWED_ORIGIN);
+      res.setHeader("access-control-allow-methods", "GET, POST, OPTIONS");
+      res.setHeader("access-control-allow-headers", "Authorization, Content-Type");
+      res.setHeader("access-control-max-age", "600");
+      res.setHeader("vary", "Origin");
+      res.writeHead(204);
+      return res.end();
+    }
+    if (origin) {
+      if (!ALLOWED_ORIGIN || origin !== ALLOWED_ORIGIN) {
+        return send(res, 403, { error: "Origin not allowed", requestId: id });
+      }
+      res.setHeader("access-control-allow-origin", ALLOWED_ORIGIN);
+      res.setHeader("vary", "Origin");
+    }
     if (!auth(req)) return send(res, 401, { error: "Unauthorized", requestId: id });
     const url = new URL(req.url, "http://localhost");
     if (req.method === "GET" && url.pathname === "/health") {
@@ -43,6 +63,18 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === "GET" && url.pathname === "/devices") {
       return send(res, 200, { devices: [...devices.values()] });
+    }
+    if (req.method === "GET" && url.pathname === "/devices/read") {
+      const device = devices.get(url.searchParams.get("deviceId"));
+      const operation = url.searchParams.get("operation");
+      if (!device) return send(res, 404, { error: "Unknown device", requestId: id });
+      if (!capability(device, operation, "read")) {
+        return send(res, 403, { error: "Read capability not declared", requestId: id });
+      }
+      const adapter = registry.resolve(device);
+      if (!adapter) return send(res, 409, { error: "No compatible adapter", requestId: id });
+      const result = await adapter.read(device);
+      return send(res, 200, { requestId: id, result });
     }
     if (req.method === "POST" && url.pathname === "/devices/register") {
       const device = await body(req);
