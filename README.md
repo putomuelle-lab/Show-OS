@@ -66,7 +66,7 @@ Endpoints del Worker:
 - `POST /api/agent/run` — `{"url":"https://...","goal":"..."}`
 
 Configura como secretos del Worker:
-- `SHOWOS_TINYFISH_ACCESS_CODE` — código privado de acceso (se conserva el nombre por compatibilidad del Worker).
+- `SHOWOS_AGENT_ACCESS_CODE` — código privado de acceso. El Worker también acepta el nombre antiguo `SHOWOS_TINYFISH_ACCESS_CODE` durante la migración.
 - `OPENAI_API_KEY` — habilita análisis y síntesis con IA.
 - `OPENAI_MODEL` — opcional; modelo permitido en el proyecto.
 
