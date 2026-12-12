@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" role="img" aria-labelledby="title desc">
+<title id="title">SHOW OS CAMPUS</title><desc id="desc">Logotipo dorado sobre fondo negro con marco cuadrado de esquinas redondeadas y las palabras SHOW OS CAMPUS.</desc>
+<rect width="600" height="600" fill="#080808"/>
+<rect x="62" y="62" width="476" height="476" rx="66" fill="none" stroke="#E8C33F" stroke-width="8"/>
+<text x="300" y="325" text-anchor="middle" fill="#F3D76B" font-family="Arial, Helvetica, sans-serif" font-size="112" font-weight="800" letter-spacing="3">SHOW</text>
+<text x="300" y="405" text-anchor="middle" fill="#E8C33F" font-family="Arial, Helvetica, sans-serif" font-size="53" font-weight="800" letter-spacing="1">OS CAMPUS</text>
+</svg>
