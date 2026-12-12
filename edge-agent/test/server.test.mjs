@@ -40,7 +40,8 @@ test("local gateway enforces origin, token, capabilities and simulator-only exec
   const headers = { Authorization: "Bearer " + token, Origin: origin };
   const preflight = await fetch(base + "/devices/register", { method: "OPTIONS", headers: { Origin: origin, "Access-Control-Request-Method": "POST", "Access-Control-Request-Headers": "authorization,content-type", "Access-Control-Request-Private-Network": "true" } });
   assert.equal(preflight.status, 204);
-  assert.equal(preflight.headers.get("access-control-allow-origin"), origin);\n  assert.equal(preflight.headers.get("access-control-allow-private-network"), "true");
+  assert.equal(preflight.headers.get("access-control-allow-origin"), origin);
+  assert.equal(preflight.headers.get("access-control-allow-private-network"), "true");
   const blockedOrigin = await fetch(base + "/health", { headers: { ...headers, Origin: "https://attacker.example" } });
   assert.equal(blockedOrigin.status, 403);
   const health = await fetch(base + "/health", { headers });
