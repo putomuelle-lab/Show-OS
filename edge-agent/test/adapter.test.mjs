@@ -37,3 +37,17 @@ test("simulator execution changes only virtual state", async () => {
   assert.equal(result.executed, true);
   assert.equal(result.result.operation, "led.test-pattern");
 });
+
+test("simulator read exposes only virtual state", async () => {
+  const adapter = createSimulatorAdapter();
+  assert.deepEqual(await adapter.read(device), {
+    deviceId: "sim-led-001",
+    simulated: true,
+    state: "ready"
+  });
+  await adapter.execute(device, "led.test-pattern", { pattern: "grid" });
+  const result = await adapter.read(device);
+  assert.equal(result.simulated, true);
+  assert.equal(result.state.operation, "led.test-pattern");
+  assert.deepEqual(result.state.parameters, { pattern: "grid" });
+});
