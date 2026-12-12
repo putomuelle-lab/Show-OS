@@ -82,3 +82,30 @@ export default {
     return handle(request,env,cors,url);
   }
 };
+
+
+export class AgentTaskStore {
+  constructor(ctx, env) { this.ctx = ctx; this.env = env; }
+  async fetch(request) {
+    const url = new URL(request.url);
+    const parts = url.pathname.split("/").filter(Boolean);
+    if (parts[0] !== "tasks") return new Response("Not found", {status:404});
+    if (request.method === "GET" && parts.length === 1) {
+      const rows = await this.ctx.storage.list({prefix:"task:", reverse:true, limit:50});
+      return Response.json({tasks:Array.from(rows.values())});
+    }
+    if (parts.length !== 2) return new Response("Not found", {status:404});
+    const key = "task:" + parts[1];
+    if (request.method === "PUT") {
+      const task = await request.json();
+      if (!task || task.id !== parts[1]) return Response.json({error:"Invalid task"}, {status:400});
+      await this.ctx.storage.put(key, task);
+      return Response.json({ok:true});
+    }
+    if (request.method === "GET") {
+      const task = await this.ctx.storage.get(key);
+      return task ? Response.json(task) : Response.json({error:"Not found"}, {status:404});
+    }
+    return new Response("Method not allowed", {status:405});
+  }
+}
