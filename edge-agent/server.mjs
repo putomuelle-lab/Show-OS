@@ -4,7 +4,8 @@ import { AdapterRegistry, createSimulatorAdapter } from "./adapter-registry.mjs"
 
 const HOST = process.env.EDGE_AGENT_HOST || "127.0.0.1";
 const PORT = Number(process.env.EDGE_AGENT_PORT || 8787);
-const TOKEN = process.env.EDGE_AGENT_TOKEN || "";\nconst ALLOWED_ORIGIN = process.env.EDGE_AGENT_ALLOWED_ORIGIN || "";
+const TOKEN = process.env.EDGE_AGENT_TOKEN || "";
+const ALLOWED_ORIGIN = process.env.EDGE_AGENT_ALLOWED_ORIGIN || "";
 const MAX_BODY = 16_384;
 const devices = new Map();
 const registry = new AdapterRegistry();
