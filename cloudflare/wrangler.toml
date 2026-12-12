@@ -6,3 +6,14 @@ workers_dev = true
 [vars]
 ALLOWED_ORIGIN = "https://show-os.muelleaudiovisuales.com"
 ACADEMY_ALLOWED_ORIGIN = "https://academy.muelleaudiovisuales.com"
+
+[browser]
+binding = "BROWSER"
+
+[[durable_objects.bindings]]
+name = "AGENT_TASKS"
+class_name = "AgentTaskStore"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["AgentTaskStore"]
