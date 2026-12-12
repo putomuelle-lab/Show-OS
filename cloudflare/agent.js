@@ -1,4 +1,5 @@
 import puppeteer from "@cloudflare/puppeteer";
+import { randomUUID } from "node:crypto";
 const MAX_HTML = 180000;
 const MAX_TEXT = 24000;
 const encoder = new TextEncoder();
@@ -184,8 +185,37 @@ export async function handleNativeAgent(request,env,cors,url){
     if(url.pathname==="/api/agent/browser"){
       const goal=String(body.goal||"").trim().slice(0,1200);
       if(goal.length<8) throw new Error("Describe una misión de al menos ocho caracteres.");
-      const result=await browserResearch(env,body.url,goal);
-      return reply(result,200,cors);
+      if(!env.AGENT_TASKS) throw new Error("Almacenamiento de tareas no configurado.");
+      const id=randomUUID(), now=new Date().toISOString();
+      const task={id,kind:"browser-research",status:"running",goal,url:String(body.url||""),createdAt:now,updatedAt:now,events:[{at:now,type:"started",message:"Misión aceptada por SHOW OS Agent."}]};
+      const stub=env.AGENT_TASKS.get(env.AGENT_TASKS.idFromName("show-os-agent-global"));
+      const save=async()=>stub.fetch("https://agent-store/tasks/"+encodeURIComponent(id),{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(task)});
+      await save();
+      try {
+        const result=await browserResearch(env,body.url,goal);
+        task.status="completed";task.result=result;task.updatedAt=new Date().toISOString();
+        task.events.push({at:task.updatedAt,type:"completed",message:"Investigación finalizada."});
+        await save();
+        return reply({taskId:id,...result},200,cors);
+      } catch(error) {
+        task.status="failed";task.error=String(error?.message||"Error de ejecución").slice(0,300);task.updatedAt=new Date().toISOString();
+        task.events.push({at:task.updatedAt,type:"failed",message:task.error});
+        await save(); throw error;
+      }
+    }
+    if(url.pathname==="/api/agent/tasks" && request.method==="GET"){
+      if(!env.AGENT_TASKS) throw new Error("Almacenamiento de tareas no configurado.");
+      const stub=env.AGENT_TASKS.get(env.AGENT_TASKS.idFromName("show-os-agent-global"));
+      const response=await stub.fetch("https://agent-store/tasks");
+      return reply(await response.json(),200,cors);
+    }
+    if(url.pathname.startsWith("/api/agent/tasks/") && request.method==="GET"){
+      const taskId=decodeURIComponent(url.pathname.split("/").pop()||"");
+      if(!env.AGENT_TASKS) throw new Error("Almacenamiento de tareas no configurado.");
+      const stub=env.AGENT_TASKS.get(env.AGENT_TASKS.idFromName("show-os-agent-global"));
+      const response=await stub.fetch("https://agent-store/tasks/"+encodeURIComponent(taskId));
+      if(!response.ok) throw new Error("Tarea no encontrada.");
+      return reply(await response.json(),200,cors);
     }
     if(url.pathname==="/api/agent/run"){
       const goal=String(body.goal||"").trim().slice(0,1200);
