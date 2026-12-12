@@ -225,6 +225,9 @@ function TinyFishAgent() {
   const [pageUrl,setPageUrl]=useState('');
   const [taskUrl,setTaskUrl]=useState('');
   const [goal,setGoal]=useState('');
+  const [browserUrl,setBrowserUrl]=useState('');
+  const [browserGoal,setBrowserGoal]=useState('');
+  const [history,setHistory]=useState([]);
   const [busy,setBusy]=useState(false);
   const [status,setStatus]=useState('');
   const [result,setResult]=useState('');
@@ -246,6 +249,22 @@ function TinyFishAgent() {
     setBusy(true);setStatus(label);setResult('');
     try{const data=await call(path,body);setResult(JSON.stringify(data,null,2));setStatus('SHOW OS Agent · solicitud completada');}
     catch(error){setStatus('No se pudo completar');setResult(error.message||'Error de conexión');}
+    finally{setBusy(false);}
+  };
+  const refreshHistory=async()=>{
+    setBusy(true);
+    try{const data=await call('/tasks');setHistory(data.tasks||[]);setStatus('Historial de misiones actualizado.');}
+    catch(error){setStatus(error.message||'No se pudo leer el historial.');}
+    finally{setBusy(false);}
+  };
+  const runBrowserMission=async()=>{
+    setBusy(true);setStatus('SHOW OS Agent está navegando y recopilando evidencias…');setResult('');
+    try{
+      const data=await call('/browser',{url:browserUrl,goal:browserGoal});
+      setResult(JSON.stringify(data,null,2));
+      setStatus('Misión completada · '+(data.taskId||'resultado recibido'));
+      const tasks=await call('/tasks');setHistory(tasks.tasks||[]);
+    }catch(error){setStatus('La misión no pudo completarse');setResult(error.message||'Error del navegador.');}
     finally{setBusy(false);}
   };
   const field={display:'block',width:'100%',boxSizing:'border-box',marginTop:7,marginBottom:15,padding:'12px 13px',borderRadius:9,border:'1px solid #34383d',background:'#151719',color:'#f4f4f4',font:'inherit'};
@@ -275,6 +294,16 @@ function TinyFishAgent() {
       <label style={label}>Objetivo del análisis<textarea style={{...field,minHeight:110,resize:'vertical'}} value={goal} onChange={e=>setGoal(e.target.value)} placeholder="Ej.: extrae especificaciones oficiales, diferencias entre versiones y enlaces a manuales…"/></label>
       <button style={button} disabled={busy} onClick={()=>run('Investigando y analizando…','/run',{url:taskUrl,goal})}>Investigar con SHOW OS Agent</button>
       <p style={{fontSize:12,color:'#aeb5bc'}}>Esta versión lee y analiza contenido público. No inicia sesión, no envía formularios ni realiza compras o publicaciones.</p>
+    </div>
+    <div className="panel" style={panel}>
+      <div className="eyebrow">MODO AUTÓNOMO · NAVEGADOR REAL</div>
+      <h3>Misiones autónomas</h3>
+      <p style={{fontSize:13,color:'#b7bdc4'}}>El agente abre un navegador remoto, recorre páginas públicas relevantes, recoge evidencias y redacta un informe. Las acciones de envío, compra, publicación o cambios de cuenta permanecen bloqueadas.</p>
+      <label style={label}>Página inicial<input style={field} type="url" value={browserUrl} onChange={e=>setBrowserUrl(e.target.value)} placeholder="https://fabricante.com/soporte"/></label>
+      <label style={label}>Misión que debe completar<textarea style={{...field,minHeight:100,resize:'vertical'}} value={browserGoal} onChange={e=>setBrowserGoal(e.target.value)} placeholder="Investiga manuales oficiales, especificaciones técnicas y procedimientos de configuración…"/></label>
+      <button style={button} disabled={busy} onClick={runBrowserMission}>Iniciar misión autónoma</button>
+      <button style={{...button,background:'#3c444b',color:'#fff'}} disabled={busy} onClick={refreshHistory}>Actualizar historial</button>
+      {history.length>0&&<div style={{marginTop:12}}><strong>Últimas misiones</strong>{history.slice(0,8).map(task=><div key={task.id} style={{padding:'9px 0',borderBottom:'1px solid #34383d',fontSize:12}}><div style={{display:'flex',justifyContent:'space-between',gap:8}}><b>{task.goal}</b><span>{task.status}</span></div><small style={{color:'#aeb5bc'}}>{new Date(task.updatedAt||task.createdAt).toLocaleString()}</small></div>)}</div>}
     </div>
     {result&&<pre style={{...panel,whiteSpace:'pre-wrap',overflowWrap:'anywhere',maxHeight:480,overflow:'auto',fontSize:12,color:'#e2e7eb'}}>{result}</pre>}
   </section>;
