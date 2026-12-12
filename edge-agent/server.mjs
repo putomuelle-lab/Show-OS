@@ -34,6 +34,23 @@ function auth(req) {
 function capability(device, id, access) {
   return device.capabilities.find(c => c.capabilityId === id && c.access === access);
 }
+function validateParameters(cap, parameters) {
+  if (!parameters || typeof parameters !== "object" || Array.isArray(parameters)) return "Parameters must be an object";
+  const specs = cap.parameters || [];
+  const allowed = new Set(specs.map(spec => spec.name));
+  if (Object.keys(parameters).some(key => !allowed.has(key))) return "Undeclared parameter";
+  for (const spec of specs) {
+    const value = parameters[spec.name];
+    if (value === undefined) return "Missing parameter: " + spec.name;
+    if (spec.type === "string" && typeof value !== "string") return "Invalid type: " + spec.name;
+    if (spec.type === "boolean" && typeof value !== "boolean") return "Invalid type: " + spec.name;
+    if ((spec.type === "number" || spec.type === "integer") && (typeof value !== "number" || !Number.isFinite(value))) return "Invalid type: " + spec.name;
+    if (spec.type === "integer" && !Number.isInteger(value)) return "Invalid integer: " + spec.name;
+    if (typeof value === "number" && ((spec.minimum !== undefined && value < spec.minimum) || (spec.maximum !== undefined && value > spec.maximum))) return "Out of range: " + spec.name;
+    if (spec.type === "enum" && !(spec.enum || []).includes(value)) return "Invalid enum value: " + spec.name;
+  }
+  return null;
+}
 const server = http.createServer(async (req, res) => {
   const id = randomUUID();
   try {
@@ -97,7 +114,10 @@ const server = http.createServer(async (req, res) => {
       if (cap.safetyClass === "R3") return send(res, 403, { error: "R3 actions are prohibited", requestId: id });
       const adapter = registry.resolve(device);
       if (!adapter) return send(res, 409, { error: "No compatible adapter", requestId: id });
-      const plan = await adapter.dryRun(device, job.operation, job.parameters || {});
+      const parameters = job.parameters || {};
+      const invalid = validateParameters(cap, parameters);
+      if (invalid) return send(res, 400, { error: invalid, requestId: id });
+      const plan = await adapter.dryRun(device, job.operation, parameters);
       return send(res, 200, { requestId: id, requiresHumanApproval: true, plan });
     }
     if (req.method === "POST" && url.pathname === "/jobs/execute") {
@@ -113,7 +133,10 @@ const server = http.createServer(async (req, res) => {
       }
       const adapter = registry.resolve(device);
       if (!adapter?.execute) return send(res, 409, { error: "Adapter cannot execute", requestId: id });
-      const result = await adapter.execute(device, job.operation, job.parameters || {});
+      const parameters = job.parameters || {};
+      const invalid = validateParameters(cap, parameters);
+      if (invalid) return send(res, 400, { error: invalid, requestId: id });
+      const result = await adapter.execute(device, job.operation, parameters);
       return send(res, 200, { requestId: id, audit: { mode: "simulation", actor: "local-operator", at: new Date().toISOString() }, result });
     }
     return send(res, 404, { error: "Not found", requestId: id });
