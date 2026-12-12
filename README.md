@@ -53,3 +53,23 @@ SHOW OS includes an Agente Web module for web search, page reading and browser a
 - `POST /api/tinyfish/automation` — `{"url":"https://...","goal":"..."}` (SSE stream)
 
 All requests use `X-SHOWOS-ACCESS-CODE`. Search and Fetch are free under TinyFish's published allowance; browser automation is metered and consumes wallet balance. See the [TinyFish Cookbook API quick start](https://github.com/tinyfish-io/tinyfish-cookbook#the-endpoints).
+
+
+## SHOW OS Native Agent
+
+El módulo **Agente Web** utiliza el motor propio `cloudflare/agent.js`, compartido en arquitectura con SHOW OS Academy. Ya no necesita la API Key de TinyFish para búsqueda, lectura y análisis de páginas públicas.
+
+Endpoints del Worker:
+- `GET /api/agent/health`
+- `POST /api/agent/search` — `{"query":"..."}`
+- `POST /api/agent/read` — `{"url":"https://..."}`
+- `POST /api/agent/run` — `{"url":"https://...","goal":"..."}`
+
+Configura como secretos del Worker:
+- `SHOWOS_TINYFISH_ACCESS_CODE` — código privado de acceso (se conserva el nombre por compatibilidad del Worker).
+- `OPENAI_API_KEY` — habilita análisis y síntesis con IA.
+- `OPENAI_MODEL` — opcional; modelo permitido en el proyecto.
+
+En GitHub Actions, para desplegar el Worker desde `.github/workflows/deploy-agent-worker.yml`, configura los secretos `CLOUDFLARE_API_TOKEN` y `CLOUDFLARE_ACCOUNT_ID`.
+
+La versión actual realiza búsqueda web, lectura y análisis. No inicia sesión, no rellena ni envía formularios y no realiza transacciones. La automatización interactiva de navegador queda pendiente de incorporar un runtime de navegador aislado, permisos por dominio y confirmación de acciones.
