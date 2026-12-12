@@ -1,0 +1,9 @@
+{
+  "name": "@show-os/edge-agent",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Local, fail-closed equipment gateway foundation for SHOW OS",
+  "scripts": { "start": "node server.mjs", "test": "node --test" },
+  "engines": { "node": ">=20" }
+}

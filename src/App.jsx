@@ -5,7 +5,8 @@ import {
   Package, Truck, ClipboardList, Wallet, Settings, Search,
   Bell, Plus, ArrowUpRight, Activity, Clock3, Menu, X,
   MonitorPlay, ChevronRight, CircleCheck, CircleAlert,
-  HardHat, Building2, FileText, Globe
+  HardHat, Building2, FileText, Globe, Cable, RadioTower,
+  Server, ShieldCheck, Wrench
 } from 'lucide-react';
 
 const modules = [
@@ -17,6 +18,7 @@ const modules = [
   { name: 'Personal', icon: HardHat, group: 'OPERACIONES' },
   { name: 'Inventario', icon: Package, group: 'RECURSOS' },
   { name: 'Logística', icon: Truck, group: 'RECURSOS' },
+  { name: 'Centro técnico · Equipos', icon: Cable, group: 'CONTROL' },
   { name: 'Incidencias', icon: ClipboardList, group: 'CONTROL' },
   { name: 'Finanzas', icon: Wallet, group: 'CONTROL' },
   { name: 'Informes', icon: FileText, group: 'CONTROL' },
@@ -101,15 +103,12 @@ function App() {
           <div><strong>SHOW OS</strong><small>OPERATIONS SYSTEM</small></div>
           <button className="close-mobile" onClick={() => setMobileOpen(false)}><X size={19}/></button>
         </div>
-
         <div className="workspace">
           <div className="workspace-icon"><MonitorPlay size={19}/></div>
           <div><b>SHOW OS HQ</b><small>Espacio de trabajo</small></div>
           <ChevronRight size={16}/>
         </div>
-
         <div className="nav-search"><Search size={16}/><input placeholder="Buscar módulo..." value={query} onChange={e => setQuery(e.target.value)}/></div>
-
         <nav>
           {['GENERAL','GESTIÓN','OPERACIONES','RECURSOS','CONTROL','SISTEMA'].map(group => {
             const items = filtered.filter(m => m.group === group);
@@ -127,7 +126,6 @@ function App() {
             </div>;
           })}
         </nav>
-
         <div className="sidebar-bottom">
           <div className="system-status"><span className="status-dot"/> Sistema de interfaz activo</div>
           <div className="profile">
@@ -139,20 +137,17 @@ function App() {
           <a className="ecosystem-link" href="https://academy.muelleaudiovisuales.com" target="_blank" rel="noopener noreferrer">Academy · Formación técnica <span>↗</span></a>
         </div>
       </aside>
-
       {mobileOpen && <button className="scrim" onClick={() => setMobileOpen(false)} aria-label="Cerrar menú"/>}
-
       <main className="main">
         <header className="topbar">
           <button className="mobile-menu" onClick={() => setMobileOpen(true)}><Menu/></button>
           <div className="breadcrumb">SHOW OS <span>/</span> <b>{active}</b></div>
           <div className="top-actions">
-            <span className="date-label">SÁBADO, 5 DICIEMBRE 2026</span>
+            <span className="date-label">{new Date().toLocaleDateString('es-ES',{weekday:'long',day:'2-digit',month:'long',year:'numeric'}).toUpperCase()}</span>
             <button className="icon-btn" aria-label="Notificaciones"><Bell size={18}/><i/></button>
             <div className="top-avatar">M</div>
           </div>
         </header>
-
         <div className="content">
           <section className="welcome-row">
             <div>
@@ -162,7 +157,6 @@ function App() {
             </div>
             <button className="primary-btn" onClick={() => alert('El módulo de creación se conectará en la siguiente fase.')}><Plus size={17}/> Nueva operación</button>
           </section>
-
           {active === 'Dashboard' ? <>
             <section className="metrics">
               <Metric icon={CalendarDays} label="Eventos activos" value="08" detail="Cartera de demostración" trend="+2 este mes"/>
@@ -170,21 +164,18 @@ function App() {
               <Metric icon={Users} label="Personal" value="24" detail="Capacidad de equipo" trend="Plantilla demo"/>
               <Metric icon={CircleAlert} label="Incidencias" value="02" detail="Pendientes de revisión" trend="Requieren atención" warning/>
             </section>
-
             <section className="dashboard-grid">
               <div className="panel events-panel">
                 <div className="panel-heading"><div><span className="eyebrow">AGENDA OPERATIVA</span><h2>Próximos eventos</h2></div><button className="text-btn" onClick={() => setActive('Eventos')}>Ver todos <ArrowUpRight size={15}/></button></div>
                 <div className="event-list">
-                  {events.map((event,i) => <div className="event-row" key={event.title}>
+                  {events.map(event => <div className="event-row" key={event.title}>
                     <div className="event-date"><b>{event.date.split(' ')[0]}</b><small>{event.date.split(' ')[1]}</small></div>
                     <div className="event-info"><b>{event.title}</b><small>{event.client}</small></div>
-                    <span className={`pill ${event.color}`}>{event.status}</span>
-                    <ChevronRight size={16} className="event-arrow"/>
+                    <span className={`pill ${event.color}`}>{event.status}</span><ChevronRight size={16} className="event-arrow"/>
                   </div>)}
                 </div>
                 <div className="demo-note">Contenido de muestra · No representa operaciones reales</div>
               </div>
-
               <div className="panel activity-panel">
                 <div className="panel-heading"><div><span className="eyebrow">ESTADO DEL SISTEMA</span><h2>Actividad</h2></div><Activity size={19} className="muted"/></div>
                 <div className="activity-item"><span className="activity-icon green-bg"><CircleCheck size={16}/></span><div><b>Interfaz iniciada</b><small>Entorno local de desarrollo</small></div><Clock3 size={14}/></div>
@@ -193,22 +184,20 @@ function App() {
                 <div className="system-card"><div className="system-card-top"><span>ENTORNO</span><span className="local-tag">LOCAL</span></div><b>SHOW OS Foundation</b><small>Primera versión · Sin datos reales</small></div>
               </div>
             </section>
-
             <section className="panel modules-panel">
-              <div className="panel-heading"><div><span className="eyebrow">ECOSISTEMA SHOW OS</span><h2>Áreas de gestión</h2></div><span className="module-total">12 MÓDULOS</span></div>
+              <div className="panel-heading"><div><span className="eyebrow">ECOSISTEMA SHOW OS</span><h2>Áreas de gestión</h2></div><span className="module-total">13 MÓDULOS</span></div>
               <div className="module-grid">
                 {modules.slice(1).map(item => {const Icon=item.icon;return <button className="module-card" key={item.name} onClick={() => setActive(item.name)}>
                   <span className="module-icon"><Icon size={19}/></span><b>{item.name}</b><ArrowUpRight size={15} className="module-arrow"/>
                 </button>;})}
               </div>
             </section>
-          </> : active === 'CRM · Clientes' ? <CRM/> : active === 'Agente Web' ? <TinyFishAgent/> : <section className="panel placeholder">
+          </> : active === 'CRM · Clientes' ? <CRM/> : active === 'Agente Web' ? <TinyFishAgent/> : active === 'Centro técnico · Equipos' ? <EquipmentCenter/> : <section className="panel placeholder">
             <div className="placeholder-icon"><ClipboardList size={27}/></div>
             <h2>Módulo {active}</h2>
             <p>La estructura de navegación está preparada. En la siguiente fase añadiremos formularios, registros, filtros, permisos y almacenamiento real.</p>
             <span className="pill orange">EN CONSTRUCCIÓN</span>
           </section>}
-
           <footer>SHOW OS <span>BY MUELLE</span><small>Plataforma independiente · Foundation 0.1.0</small></footer>
         </div>
       </main>
@@ -216,7 +205,244 @@ function App() {
   );
 }
 
+function EquipmentCenter() {
+  const [assets, setAssets] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('showos_equipment_assets') || '[]'); } catch { return []; }
+  });
+  const [form, setForm] = useState({name:'',domain:'video',manufacturer:'',model:'',serialNumber:'',firmwareVersion:'',location:'',notes:''});
+  const [agentUrl, setAgentUrl] = useState(() => sessionStorage.getItem('showos_edge_url') || 'http://127.0.0.1:8787');
+  const [agentToken, setAgentToken] = useState(() => sessionStorage.getItem('showos_edge_token') || '');
+  const [agentStatus, setAgentStatus] = useState('Sin comprobar');
+  const [agentInfo, setAgentInfo] = useState(null);
+  const [virtualDomain, setVirtualDomain] = useState('video');
+  const [virtualId, setVirtualId] = useState('');
+  const [operation, setOperation] = useState('set-demo-state');
+  const [operationValue, setOperationValue] = useState('ready');
+  const [dryRun, setDryRun] = useState(null);
+  const [agentMessage, setAgentMessage] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [remoteUserId, setRemoteUserId] = useState(null);
+  const [syncStatus, setSyncStatus] = useState('Comprobando sincronización…');
 
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      if (!supabase) { if (alive) setSyncStatus('Supabase no está configurado: inventario local'); return; }
+      const { data: userData, error: userError } = await supabase.auth.getUser();
+      if (userError || !userData?.user) { if (alive) setSyncStatus('Sin sesión autenticada: inventario local'); return; }
+      if (!alive) return;
+      setRemoteUserId(userData.user.id);
+      const { data, error } = await supabase.from('equipment_assets').select('*').order('created_at', { ascending: false });
+      if (error) { if (alive) setSyncStatus(error.code === '42P01' || error.code === 'PGRST205' ? 'Pendiente aplicar migración equipment_assets en Supabase' : 'Supabase no disponible: ' + error.message); return; }
+      const remote = (data || []).map(row => ({ id: row.id, name: row.name, domain: row.domain, manufacturer: row.manufacturer || '', model: row.model, serialNumber: row.serial_number || '', firmwareVersion: row.firmware_version || '', location: row.location || '', notes: row.notes || '', status: row.status || 'inventariado', createdAt: row.created_at }));
+      if (alive) {
+        setAssets(current => {
+          const remoteIds = new Set(remote.map(item => item.id));
+          const merged = [...remote, ...current.filter(item => !remoteIds.has(item.id))];
+          try { localStorage.setItem('showos_equipment_assets', JSON.stringify(merged)); } catch {}
+          return merged;
+        });
+        setSyncStatus('Conectado · inventario privado sincronizado');
+      }
+    })().catch(error => { if (alive) setSyncStatus('Error de sincronización: ' + error.message); });
+    return () => { alive = false; };
+  }, []);
+
+  const syncAsset = async asset => {
+    if (!supabase || !remoteUserId) return;
+    const { error } = await supabase.from('equipment_assets').upsert({
+      id: asset.id, user_id: remoteUserId, name: asset.name, domain: asset.domain,
+      manufacturer: asset.manufacturer || null, model: asset.model,
+      serial_number: asset.serialNumber || null, firmware_version: asset.firmwareVersion || null,
+      location: asset.location || null, notes: asset.notes || null, status: asset.status || 'inventariado'
+    }, { onConflict: 'id' });
+    if (error) throw error;
+  };
+  const syncAllLocalAssets = async () => {
+    if (!remoteUserId || !assets.length) return;
+    setBusy(true);
+    try {
+      for (const asset of assets) await syncAsset(asset);
+      setSyncStatus('Sincronizado · ' + assets.length + ' equipos');
+    } catch (error) { setSyncStatus('No se pudo sincronizar: ' + error.message); }
+    finally { setBusy(false); }
+  };
+  const removeAsset = async asset => {
+    saveAssets(assets.filter(item => item.id !== asset.id));
+    if (supabase && remoteUserId) {
+      const { error } = await supabase.from('equipment_assets').delete().eq('id', asset.id);
+      if (error) setSyncStatus('Eliminado del navegador; error al borrar en Supabase: ' + error.message);
+    }
+  };
+
+  const saveAssets = next => {
+    setAssets(next);
+    try { localStorage.setItem('showos_equipment_assets', JSON.stringify(next)); } catch {}
+  };
+  const domains = [
+    ['sound','Sonido'],['lighting','Iluminación / LX'],['video','Vídeo'],['led','Pantallas LED'],
+    ['network','Redes'],['show-control','Show control'],['intercom','Intercom'],['infrastructure','Infraestructura'],['other','Otros']
+  ];
+  const domainName = value => domains.find(item => item[0] === value)?.[1] || value;
+  const styles = {
+    grid:{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(230px,1fr))',gap:12},
+    field:{display:'block',width:'100%',boxSizing:'border-box',marginTop:6,marginBottom:12,padding:'11px 12px',borderRadius:8,border:'1px solid #34383d',background:'#111416',color:'#f4f4f4',font:'inherit'},
+    label:{display:'block',fontSize:12,fontWeight:700,color:'#b7bdc4'},
+    panel:{background:'#191c1f',border:'1px solid #30353a',borderRadius:14,padding:18,marginBottom:16},
+    button:{border:0,borderRadius:8,padding:'10px 14px',background:'#d69a36',color:'#171717',fontWeight:800,cursor:'pointer',marginRight:8,marginBottom:8},
+    secondary:{border:'1px solid #4b535b',borderRadius:8,padding:'10px 14px',background:'#30373d',color:'#f4f4f4',fontWeight:700,cursor:'pointer',marginRight:8,marginBottom:8}
+  };
+  const edgeFetch = async (path, body) => {
+    const base = agentUrl.trim().replace(/\/+$/, '');
+    if (!/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(base)) throw new Error('Por seguridad, el Edge Agent solo admite una dirección local (127.0.0.1 o localhost).');
+    if (!agentToken.trim()) throw new Error('Introduce el token local del Edge Agent.');
+    const response = await fetch(base + path, {
+      method: body ? 'POST' : 'GET',
+      headers:{'Authorization':'Bearer '+agentToken.trim(),...(body?{'Content-Type':'application/json'}:{})},
+      ...(body?{body:JSON.stringify(body)}:{})
+    });
+    const data = await response.json().catch(()=>({}));
+    if (!response.ok) throw new Error(data.error || 'Error HTTP '+response.status);
+    return data;
+  };
+  const testAgent = async () => {
+    setBusy(true);setAgentMessage('');setAgentStatus('Comprobando…');
+    try {
+      sessionStorage.setItem('showos_edge_url',agentUrl.trim());
+      sessionStorage.setItem('showos_edge_token',agentToken.trim());
+      const data=await edgeFetch('/health');
+      if(data.mode!=='simulator-only'||data.hardwareWritesEnabled!==false) throw new Error('El agente no presenta el modo de seguridad esperado.');
+      setAgentInfo(data);setAgentStatus('Conectado · solo simulación');
+    } catch(error) {setAgentInfo(null);setAgentStatus('Sin conexión');setAgentMessage(error.message||'Error de conexión');}
+    finally {setBusy(false);}
+  };
+  const addAsset = event => {
+    event.preventDefault();
+    if(!form.name.trim()||!form.model.trim())return;
+    const asset={...form,id:crypto.randomUUID(),createdAt:new Date().toISOString(),status:'inventariado'};
+    saveAssets([asset,...assets]);
+    if (remoteUserId) syncAsset(asset).then(() => setSyncStatus('Guardado en Supabase')).catch(error => setSyncStatus('Guardado local; error Supabase: ' + error.message));
+    setForm({name:'',domain:'video',manufacturer:'',model:'',serialNumber:'',firmwareVersion:'',location:'',notes:''});
+  };
+  const profileFor = () => ({
+    schemaVersion:'1.0.0',
+    deviceId:virtualId.trim(),
+    domain:virtualDomain,
+    manufacturer:'SHOW OS',
+    model:'Perfil virtual de entrenamiento · '+domainName(virtualDomain),
+    adapter:{adapterId:'showos.simulator.v1',version:'1.0.0',transport:'simulator',supportStatus:'simulated'},
+    capabilities:[
+      {capabilityId:'set-demo-state',operation:'Cambiar estado virtual',access:'write',safetyClass:'R1',description:'Cambia una variable ficticia del simulador.',parameters:[{name:'state',type:'enum',enum:['ready','standby','test','fault-demo']}]},
+      {capabilityId:'read-demo-state',operation:'Consultar estado virtual',access:'read',safetyClass:'R0',description:'Consulta el estado ficticio del simulador.'}
+    ],
+    safety:{class:'R1',humanApprovalRequired:true,secondApprovalRequired:false,localOverrideRequired:true,notes:'Perfil de simulación. No representa equipo físico ni controla señales, potencia o movimiento.'}
+  });
+  const registerVirtual = async () => {
+    setBusy(true);setAgentMessage('');setDryRun(null);
+    try {
+      if(!/^[A-Za-z0-9._:-]{1,128}$/.test(virtualId.trim())) throw new Error('El ID debe tener entre 1 y 128 caracteres: letras, números, punto, guion, dos puntos o guion bajo.');
+      const data=await edgeFetch('/devices/register',profileFor());
+      setAgentMessage('Perfil virtual registrado: '+data.deviceId);
+    } catch(error) {setAgentMessage(error.message||'No se pudo registrar');}
+    finally {setBusy(false);}
+  };
+  const previewOperation = async () => {
+    setBusy(true);setAgentMessage('');setDryRun(null);
+    try {
+      if(operation==='read-demo-state'){
+        const data=await edgeFetch('/devices/read?'+new URLSearchParams({deviceId:virtualId.trim(),operation}));
+        setDryRun({plan:data.result,requiresHumanApproval:false,readOnly:true});
+        setAgentMessage('Lectura del estado virtual completada. No se ha modificado ningún parámetro.');
+      } else {
+        const data=await edgeFetch('/jobs/dry-run',{deviceId:virtualId.trim(),operation,parameters:{state:operationValue}});
+        setDryRun(data);
+        setAgentMessage('Plan de simulación preparado. Requiere aprobación humana local.');
+      }
+    } catch(error) {setAgentMessage(error.message||'No se pudo preparar');}
+    finally {setBusy(false);}
+  };
+  const executeSimulation = async () => {
+    if(!dryRun?.requiresHumanApproval||!window.confirm('Vas a ejecutar únicamente una simulación local. No se enviará ninguna orden a hardware real. ¿Continuar?'))return;
+    setBusy(true);
+    try {
+      const data=await edgeFetch('/jobs/execute',{deviceId:virtualId.trim(),operation,parameters:operation==='set-demo-state'?{state:operationValue}:{},approval:'LOCAL_SIMULATION_APPROVED'});
+      setAgentMessage('Simulación ejecutada. Registro: '+JSON.stringify(data.audit));
+      setDryRun(null);
+    } catch(error) {setAgentMessage(error.message||'Ejecución bloqueada');}
+    finally {setBusy(false);}
+  };
+
+  return <section>
+    <div className="panel" style={styles.panel}>
+      <div className="eyebrow">SHOW OS · INVENTARIO TÉCNICO UNIVERSAL</div>
+      <h2>Centro técnico de equipos</h2>
+      <p>Registro unificado para sonido (SO), iluminación (LX), vídeo, LED, redes, show control, intercom e infraestructura. El inventario describe equipos; no implica que exista un driver ni que estén conectados.</p>
+      <div style={styles.grid}>
+        {domains.slice(0,6).map(([key,label])=><div key={key} style={{padding:14,border:'1px solid #34383d',borderRadius:10,background:'#151719'}}><b>{label}</b><div style={{fontSize:22,fontWeight:800,marginTop:6}}>{assets.filter(item=>item.domain===key).length}</div><small style={{color:'#aeb5bc'}}>equipos registrados</small></div>)}
+      </div>
+    </div>
+    <div className="panel" style={styles.panel}>
+      <div className="panel-heading"><div><span className="eyebrow">ALTA DE EQUIPOS</span><h2>Inventario de material</h2></div><Package size={20}/></div>
+      <form onSubmit={addAsset}>
+        <div style={styles.grid}>
+          <label style={styles.label}>Nombre de inventario<input style={styles.field} required value={form.name} onChange={e=>setForm({...form,name:e.target.value})} placeholder="Ej. Mesa FOH"/></label>
+          <label style={styles.label}>Especialidad<select style={styles.field} value={form.domain} onChange={e=>setForm({...form,domain:e.target.value})}>{domains.map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
+          <label style={styles.label}>Fabricante<input style={styles.field} value={form.manufacturer} onChange={e=>setForm({...form,manufacturer:e.target.value})} placeholder="Fabricante"/></label>
+          <label style={styles.label}>Modelo (obligatorio)<input style={styles.field} required value={form.model} onChange={e=>setForm({...form,model:e.target.value})} placeholder="Modelo exacto"/></label>
+          <label style={styles.label}>Número de serie<input style={styles.field} value={form.serialNumber} onChange={e=>setForm({...form,serialNumber:e.target.value})}/></label>
+          <label style={styles.label}>Firmware<input style={styles.field} value={form.firmwareVersion} onChange={e=>setForm({...form,firmwareVersion:e.target.value})}/></label>
+          <label style={styles.label}>Ubicación<input style={styles.field} value={form.location} onChange={e=>setForm({...form,location:e.target.value})} placeholder="Almacén, rack, FOH…"/></label>
+          <label style={styles.label}>Notas<input style={styles.field} value={form.notes} onChange={e=>setForm({...form,notes:e.target.value})}/></label>
+        </div>
+        <button style={styles.button} type="submit"><Plus size={15} style={{verticalAlign:'middle'}}/> Añadir al inventario</button>
+      </form>
+      {assets.length===0?<p style={{color:'#aeb5bc'}}>Todavía no hay equipos inventariados en este navegador.</p>:<div style={{display:'grid',gap:8,marginTop:12}}>
+        {assets.map(asset=><div key={asset.id} style={{display:'flex',justifyContent:'space-between',gap:12,alignItems:'center',padding:12,border:'1px solid #34383d',borderRadius:9,flexWrap:'wrap'}}>
+          <div><b>{asset.name}</b><div style={{fontSize:12,color:'#aeb5bc'}}>{domainName(asset.domain)} · {asset.manufacturer||'Fabricante sin indicar'} {asset.model} · {asset.location||'Ubicación pendiente'}</div><small style={{color:'#8f9aa3'}}>Serie: {asset.serialNumber||'—'} · Firmware: {asset.firmwareVersion||'—'}</small></div>
+          <button type="button" style={styles.secondary} onClick={()=>removeAsset(asset)}>Eliminar</button>
+        </div>)}
+      </div>}
+      <div style={{display:'flex',gap:10,alignItems:'center',flexWrap:'wrap',marginTop:12}}><small style={{fontSize:11,color:'#aeb5bc'}}>{syncStatus}</small>{remoteUserId&&<button type="button" style={styles.secondary} disabled={busy||!assets.length} onClick={syncAllLocalAssets}>Sincronizar inventario local</button>}</div><p style={{fontSize:11,color:'#8f9aa3',marginTop:8}}>Los registros quedan aislados por usuario mediante RLS. Si la tabla aún no existe, el módulo conserva el inventario local hasta aplicar la migración incluida en supabase/migrations.</p>
+    </div>
+    <div className="panel" style={styles.panel}>
+      <div className="panel-heading"><div><span className="eyebrow">AGENTE LOCAL · EDGE AGENT</span><h2>Puente con equipos y simuladores</h2></div><RadioTower size={20}/></div>
+      <div style={{padding:12,border:'1px solid #7b622d',background:'#211c12',borderRadius:9,marginBottom:14,fontSize:13}}>
+        <b><ShieldCheck size={15} style={{verticalAlign:'middle'}}/> Seguridad activa: simulador únicamente</b>
+        <p style={{margin:'6px 0 0'}}>El agente actual no controla equipos físicos. No admite adaptadores de fabricantes, ni órdenes de potencia, rigging o sistemas de emergencia. No publiques el puerto 8787 en Internet.</p>
+      </div>
+      <div style={styles.grid}>
+        <label style={styles.label}>Dirección local del agente<input style={styles.field} value={agentUrl} onChange={e=>setAgentUrl(e.target.value)} placeholder="http://127.0.0.1:8787"/></label>
+        <label style={styles.label}>Token local del agente<input style={styles.field} type="password" autoComplete="off" value={agentToken} onChange={e=>setAgentToken(e.target.value)} placeholder="EDGE_AGENT_TOKEN"/></label>
+      </div>
+      <button style={styles.button} disabled={busy} onClick={testAgent}>Comprobar agente local</button>
+      <span style={{fontSize:12,color:agentStatus.startsWith('Conectado')?'#8dd7a1':'#c6a86a'}}>{agentStatus}</span>
+      {agentInfo&&<p style={{fontSize:12,color:'#aeb5bc'}}>Servicio: {agentInfo.service} · Adaptadores: {(agentInfo.adapters||[]).join(', ')||'ninguno'} · Escrituras físicas: desactivadas.</p>}
+      <div style={{borderTop:'1px solid #34383d',paddingTop:14,marginTop:14}}>
+        <h3>Registrar un perfil virtual</h3>
+        <div style={styles.grid}>
+          <label style={styles.label}>Familia<select style={styles.field} value={virtualDomain} onChange={e=>setVirtualDomain(e.target.value)}>{domains.map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
+          <label style={styles.label}>ID del perfil virtual<input style={styles.field} value={virtualId} onChange={e=>setVirtualId(e.target.value)} placeholder="sim-video-01"/></label>
+        </div>
+        <button style={styles.secondary} disabled={busy||!agentInfo} onClick={registerVirtual}>Registrar perfil de simulación</button>
+        <div style={{borderTop:'1px solid #34383d',paddingTop:12,marginTop:12}}>
+          <h3>Prueba controlada</h3>
+          <div style={styles.grid}>
+            <label style={styles.label}>Operación<select style={styles.field} value={operation} onChange={e=>{setOperation(e.target.value);setDryRun(null);}}><option value="set-demo-state">Cambiar estado virtual</option><option value="read-demo-state">Consultar estado virtual (solo lectura)</option></select></label>
+            {operation==='set-demo-state'&&<label style={styles.label}>Estado ficticio<select style={styles.field} value={operationValue} onChange={e=>setOperationValue(e.target.value)}><option value="ready">Ready</option><option value="standby">Standby</option><option value="test">Test</option><option value="fault-demo">Fallo de demostración</option></select></label>}
+          </div>
+          <button style={styles.secondary} disabled={busy||!agentInfo||!virtualId.trim()} onClick={previewOperation}>Preparar dry-run</button>
+          {dryRun&&<div style={{padding:12,background:'#111416',borderRadius:8,marginTop:10}}><b>Plan revisado · {dryRun.plan?.safetyClass||'R0'}</b><pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere',fontSize:11}}>{JSON.stringify(dryRun.plan,null,2)}</pre>{dryRun.requiresHumanApproval&&<button style={styles.button} disabled={busy} onClick={executeSimulation}>Aprobar y ejecutar simulación local</button>}{dryRun.readOnly&&<small style={{color:'#8dd7a1'}}>Consulta de solo lectura · sin cambios</small>}</div>}
+        </div>
+      </div>
+      {agentMessage&&<div role="status" style={{padding:11,marginTop:12,background:'#111416',borderRadius:8,overflowWrap:'anywhere'}}>{agentMessage}</div>}
+    </div>
+    <div className="panel" style={styles.panel}>
+      <div className="eyebrow">SIGUIENTE NIVEL DE INTEGRACIÓN</div>
+      <h3>Drivers reales pendientes de homologación</h3>
+      <p style={{color:'#aeb5bc'}}>Para pasar del inventario al control real habrá que implementar y probar cada adaptador contra fabricante, modelo y firmware exactos; documentar permisos, límites, confirmación de estado, auditoría y reversión. Hasta entonces, el equipo físico solo se registra y consulta como inventario.</p>
+    </div>
+  </section>;
+}
 
 function TinyFishAgent() {
   const [endpoint,setEndpoint]=useState(()=>sessionStorage.getItem('showos_agent_endpoint')||'https://show-os-tinyfish-gateway.putomuelle.workers.dev/api/agent');
