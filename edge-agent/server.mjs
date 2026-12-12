@@ -62,6 +62,9 @@ const server = http.createServer(async (req, res) => {
       res.setHeader("access-control-allow-origin", ALLOWED_ORIGIN);
       res.setHeader("access-control-allow-methods", "GET, POST, OPTIONS");
       res.setHeader("access-control-allow-headers", "Authorization, Content-Type");
+      if (req.headers["access-control-request-private-network"] === "true") {
+        res.setHeader("access-control-allow-private-network", "true");
+      }
       res.setHeader("access-control-max-age", "600");
       res.setHeader("vary", "Origin");
       res.writeHead(204);
