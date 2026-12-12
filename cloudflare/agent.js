@@ -203,20 +203,6 @@ export async function handleNativeAgent(request,env,cors,url){
         await save(); throw error;
       }
     }
-    if(url.pathname==="/api/agent/tasks" && request.method==="GET"){
-      if(!env.AGENT_TASKS) throw new Error("Almacenamiento de tareas no configurado.");
-      const stub=env.AGENT_TASKS.get(env.AGENT_TASKS.idFromName("show-os-agent-global"));
-      const response=await stub.fetch("https://agent-store/tasks");
-      return reply(await response.json(),200,cors);
-    }
-    if(url.pathname.startsWith("/api/agent/tasks/") && request.method==="GET"){
-      const taskId=decodeURIComponent(url.pathname.split("/").pop()||"");
-      if(!env.AGENT_TASKS) throw new Error("Almacenamiento de tareas no configurado.");
-      const stub=env.AGENT_TASKS.get(env.AGENT_TASKS.idFromName("show-os-agent-global"));
-      const response=await stub.fetch("https://agent-store/tasks/"+encodeURIComponent(taskId));
-      if(!response.ok) throw new Error("Tarea no encontrada.");
-      return reply(await response.json(),200,cors);
-    }
     if(url.pathname==="/api/agent/run"){
       const goal=String(body.goal||"").trim().slice(0,1200);
       if(goal.length<8) throw new Error("Describe una tarea de al menos ocho caracteres.");
