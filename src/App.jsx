@@ -228,6 +228,8 @@ function TinyFishAgent() {
   const [browserUrl,setBrowserUrl]=useState('');
   const [browserGoal,setBrowserGoal]=useState('');
   const [history,setHistory]=useState([]);
+  const [missionGoal,setMissionGoal]=useState('');
+  const [missionPlan,setMissionPlan]=useState(null);
   const [busy,setBusy]=useState(false);
   const [status,setStatus]=useState('');
   const [result,setResult]=useState('');
@@ -249,6 +251,12 @@ function TinyFishAgent() {
     setBusy(true);setStatus(label);setResult('');
     try{const data=await call(path,body);setResult(JSON.stringify(data,null,2));setStatus('SHOW OS Agent · solicitud completada');}
     catch(error){setStatus('No se pudo completar');setResult(error.message||'Error de conexión');}
+    finally{setBusy(false);}
+  };
+  const createMissionPlan=async()=>{
+    setBusy(true);setStatus('SHOW OS Agent está planificando la misión…');setMissionPlan(null);
+    try{const data=await call('/plan',{goal:missionGoal});setMissionPlan(data);setStatus('Plan creado y guardado · '+data.id);const tasks=await call('/tasks');setHistory(tasks.tasks||[]);}
+    catch(error){setStatus('No se pudo planificar');setResult(error.message||'Error de planificación.');}
     finally{setBusy(false);}
   };
   const refreshHistory=async()=>{
@@ -294,6 +302,14 @@ function TinyFishAgent() {
       <label style={label}>Objetivo del análisis<textarea style={{...field,minHeight:110,resize:'vertical'}} value={goal} onChange={e=>setGoal(e.target.value)} placeholder="Ej.: extrae especificaciones oficiales, diferencias entre versiones y enlaces a manuales…"/></label>
       <button style={button} disabled={busy} onClick={()=>run('Investigando y analizando…','/run',{url:taskUrl,goal})}>Investigar con SHOW OS Agent</button>
       <p style={{fontSize:12,color:'#aeb5bc'}}>Esta versión lee y analiza contenido público. No inicia sesión, no envía formularios ni realiza compras o publicaciones.</p>
+    </div>
+    <div className="panel" style={panel}>
+      <div className="eyebrow">CENTRO DE MISIONES · PLANIFICACIÓN</div>
+      <h3>Planificador de operaciones</h3>
+      <p style={{fontSize:13,color:"#b7bdc4"}}>Describe el resultado que necesitas. El agente lo divide en pasos verificables, identifica riesgos y marca las acciones que requieren tu aprobación.</p>
+      <label style={label}>Objetivo de la misión<textarea style={{...field,minHeight:100,resize:"vertical"}} value={missionGoal} onChange={e=>setMissionGoal(e.target.value)} placeholder="Ej.: preparar un informe técnico comparando tres procesadores LED para una producción…"/></label>
+      <button style={button} disabled={busy||missionGoal.trim().length<8} onClick={createMissionPlan}>Planificar misión</button>
+      {missionPlan&&<div style={{marginTop:12}}><h4>{missionPlan.plan?.title||"Plan de misión"}</h4><p>{missionPlan.plan?.objective}</p>{(missionPlan.plan?.steps||[]).map((step,index)=><div key={step.id} style={{padding:"10px 0",borderBottom:"1px solid #34383d"}}><b>{index+1}. {step.title}</b><div style={{fontSize:12,color:"#aeb5bc",marginTop:4}}>{step.action} · {step.success_criteria}</div><div style={{fontSize:11,color:step.approval_required?"#f0c66a":"#9cc9a5",marginTop:4}}>{step.approval_required?"Requiere aprobación humana":"Investigación permitida"}</div></div>)}{(missionPlan.plan?.risks||[]).length>0&&<p style={{fontSize:12,color:"#e4c27a"}}>Riesgos: {missionPlan.plan.risks.join(" · ")}</p>}</div>}
     </div>
     <div className="panel" style={panel}>
       <div className="eyebrow">MODO AUTÓNOMO · NAVEGADOR REAL</div>
