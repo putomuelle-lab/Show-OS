@@ -10,7 +10,18 @@ npm test
 EDGE_AGENT_TOKEN='use-a-long-random-local-secret' npm start
 ```
 
-Set `EDGE_AGENT_HOST=127.0.0.1` and optionally `EDGE_AGENT_PORT=8787`. Do not expose this port to the public internet.
+Set `EDGE_AGENT_HOST=127.0.0.1` and optionally `EDGE_AGENT_PORT=8787`. For browser pairing, set `EDGE_AGENT_ALLOWED_ORIGIN` to the exact SHOW OS origin, for example `https://show-os.muelleaudiovisuales.com` (or your exact Vite development origin while testing). The gateway rejects other browser origins; it does not use wildcard CORS. Keep the token local and do not expose this port to the public internet.
+
+Example:
+
+```bash
+EDGE_AGENT_HOST=127.0.0.1 \
+EDGE_AGENT_PORT=8787 \
+EDGE_AGENT_ALLOWED_ORIGIN='https://show-os.muelleaudiovisuales.com' \
+EDGE_AGENT_TOKEN='use-a-long-random-local-secret' npm start
+``
+
+The browser UI accepts only `127.0.0.1` or `localhost` as the agent address. Browser requests require the exact allowed origin and the bearer token. A read-only simulator state endpoint is available at `GET /devices/read?deviceId=...&operation=...`.
 
 ## API
 
