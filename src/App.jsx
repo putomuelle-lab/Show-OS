@@ -221,6 +221,59 @@ function EquipmentCenter() {
   const [dryRun, setDryRun] = useState(null);
   const [agentMessage, setAgentMessage] = useState('');
   const [busy, setBusy] = useState(false);
+  const [remoteUserId, setRemoteUserId] = useState(null);
+  const [syncStatus, setSyncStatus] = useState('Comprobando sincronización…');
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      if (!supabase) { if (alive) setSyncStatus('Supabase no está configurado: inventario local'); return; }
+      const { data: userData, error: userError } = await supabase.auth.getUser();
+      if (userError || !userData?.user) { if (alive) setSyncStatus('Sin sesión autenticada: inventario local'); return; }
+      if (!alive) return;
+      setRemoteUserId(userData.user.id);
+      const { data, error } = await supabase.from('equipment_assets').select('*').order('created_at', { ascending: false });
+      if (error) { if (alive) setSyncStatus(error.code === '42P01' || error.code === 'PGRST205' ? 'Pendiente aplicar migración equipment_assets en Supabase' : 'Supabase no disponible: ' + error.message); return; }
+      const remote = (data || []).map(row => ({ id: row.id, name: row.name, domain: row.domain, manufacturer: row.manufacturer || '', model: row.model, serialNumber: row.serial_number || '', firmwareVersion: row.firmware_version || '', location: row.location || '', notes: row.notes || '', status: row.status || 'inventariado', createdAt: row.created_at }));
+      if (alive) {
+        setAssets(current => {
+          const remoteIds = new Set(remote.map(item => item.id));
+          const merged = [...remote, ...current.filter(item => !remoteIds.has(item.id))];
+          try { localStorage.setItem('showos_equipment_assets', JSON.stringify(merged)); } catch {}
+          return merged;
+        });
+        setSyncStatus('Conectado · inventario privado sincronizado');
+      }
+    })().catch(error => { if (alive) setSyncStatus('Error de sincronización: ' + error.message); });
+    return () => { alive = false; };
+  }, []);
+
+  const syncAsset = async asset => {
+    if (!supabase || !remoteUserId) return;
+    const { error } = await supabase.from('equipment_assets').upsert({
+      id: asset.id, user_id: remoteUserId, name: asset.name, domain: asset.domain,
+      manufacturer: asset.manufacturer || null, model: asset.model,
+      serial_number: asset.serialNumber || null, firmware_version: asset.firmwareVersion || null,
+      location: asset.location || null, notes: asset.notes || null, status: asset.status || 'inventariado'
+    }, { onConflict: 'id' });
+    if (error) throw error;
+  };
+  const syncAllLocalAssets = async () => {
+    if (!remoteUserId || !assets.length) return;
+    setBusy(true);
+    try {
+      for (const asset of assets) await syncAsset(asset);
+      setSyncStatus('Sincronizado · ' + assets.length + ' equipos');
+    } catch (error) { setSyncStatus('No se pudo sincronizar: ' + error.message); }
+    finally { setBusy(false); }
+  };
+  const removeAsset = async asset => {
+    saveAssets(assets.filter(item => item.id !== asset.id));
+    if (supabase && remoteUserId) {
+      const { error } = await supabase.from('equipment_assets').delete().eq('id', asset.id);
+      if (error) setSyncStatus('Eliminado del navegador; error al borrar en Supabase: ' + error.message);
+    }
+  };
 
   const saveAssets = next => {
     setAssets(next);
@@ -268,6 +321,7 @@ function EquipmentCenter() {
     if(!form.name.trim()||!form.model.trim())return;
     const asset={...form,id:crypto.randomUUID(),createdAt:new Date().toISOString(),status:'inventariado'};
     saveAssets([asset,...assets]);
+    if (remoteUserId) syncAsset(asset).then(() => setSyncStatus('Guardado en Supabase')).catch(error => setSyncStatus('Guardado local; error Supabase: ' + error.message));
     setForm({name:'',domain:'video',manufacturer:'',model:'',serialNumber:'',firmwareVersion:'',location:'',notes:''});
   };
   const profileFor = () => ({
@@ -345,10 +399,10 @@ function EquipmentCenter() {
       {assets.length===0?<p style={{color:'#aeb5bc'}}>Todavía no hay equipos inventariados en este navegador.</p>:<div style={{display:'grid',gap:8,marginTop:12}}>
         {assets.map(asset=><div key={asset.id} style={{display:'flex',justifyContent:'space-between',gap:12,alignItems:'center',padding:12,border:'1px solid #34383d',borderRadius:9,flexWrap:'wrap'}}>
           <div><b>{asset.name}</b><div style={{fontSize:12,color:'#aeb5bc'}}>{domainName(asset.domain)} · {asset.manufacturer||'Fabricante sin indicar'} {asset.model} · {asset.location||'Ubicación pendiente'}</div><small style={{color:'#8f9aa3'}}>Serie: {asset.serialNumber||'—'} · Firmware: {asset.firmwareVersion||'—'}</small></div>
-          <button type="button" style={styles.secondary} onClick={()=>saveAssets(assets.filter(item=>item.id!==asset.id))}>Eliminar</button>
+          <button type="button" style={styles.secondary} onClick={()=>removeAsset(asset)}>Eliminar</button>
         </div>)}
       </div>}
-      <p style={{fontSize:11,color:'#8f9aa3',marginTop:12}}>Este primer registro se guarda localmente en el navegador. Aún no sincroniza con Supabase ni con otros usuarios.</p>
+      <div style={{display:'flex',gap:10,alignItems:'center',flexWrap:'wrap',marginTop:12}}><small style={{fontSize:11,color:'#aeb5bc'}}>{syncStatus}</small>{remoteUserId&&<button type="button" style={styles.secondary} disabled={busy||!assets.length} onClick={syncAllLocalAssets}>Sincronizar inventario local</button>}</div><p style={{fontSize:11,color:'#8f9aa3',marginTop:8}}>Los registros quedan aislados por usuario mediante RLS. Si la tabla aún no existe, el módulo conserva el inventario local hasta aplicar la migración incluida en supabase/migrations.</p>
     </div>
     <div className="panel" style={styles.panel}>
       <div className="panel-heading"><div><span className="eyebrow">AGENTE LOCAL · EDGE AGENT</span><h2>Puente con equipos y simuladores</h2></div><RadioTower size={20}/></div>
