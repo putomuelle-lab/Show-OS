@@ -1,5 +1,16 @@
 import puppeteer from "@cloudflare/puppeteer";
 
+const EQUIPMENT_PROFILES = [
+{id:"sound",name:"Sonido (SO)",areas:["PA y cobertura","FOH y monitores","RF y microfonía","procesado","redes de audio"],protocols:["Dante","AES67","AVB/Milan","AES50","MADI"],checks:["Identificar modelo, firmware y topología.","Verificar alimentación, tierra, cableado y ganancia por etapas.","Comprobar patch, reloj, direccionamiento y redundancia.","Probar señal a nivel seguro y documentar cambios."],safety:["Controlar exposición a SPL y protección auditiva.","Intervenciones eléctricas solo por personal cualificado."]},
+{id:"lighting",name:"Iluminación (LX)",areas:["consolas","luminarias","patch y universos","distribución eléctrica","redes de control"],protocols:["DMX512","RDM","Art-Net","sACN","ACN"],checks:["Confirmar tensión, carga, protecciones y tierra.","Verificar patch, personalidad, dirección y universo.","Comprobar terminación DMX, multicast/unicast y VLAN.","Probar movimientos con zona despejada."],safety:["No manipular cuadros energizados sin cualificación.","Asegurar cargas suspendidas y zonas de movimiento."]},
+{id:"video",name:"Vídeo y realización",areas:["procesadores y matrices","mezcladores","multiviewers","SDI/HDMI","sincronía y formatos"],protocols:["SDI","HDMI","HDBaseT","NDI","SRT","SMPTE 2110"],checks:["Inventariar fuentes, destinos, formatos y frame rates.","Verificar EDID/HDCP y compatibilidad.","Comprobar sincronía, genlock, conversión y latencia.","Validar rutas extremo a extremo y guardar preset."],safety:["Asegurar cableado y evitar tropiezos.","No modificar rutas críticas en directo sin reversión."]},
+{id:"led",name:"Pantallas LED",areas:["cabinet y módulos","procesadores","sending/receiving cards","mapa y configuración","alimentación y datos"],protocols:["NovaStar","Brompton Tessera","Colorlight","Ethernet propietario"],checks:["Confirmar fabricante, modelo, pitch, resolución y orientación.","Verificar capacidad del procesador, puertos y carga.","Comprobar mapa, receiving cards, calibración y redundancia.","Inspeccionar alimentación, conectores y ventilación."],safety:["Aislar alimentación antes de manipular módulos.","Verificar rigging, carga, viento y acceso seguro."]},
+{id:"network",name:"Redes y sistemas",areas:["switching y routing","VLAN y QoS","multicast","fibra y cobre","monitorización"],protocols:["IPv4/IPv6","802.1Q","IGMP","QoS","PTP","SNMP"],checks:["Documentar topología, direccionamiento y servicios.","Validar VLAN, MTU, QoS, IGMP y querier según protocolo.","Comprobar enlaces, ópticas, errores y latencia.","Respaldar configuración antes de cambios."],safety:["No alterar redes de producción sin autorización.","Aplicar cambios con ventana y rollback."]},
+{id:"production",name:"Producción y operación",areas:["planificación técnica","riders y avances","patch y hojas de ruta","personal y turnos","contingencias"],protocols:["Show file","run of show","cue sheets","checklists"],checks:["Confirmar alcance, responsables, horarios y aceptación.","Cruzar rider, inventario, potencia, rigging y red.","Preparar plan A/B, repuestos, pruebas y comunicación.","Cerrar con informe y lecciones aprendidas."],safety:["Aplicar evaluación de riesgos y normativa del recinto.","Detener ante riesgo grave o condición insegura."]},
+{id:"rigging",name:"Rigging y estructuras",areas:["motores y control","truss y puntos","cargas y reparto","inspección","planes de izado"],protocols:["Plan de rigging","documentación del fabricante","registros de inspección"],checks:["Exigir plano, pesos reales, puntos certificados y cálculo competente.","Comprobar inspecciones, accesorios y límites.","Delimitar zona de exclusión y coordinar movimientos.","Registrar verificaciones y autorización."],safety:["No autorizar izados con datos incompletos.","Aprobación solo por personal competente."]}
+];
+function equipmentProfile(id){return EQUIPMENT_PROFILES.find(x=>x.id===String(id||"").toLowerCase());}
+
 const MAX_HTML = 180000;
 const MAX_TEXT = 24000;
 const encoder = new TextEncoder();
@@ -200,6 +211,8 @@ export async function handleNativeAgent(request,env,cors,url){
   const beta=env.SHOWOS_AGENT_ACCESS_CODE||env.SHOWOS_TINYFISH_ACCESS_CODE||"";
   if(!beta||request.headers.get("X-SHOWOS-ACCESS-CODE")!==beta) return reply({error:"Código beta incorrecto o no configurado."},401,cors);
   if(url.pathname==="/api/agent/health" && request.method==="GET") return reply({service:"SHOW OS Native Agent",status:"online",capabilities:["search","read","research","browser-research","persistent-task-history"],provider:"Cloudflare Workers fetch + OpenAI"},200,cors);
+  if(url.pathname==="/api/agent/profiles" && request.method==="GET") return reply({profiles:EQUIPMENT_PROFILES.map(({id,name,areas,protocols})=>({id,name,areas,protocols}))},200,cors);
+  if(url.pathname.startsWith("/api/agent/profiles/") && request.method==="GET"){const profile=equipmentProfile(url.pathname.split("/").pop());return profile?reply({profile},200,cors):reply({error:"Especialidad no encontrada."},404,cors);}
   if(url.pathname==="/api/agent/tasks" && request.method==="GET"){
     if(!env.AGENT_TASKS) return reply({error:"Almacenamiento de tareas no configurado."},503,cors);
     const stub=env.AGENT_TASKS.get(env.AGENT_TASKS.idFromName("show-os-agent-global"));
@@ -246,6 +259,7 @@ export async function handleNativeAgent(request,env,cors,url){
       if(body.resume!==true && task.status!=="planned") throw new Error("Para continuar una misión interrumpida debes confirmar resume:true.");
       if(!Array.isArray(task.completedStepIds)) task.completedStepIds=[];
       if(!Array.isArray(task.executionHistory)) task.executionHistory=[];
+      if(!task.stepResults||typeof task.stepResults!=="object") task.stepResults={};
       task.status="running";task.updatedAt=new Date().toISOString();task.events.push({at:task.updatedAt,type:"execution_started",message:"Ejecución de pasos de investigación iniciada."});
       const save=async()=>stub.fetch(key,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(task)});
       await save();
@@ -262,6 +276,7 @@ export async function handleNativeAgent(request,env,cors,url){
           else throw new Error("Acción no permitida: "+step.action);
           event.status="completed";event.completedAt=new Date().toISOString();completed.push(event);
           task.completedStepIds.push(step.id);
+          task.stepResults[step.id]={stepId:step.id,title:step.title,action:step.action,result:event.result};
           task.events.push({at:event.completedAt,type:"step_completed",stepId:step.id,message:step.title});
         }catch(error){event.status="failed";event.error=String(error?.message||"Error").slice(0,250);event.completedAt=new Date().toISOString();completed.push(event);task.status="failed";task.error=event.error;task.events.push({at:event.completedAt,type:"step_failed",stepId:step.id,message:event.error});blocked={stepId:step.id,reason:event.error};break;}
         await save();
