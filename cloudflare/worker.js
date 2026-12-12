@@ -1,3 +1,4 @@
+import { handleNativeAgent } from "./agent.js";
 const buckets = new Map();
 
 function json(data, status, cors) {
@@ -73,6 +74,7 @@ export default {
     const url = new URL(request.url), origin = request.headers.get("Origin") || "", cors = corsHeaders(origin,env);
     if (request.method === "OPTIONS") return new Response(null,{status:204,headers:cors});
     if (url.pathname === "/" || url.pathname === "/api/tinyfish") return json({service:"SHOW OS TinyFish Gateway",status:"ready",routes:["/api/tinyfish/health","/api/tinyfish/search","/api/tinyfish/fetch","/api/tinyfish/automation"]},200,cors);
+    if (url.pathname.startsWith("/api/agent/")) return handleNativeAgent(request,env,cors,url);
     return handle(request,env,cors,url);
   }
 };
