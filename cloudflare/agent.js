@@ -230,6 +230,41 @@ export async function handleNativeAgent(request,env,cors,url){
   const ip=request.headers.get("CF-Connecting-IP")||"unknown";
   if(!allowByRateLimit("native-agent:"+ip)) return reply({error:"Límite de uso alcanzado. Espera diez minutos."},429,{...cors,"Retry-After":"600"});
   try{
+    if(url.pathname==="/api/agent/execute"){
+      const taskId=String(body.taskId||"").trim();
+      if(!taskId) throw new Error("Falta taskId.");
+      if(!env.AGENT_TASKS) throw new Error("Almacenamiento de tareas no configurado.");
+      const stub=env.AGENT_TASKS.get(env.AGENT_TASKS.idFromName("show-os-agent-global"));
+      const key="https://agent-store/tasks/"+encodeURIComponent(taskId);
+      const stored=await stub.fetch(key);
+      if(!stored.ok) throw new Error("Misión no encontrada.");
+      const task=await stored.json();
+      if(task.kind!=="mission-plan"||!task.plan?.steps?.length) throw new Error("La tarea no contiene un plan ejecutable.");
+      if(!["planned","paused","failed"].includes(task.status)) throw new Error("La misión no está disponible para ejecución: "+task.status);
+      task.status="running";task.updatedAt=new Date().toISOString();task.events.push({at:task.updatedAt,type:"execution_started",message:"Ejecución de pasos de investigación iniciada."});
+      const save=async()=>stub.fetch(key,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(task)});
+      await save();
+      const completed=[];let blocked=null;
+      for(const step of task.plan.steps){
+        if(step.approval_required||step.action==="human_approval"){blocked={stepId:step.id,reason:"Este paso requiere aprobación humana y no se ejecutará automáticamente."};task.events.push({at:new Date().toISOString(),type:"approval_required",stepId:step.id,message:blocked.reason});break;}
+        const event={stepId:step.id,title:step.title,action:step.action,status:"running",startedAt:new Date().toISOString()};
+        try{
+          if(step.action==="search_web"){event.result=await searchWeb(step.input||task.goal);}
+          else if(step.action==="read_public_page"){event.result=await readPublicPage(step.input);}
+          else if(step.action==="browser_research"){const target=safePublicUrl(step.input);event.result=await browserResearch(env,target.toString(),task.goal);}
+          else if(step.action==="analyze_findings"){const evidence=completed.map(x=>JSON.stringify({step:x.title,result:x.result})).join("\\n").slice(0,12000);event.result=await summarizeWithAI(env,task.goal,{url:"showos://mission/"+taskId,title:"Evidencias de la misión",text:evidence||"No hay evidencias previas; explica las limitaciones."});}
+          else throw new Error("Acción no permitida: "+step.action);
+          event.status="completed";event.completedAt=new Date().toISOString();completed.push(event);
+          task.events.push({at:event.completedAt,type:"step_completed",stepId:step.id,message:step.title});
+        }catch(error){event.status="failed";event.error=String(error?.message||"Error").slice(0,250);event.completedAt=new Date().toISOString();completed.push(event);task.status="failed";task.error=event.error;task.events.push({at:event.completedAt,type:"step_failed",stepId:step.id,message:event.error});blocked={stepId:step.id,reason:event.error};break;}
+        await save();
+      }
+      task.execution={steps:completed,blocked};task.updatedAt=new Date().toISOString();
+      task.status=blocked?(task.status==="failed"?"failed":"paused"):"completed";
+      task.events.push({at:task.updatedAt,type:task.status,message:blocked?blocked.reason:"Todos los pasos permitidos han finalizado."});
+      await save();
+      return reply({taskId:task.id,status:task.status,execution:task.execution,events:task.events},200,cors);
+    }
     if(url.pathname==="/api/agent/search"){
       return reply(await searchWeb(body.query),200,cors);
     }
