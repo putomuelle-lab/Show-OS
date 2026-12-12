@@ -157,7 +157,7 @@ async function browserResearch(env, startUrl, goal) {
   if (!pages.length) throw new Error("El navegador no pudo obtener contenido.");
   const combined = pages.map((p,i)=>"PÁGINA "+(i+1)+"\nURL: "+p.url+"\nTÍTULO: "+p.title+"\n"+p.text).join("\n\n").slice(0,20000);
   const synthesis = await summarizeWithAI(env,goal,{url:start.toString(),title:pages[0].title,text:combined});
-  return {mode:"browser-autonomous-research",steps:pages.map(p=>({url:p.url,title:p.title,linksFound:p.links.length})),...synthesis};
+  return {mode:"browser-autonomous-research",pagesVisited:pages.length,sources:pages.map(p=>({url:p.url,title:p.title,linksFound:p.links.length,excerpt:p.text.slice(0,700)})),...synthesis};
 }
 async function summarizeWithAI(env, goal, page) {
   if(!env.OPENAI_API_KEY) return {summary:"Lectura completada. Configura OPENAI_API_KEY para activar el análisis inteligente.",key_points:[],next_actions:[]};
