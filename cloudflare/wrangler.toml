@@ -5,3 +5,4 @@ workers_dev = true
 
 [vars]
 ALLOWED_ORIGIN = "https://show-os.muelleaudiovisuales.com"
+ACADEMY_ALLOWED_ORIGIN = "https://academy.muelleaudiovisuales.com"
