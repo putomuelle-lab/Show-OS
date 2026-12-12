@@ -274,7 +274,7 @@ function TinyFishAgent() {
   return <section>
     <div className="panel" style={panel}>
       <div style={{display:"flex",alignItems:"center",gap:16,marginBottom:16}}><img src="/show-os-agent-logo.svg" alt="SHOW OS CAMPUS" style={{width:104,height:104,objectFit:"contain",borderRadius:14,flexShrink:0}}/><div><div className="eyebrow">AGENTE WEB NATIVO · SHOW OS</div><h2 style={{margin:"6px 0"}}>SHOW OS Agent</h2><span style={{fontSize:12,color:"#d9b84e",letterSpacing:2,fontWeight:800}}>SHOW OS CAMPUS</span></div></div>
-      <p>Agente propio para búsqueda web, lectura segura de páginas públicas e investigación asistida por IA. El motor se ejecuta en Cloudflare Workers; no necesita una API Key de TinyFish.</p>
+      <p>Agente propio para buscar, navegar hasta cinco páginas públicas, guardar misiones y generar informes con IA. Usa Cloudflare Browser Run y tareas persistentes; no necesita una API Key de TinyFish.</p>
       <label style={label}>URL del Worker<input style={field} type="url" value={endpoint} onChange={e=>setEndpoint(e.target.value)} placeholder="https://show-os-agent.tu-cuenta.workers.dev/api/agent"/></label>
       <label style={label}>Código de acceso privado<input style={field} type="password" value={accessCode} onChange={e=>setAccessCode(e.target.value)} placeholder="Código privado del Worker" autoComplete="off"/></label>
       <button style={button} disabled={busy} onClick={()=>{try{save();setStatus('Conexión SHOW OS guardada en esta sesión.');}catch(e){setStatus(e.message);}}}>Guardar conexión</button>
