@@ -73,3 +73,17 @@ Configura como secretos del Worker:
 En GitHub Actions, para desplegar el Worker desde `.github/workflows/deploy-agent-worker.yml`, configura los secretos `CLOUDFLARE_API_TOKEN` y `CLOUDFLARE_ACCOUNT_ID`.
 
 La versión actual realiza búsqueda web, lectura y análisis. No inicia sesión, no rellena ni envía formularios y no realiza transacciones. La automatización interactiva de navegador queda pendiente de incorporar un runtime de navegador aislado, permisos por dominio y confirmación de acciones.
+
+
+### Autonomous Browser Research (v2)
+
+The native agent now uses Cloudflare Browser Run with Puppeteer for bounded, multi-page research. The browser visits the supplied public URL, extracts visible text and relevant same-domain documentation links (up to five pages), then produces a structured Spanish report using the Responses API. It does not submit forms, sign in, purchase, publish, or modify remote accounts.
+
+Endpoints (all require the configured agent access code and an allowed Origin):
+- `POST /api/agent/browser` — `{"url":"https://manufacturer.example/support","goal":"Find official manuals and technical specifications"}`
+- `GET /api/agent/tasks` — list the latest 50 persisted missions.
+- `GET /api/agent/tasks/{taskId}` — retrieve a mission, status, event log and result.
+
+Mission history is stored in a SQLite-backed Cloudflare Durable Object (`AgentTaskStore`). Browser automation uses the `BROWSER` Browser Run binding. The worker deployment workflow installs `@cloudflare/puppeteer`, validates the bundle, deploys and runs a public endpoint smoke test.
+
+The current browser research run is bounded to five pages and is executed synchronously in one request; mission state and result are persisted, but automatic recovery/retry of an interrupted browser session is not yet implemented. Browser sessions are closed at the end of each run. Human approval remains mandatory before any future state-changing browser actions.
