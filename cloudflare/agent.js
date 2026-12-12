@@ -1,5 +1,5 @@
 import puppeteer from "@cloudflare/puppeteer";
-import { randomUUID } from "node:crypto";
+
 const MAX_HTML = 180000;
 const MAX_TEXT = 24000;
 const encoder = new TextEncoder();
@@ -166,6 +166,19 @@ export async function handleNativeAgent(request,env,cors,url){
   const beta=env.SHOWOS_AGENT_ACCESS_CODE||env.SHOWOS_TINYFISH_ACCESS_CODE||"";
   if(!beta||request.headers.get("X-SHOWOS-ACCESS-CODE")!==beta) return reply({error:"Código beta incorrecto o no configurado."},401,cors);
   if(url.pathname==="/api/agent/health" && request.method==="GET") return reply({service:"SHOW OS Native Agent",status:"online",capabilities:["search","read","research","browser-research","persistent-task-history"],provider:"Cloudflare Workers fetch + OpenAI"},200,cors);
+  if(url.pathname==="/api/agent/tasks" && request.method==="GET"){
+    if(!env.AGENT_TASKS) return reply({error:"Almacenamiento de tareas no configurado."},503,cors);
+    const stub=env.AGENT_TASKS.get(env.AGENT_TASKS.idFromName("show-os-agent-global"));
+    const response=await stub.fetch("https://agent-store/tasks");
+    return new Response(response.body,{status:response.status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store",...cors}});
+  }
+  if(url.pathname.startsWith("/api/agent/tasks/") && request.method==="GET"){
+    if(!env.AGENT_TASKS) return reply({error:"Almacenamiento de tareas no configurado."},503,cors);
+    const taskId=decodeURIComponent(url.pathname.split("/").pop()||"");
+    const stub=env.AGENT_TASKS.get(env.AGENT_TASKS.idFromName("show-os-agent-global"));
+    const response=await stub.fetch("https://agent-store/tasks/"+encodeURIComponent(taskId));
+    return new Response(response.body,{status:response.status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store",...cors}});
+  }
   if(request.method!=="POST") return reply({error:"Utiliza POST."},405,{...cors,Allow:"GET, POST, OPTIONS"});
   if(!request.headers.get("Content-Type")?.toLowerCase().includes("application/json")) return reply({error:"Content-Type debe ser application/json."},415,cors);
   const raw=await request.text();
@@ -186,7 +199,7 @@ export async function handleNativeAgent(request,env,cors,url){
       const goal=String(body.goal||"").trim().slice(0,1200);
       if(goal.length<8) throw new Error("Describe una misión de al menos ocho caracteres.");
       if(!env.AGENT_TASKS) throw new Error("Almacenamiento de tareas no configurado.");
-      const id=randomUUID(), now=new Date().toISOString();
+      const id=crypto.randomUUID(), now=new Date().toISOString();
       const task={id,kind:"browser-research",status:"running",goal,url:String(body.url||""),createdAt:now,updatedAt:now,events:[{at:now,type:"started",message:"Misión aceptada por SHOW OS Agent."}]};
       const stub=env.AGENT_TASKS.get(env.AGENT_TASKS.idFromName("show-os-agent-global"));
       const save=async()=>stub.fetch("https://agent-store/tasks/"+encodeURIComponent(id),{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(task)});
