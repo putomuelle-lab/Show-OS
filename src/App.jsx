@@ -254,8 +254,7 @@ function TinyFishAgent() {
   const button={border:0,borderRadius:9,padding:'11px 15px',background:'#d69a36',color:'#171717',fontWeight:800,cursor:'pointer',marginRight:8,marginBottom:8};
   return <section>
     <div className="panel" style={panel}>
-      <div className="eyebrow">AGENTE WEB NATIVO · SHOW OS</div>
-      <h2>SHOW OS Agent</h2>
+      <div style={{display:"flex",alignItems:"center",gap:16,marginBottom:16}}><img src="/show-os-agent-logo.svg" alt="SHOW OS CAMPUS" style={{width:104,height:104,objectFit:"contain",borderRadius:14,flexShrink:0}}/><div><div className="eyebrow">AGENTE WEB NATIVO · SHOW OS</div><h2 style={{margin:"6px 0"}}>SHOW OS Agent</h2><span style={{fontSize:12,color:"#d9b84e",letterSpacing:2,fontWeight:800}}>SHOW OS CAMPUS</span></div></div>
       <p>Agente propio para búsqueda web, lectura segura de páginas públicas e investigación asistida por IA. El motor se ejecuta en Cloudflare Workers; no necesita una API Key de TinyFish.</p>
       <label style={label}>URL del Worker<input style={field} type="url" value={endpoint} onChange={e=>setEndpoint(e.target.value)} placeholder="https://show-os-agent.tu-cuenta.workers.dev/api/agent"/></label>
       <label style={label}>Código de acceso privado<input style={field} type="password" value={accessCode} onChange={e=>setAccessCode(e.target.value)} placeholder="Código privado del Worker" autoComplete="off"/></label>
