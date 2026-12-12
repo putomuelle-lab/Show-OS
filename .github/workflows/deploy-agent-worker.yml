@@ -29,6 +29,8 @@ jobs:
         run: |
           node --check cloudflare/worker.js
           node --check cloudflare/agent.js
+      - name: Install browser automation runtime
+        run: npm install --no-save --package-lock=false @cloudflare/puppeteer@2.0.0
       - name: Install Wrangler
         run: npm install --global wrangler@4.170.0
       - name: Build Worker bundle
