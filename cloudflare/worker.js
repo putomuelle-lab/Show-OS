@@ -5,9 +5,9 @@ function json(data, status, cors) {
   return new Response(JSON.stringify(data), { status, headers: { ...cors, "Content-Type":"application/json; charset=utf-8", "Cache-Control":"no-store", "X-Content-Type-Options":"nosniff" } });
 }
 function corsHeaders(origin, env) {
-  const allowed = String(env.ALLOWED_ORIGIN || "").trim();
+  const allowed = [env.ALLOWED_ORIGIN, env.ACADEMY_ALLOWED_ORIGIN].map(x => String(x || "").trim()).filter(Boolean);
   return {
-    "Access-Control-Allow-Origin": origin && origin === allowed ? allowed : "",
+    "Access-Control-Allow-Origin": origin && allowed.includes(origin) ? origin : "",
     "Access-Control-Allow-Methods":"GET, POST, OPTIONS",
     "Access-Control-Allow-Headers":"Content-Type, X-SHOWOS-ACCESS-CODE",
     "Access-Control-Max-Age":"86400",
@@ -74,7 +74,11 @@ export default {
     const url = new URL(request.url), origin = request.headers.get("Origin") || "", cors = corsHeaders(origin,env);
     if (request.method === "OPTIONS") return new Response(null,{status:204,headers:cors});
     if (url.pathname === "/" || url.pathname === "/api/agent") return json({service:"SHOW OS Native Agent",status:"ready",routes:["/api/agent/health","/api/agent/search","/api/agent/read","/api/agent/run"]},200,cors);
-    if (url.pathname.startsWith("/api/agent/")) return handleNativeAgent(request,env,cors,url);
+    if (url.pathname.startsWith("/api/agent/")) {
+      const allowedOrigins = [env.ALLOWED_ORIGIN, env.ACADEMY_ALLOWED_ORIGIN].map(x => String(x || "").trim()).filter(Boolean);
+      if (!origin || !allowedOrigins.includes(origin)) return json({error:"Origen no autorizado."},403,cors);
+      return handleNativeAgent(request,env,cors,url);
+    }
     return handle(request,env,cors,url);
   }
 };
