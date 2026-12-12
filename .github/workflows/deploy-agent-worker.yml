@@ -43,3 +43,6 @@ jobs:
             exit 1
           fi
           wrangler deploy --config cloudflare/wrangler.toml --keep-vars
+      - name: Smoke test native agent endpoint
+        run: |
+          curl --fail --silent --show-error --retry 5 --retry-delay 2 https://show-os-tinyfish-gateway.putomuelle.workers.dev/api/agent
