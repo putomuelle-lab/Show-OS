@@ -71,5 +71,5 @@ test("local gateway enforces origin, token, capabilities and simulator-only exec
   const execute = await fetch(base + "/jobs/execute", { method: "POST", headers: { ...headers, "Content-Type": "application/json" }, body: JSON.stringify({ deviceId: profile.deviceId, operation: "set-demo-state", parameters: { state: "standby" }, approval: "LOCAL_SIMULATION_APPROVED" }) });
   assert.equal(execute.status, 200);
   const after = await fetch(base + "/devices/read?deviceId=sim-test-01&operation=read-demo-state", { headers });
-  assert.equal((await after.json()).result.state.state, "standby");
+  assert.equal((await after.json()).result.state.parameters.state, "standby");
 });
